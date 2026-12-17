@@ -1,0 +1,26 @@
+<%- include('partials/header') %>
+<h1>收款 Payments</h1>
+<p><a href="?show=due" class="<%= show === 'due' ? 'active' : '' %>">未收齐</a> | <a href="?show=all" class="<%= show === 'all' ? 'active' : '' %>">全部</a>
+  <% if (show === 'due') { %> · 未收合计 <b>RM <%= fmt(outstanding) %></b><% } %></p>
+<table class="data">
+  <thead><tr><th>到期</th><th>客户 / 询问</th><th>活动日期</th><th>类别</th><th class="num">应收</th><th class="num">已收</th><th>记录收款</th></tr></thead>
+  <tbody>
+  <% for (const p of rows) { const owe = p.amount_due - p.amount_paid; %>
+    <tr class="<%= owe > 0.004 && p.due_date < today ? 'overdue' : '' %>">
+      <td><%= d(p.due_date) %></td><td><a href="/deals/<%= p.deal_id %>#payments"><%= p.company || p.title %></a></td><td><%= d(p.event_date) %></td>
+      <td><%= { deposit: '订金', balance: '尾款', other: '其他' }[p.kind] %></td>
+      <td class="num"><%= fmt(p.amount_due) %></td><td class="num"><%= fmt(p.amount_paid) %></td>
+      <td><% if (owe > 0.004 && can('payments')) { %>
+        <form method="post" action="/payments/<%= p.id %>" class="inline-form">
+          <%- include('partials/csrf') %><input type="hidden" name="back" value="/payments">
+          <input type="hidden" name="amount_due" value="<%= p.amount_due %>"><input type="hidden" name="due_date" value="<%= p.due_date || '' %>">
+          <input name="amount_paid" value="<%= p.amount_due.toFixed(2) %>" size="8"><input type="date" name="paid_date" value="<%= today %>">
+          <input name="method" placeholder="方式" size="7"><input name="reference" placeholder="参考号" size="8"><button class="small">收到</button>
+        </form>
+      <% } else if (owe <= 0.004) { %><span class="tag ok">已收齐</span> <%= d(p.paid_date) %><% } %></td>
+    </tr>
+  <% } %>
+  <% if (!rows.length) { %><tr><td colspan="7" class="muted">没有。</td></tr><% } %>
+  </tbody>
+</table>
+<%- include('partials/footer') %>

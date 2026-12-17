@@ -1,0 +1,14 @@
+<%- include('partials/header') %>
+<div class="card narrow">
+  <h1>欢迎使用 Dury BO</h1>
+  <p>第一次使用：先开一个 <b>Owner</b> 账号（老板用，可以看成本和毛利，可以开其他人的账号）。</p>
+  <% if (error) { %><div class="flash error"><%= error %></div><% } %>
+  <form method="post" action="/setup" class="stack">
+    <%- include('partials/csrf') %>
+    <label>你的名字 <input name="name" required></label>
+    <label>登入名 <input name="username" required autocomplete="username"></label>
+    <label>密码（至少 8 个字） <input name="password" type="password" minlength="8" required autocomplete="new-password"></label>
+    <button class="primary">建立 Owner 账号</button>
+  </form>
+</div>
+<%- include('partials/footer') %>

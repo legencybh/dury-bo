@@ -1,0 +1,97 @@
+/* Live totals and row editing on the quotation page. */
+(function () {
+  var Q = window.QUOTE;
+  var table = document.querySelector('#items tbody');
+  if (!table) return;
+  var n = table.rows.length + 100;
+
+  function num(v) { var x = parseFloat(String(v || '').replace(/,/g, '')); return isFinite(x) ? x : 0; }
+  function fmt(v) { return (Math.round(v * 100) / 100).toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+
+  function recalc() {
+    var subtotal = 0, cost = 0, kg = 0, foodServices = 0;
+    Array.prototype.forEach.call(table.rows, function (tr) {
+      var rm = tr.querySelector('.rm');
+      var qty = num(tr.querySelector('.qty').value);
+      var price = num(tr.querySelector('.price').value);
+      var amount = Math.round(qty * price * 100) / 100;
+      tr.querySelector('.amount').textContent = fmt(amount);
+      tr.classList.toggle('removed', !!(rm && rm.checked));
+      if (rm && rm.checked) return;
+      subtotal += amount;
+      var desc = tr.querySelector('input[name$="[description]"]').value;
+      var section = tr.querySelector('select').value;
+      if (section !== 'C' && !/^Transport/i.test(desc)) foodServices += amount;
+      var c = tr.querySelector('.cost');
+      if (c && c.value !== '') cost += qty * num(c.value);
+      if (tr.dataset.group && tr.querySelector('.unit').value === 'kg') kg += qty;
+    });
+    var total = Math.round((subtotal - num(document.getElementById('discount').value)) * 100) / 100;
+    document.getElementById('subtotal').textContent = fmt(subtotal);
+    document.getElementById('total').textContent = fmt(total);
+    document.getElementById('words').textContent = window.Money.amountInWords(total);
+    if (Q.seeCost) {
+      document.getElementById('tcost').textContent = fmt(cost);
+      document.getElementById('margin').textContent = fmt(total - cost) + ' (' + (total ? Math.round((total - cost) * 1000 / total) / 10 : 0) + '%)';
+    }
+    document.getElementById('kgNow').textContent = Math.round(kg * 100) / 100;
+    document.getElementById('kgSug').textContent = Math.round(num(document.getElementById('pax').value) * Q.kgPerPax * 100) / 100;
+    document.getElementById('cutters').textContent = Math.max(1, Math.ceil(kg / Q.cutterMax));
+    var hint = document.getElementById('transportHint');
+    if (hint) {
+      hint.textContent = foodServices > Q.transport.threshold
+        ? '总价超过 RM' + Q.transport.threshold.toLocaleString() + '：Transport & Workmanship 建议 RM' + Q.transport.largeMin + '–' + Q.transport.largeMax
+        : '总价 RM' + Q.transport.threshold.toLocaleString() + ' 以下：Transport 默认 RM' + Q.transport.small;
+    }
+    return foodServices;
+  }
+
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+  function addRow(p) {
+    var i = n++;
+    var tr = document.createElement('tr');
+    tr.dataset.group = p.cost_group || '';
+    var price = p.suggested || p.price || 0;
+    tr.innerHTML =
+      '<td><input type="hidden" name="items[' + i + '][product_id]" value="' + esc(p.id || '') + '">' +
+      '<select name="items[' + i + '][section]">' + ['A', 'B', 'C'].map(function (s) { return '<option' + (s === p.section ? ' selected' : '') + '>' + s + '</option>'; }).join('') + '</select></td>' +
+      '<td><input name="items[' + i + '][description]" value="' + esc(p.name) + '" class="grow"></td>' +
+      '<td><input name="items[' + i + '][qty]" value="' + esc(p.qty || 1) + '" class="qty num" size="6"></td>' +
+      '<td><input name="items[' + i + '][unit]" value="' + esc(p.unit || '') + '" size="5" class="unit"></td>' +
+      '<td><input name="items[' + i + '][unit_price]" value="' + esc(price) + '" class="price num" size="8"></td>' +
+      (Q.seeCost ? '<td class="owner"><input name="items[' + i + '][unit_cost]" value="' + esc(p.cost == null ? '' : p.cost) + '" class="cost num" size="7"></td>' : '') +
+      '<td class="num amount"></td>' +
+      '<td><label class="check small"><input type="checkbox" name="items[' + i + '][remove]" value="1" class="rm"> 删</label></td>';
+    table.appendChild(tr);
+    recalc();
+    tr.querySelector('.qty').focus();
+  }
+
+  if (Q.editable) {
+    document.getElementById('quoteForm').addEventListener('input', recalc);
+    document.getElementById('quoteForm').addEventListener('change', recalc);
+    document.getElementById('picker').addEventListener('change', function () {
+      var v = this.value;
+      this.value = '';
+      if (!v) return;
+      if (v === 'custom') return addRow({ name: '', section: 'A', unit: 'pcs', price: 0 });
+      var p = Q.products.find(function (x) { return String(x.id) === v; });
+      var pax = num(document.getElementById('pax').value);
+      var qty = 1;
+      if (p.cost_group && p.unit === 'kg') qty = pax * Q.kgPerPax;
+      else if (/Mineral Water/i.test(p.name)) qty = pax;
+      addRow(Object.assign({}, p, { qty: qty }));
+    });
+    var t = document.getElementById('addTransport');
+    if (t) t.addEventListener('click', function () {
+      var fs = recalc();
+      var large = fs > Q.transport.threshold;
+      var name = large ? 'Transport & Workmanship' : 'Transport';
+      var p = Q.products.find(function (x) { return x.name === name; }) || { name: name, section: 'B', unit: 'lot' };
+      addRow(Object.assign({}, p, { qty: 1, suggested: large ? Q.transport.largeMin : Q.transport.small }));
+      t.remove();
+    });
+  }
+  recalc();
+})();

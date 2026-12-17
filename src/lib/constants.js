@@ -1,0 +1,60 @@
+'use strict';
+
+const STAGES = [
+  { key: 'new', label: '新询问 New', open: true },
+  { key: 'qualifying', label: '收集资料 Qualifying', open: true },
+  { key: 'quoted', label: '已报价 Quoted', open: true },
+  { key: 'negotiating', label: '跟进/修改 Negotiating', open: true },
+  { key: 'confirmed', label: '已确认 Confirmed', open: true },
+  { key: 'preparing', label: '准备中 Preparing', open: true },
+  { key: 'done', label: '活动完成 Event Done', open: true },
+  { key: 'paid', label: '收齐款 Closed-Paid', open: false },
+  { key: 'lost', label: '输单 Lost', open: false },
+  { key: 'next_time', label: '等下次 Next Time', open: false },
+  { key: 'cancelled', label: '取消 Cancelled', open: false },
+];
+const STAGE_LABEL = Object.fromEntries(STAGES.map((s) => [s.key, s.label]));
+const PIPELINE_STAGES = ['new', 'qualifying', 'quoted', 'negotiating', 'confirmed', 'preparing', 'done'];
+const WON_STAGES = ['confirmed', 'preparing', 'done', 'paid'];
+
+const LOST_REASONS = [
+  '距离太远', '场地不适合（味道/空间）', '价格太高', '日期没空档', '没货/不是季节',
+  '选了别家', '人数太少（低于最低 pax）', '预算被砍', '活动取消', '客户没回复', '其他',
+];
+
+const SOURCES = ['Google', 'WhatsApp', 'Email', '电话', '网站', '介绍', '回头客', 'Facebook/IG', '其他'];
+const EVENT_TYPES = ['Corporate', 'Team Building', 'Annual Dinner', 'Product Launch', 'Wedding', 'Open Ceremony', 'Private', '其他'];
+const SETTINGS_TYPES = [
+  { key: 'onsite', label: 'On-Site（客户场地）' },
+  { key: 'instore', label: 'In-Store（Alor Store）' },
+];
+const GUEST_TYPES = ['VIP / 管理层', '一般员工', 'Worker / 工厂', '家庭亲友', '外国客户', '混合'];
+const DURIAN_PREFS = ['Musang King', 'Black Thorn', '名种', 'Mix'];
+const REGIONS = ['KL', 'Selangor', 'Putrajaya', 'Negeri Sembilan', 'Melaka', 'Johor', 'Penang', 'Perak', 'Pahang', '其他'];
+const COST_GROUPS = [
+  { key: 'MK', label: 'Musang King' },
+  { key: 'BT', label: 'Black Thorn' },
+  { key: 'BRANDED', label: '名种 (XO/D101/Red Prawn/Tekka)' },
+];
+const TEMPLATES = [
+  { key: 'onsite', label: 'On-Site' },
+  { key: 'instore', label: 'In-Store' },
+  { key: 'classic', label: 'Signature Classic' },
+  { key: 'prestige', label: 'Signature Prestige' },
+  { key: 'blank', label: '空白 / 自订' },
+];
+const ROLES = [
+  { key: 'owner', label: 'Owner（全部权限，看得到成本和毛利）' },
+  { key: 'sales', label: 'Sales（客户、报价；看不到成本和毛利）' },
+  { key: 'ops', label: 'Ops（活动、人手、收款；看不到成本和毛利）' },
+];
+const STAFF_ROLES = { cutter: '刀手', crew: 'Service Crew', pic: '客户对接 PIC' };
+const EVENT_STATUS = {
+  confirmed: '已确认', preparing: '准备中', ready: '人手齐，可出车', done: '已完成', cancelled: '已取消',
+};
+
+module.exports = {
+  STAGES, STAGE_LABEL, PIPELINE_STAGES, WON_STAGES, LOST_REASONS, SOURCES, EVENT_TYPES,
+  SETTINGS_TYPES, GUEST_TYPES, DURIAN_PREFS, REGIONS, COST_GROUPS, TEMPLATES, ROLES,
+  STAFF_ROLES, EVENT_STATUS,
+};

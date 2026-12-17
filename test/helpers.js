@@ -1,0 +1,47 @@
+'use strict';
+const { open } = require('../src/db');
+const { createApp } = require('../src/app');
+
+// Tiny HTTP client with a cookie jar and CSRF token handling.
+async function startApp() {
+  const db = open(':memory:');
+  const app = createApp(db);
+  const server = await new Promise((resolve) => { const s = app.listen(0, () => resolve(s)); });
+  const base = `http://127.0.0.1:${server.address().port}`;
+  return { db, server, base, close: () => new Promise((r) => server.close(r)) };
+}
+
+function client(base) {
+  const jar = {};
+  let csrf = null;
+  const cookieHeader = () => Object.entries(jar).map(([k, v]) => `${k}=${v}`).join('; ');
+  async function req(method, path, form) {
+    const headers = { cookie: cookieHeader() };
+    let body;
+    if (form) {
+      headers['content-type'] = 'application/x-www-form-urlencoded';
+      const params = new URLSearchParams();
+      params.append('_csrf', csrf || '');
+      for (const [k, v] of Object.entries(form)) {
+        if (Array.isArray(v)) v.forEach((x) => params.append(k, x)); else params.append(k, v);
+      }
+      body = params.toString();
+    }
+    const res = await fetch(base + path, { method, headers, body, redirect: 'manual' });
+    for (const c of res.headers.getSetCookie()) {
+      const [pair] = c.split(';');
+      const i = pair.indexOf('=');
+      jar[pair.slice(0, i)] = pair.slice(i + 1);
+    }
+    const text = await res.text();
+    const m = text.match(/name="_csrf" value="([a-f0-9]+)"/);
+    if (m) csrf = m[1];
+    return { status: res.status, location: res.headers.get('location'), text };
+  }
+  return {
+    get: (p) => req('GET', p),
+    post: async (p, form) => { if (!csrf) await req('GET', '/login'); return req('POST', p, form); },
+  };
+}
+
+module.exports = { startApp, client };

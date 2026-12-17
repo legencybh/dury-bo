@@ -1,0 +1,127 @@
+<%- include('partials/header') %>
+<div class="row-between">
+  <div>
+    <h1><%= deal.title %></h1>
+    <%- include('partials/stage', { stage: deal.stage }) %>
+    <% if (deal.stage === 'next_time' && deal.recall_date) { %><span class="muted">回访日期 <%= d(deal.recall_date) %></span><% } %>
+    <% if (lostReasons.length) { %><span class="muted">原因：<%= lostReasons.join('、') %><%= deal.lost_note ? '（' + deal.lost_note + '）' : '' %></span><% } %>
+  </div>
+  <div>
+    <% if (can('crm_edit')) { %><a class="btn" href="/deals/<%= deal.id %>/edit">编辑资料</a><% } %>
+    <% if (can('quote_edit')) { %><a class="btn primary" href="/deals/<%= deal.id %>/quotes/new">+ 新报价</a><% } %>
+    <% if (event) { %><a class="btn" href="/events/<%= event.id %>">活动 / 人手 →</a><% } %>
+  </div>
+</div>
+
+<% if (missing.length && ['new','qualifying'].includes(deal.stage)) { %>
+  <div class="flash warn">还缺资料：<b><%= missing.join('、') %></b></div>
+<% } %>
+<% if (deal.setting === 'onsite' && deal.pax && deal.pax < Number(settings.min_pax_onsite)) { %>
+  <div class="flash warn">On-Site 人数低于最低 <%= settings.min_pax_onsite %> pax。</div>
+<% } %>
+
+<div class="grid2">
+  <section class="card">
+    <h2>资料</h2>
+    <dl class="kv">
+      <dt>客户</dt><dd><% if (deal.company_id) { %><a href="/companies/<%= deal.company_id %>"><%= deal.company %></a><% } else { %>-<% } %></dd>
+      <dt>联络人</dt><dd><%= deal.contact || '-' %> <%= deal.phone || '' %>
+        <% if (deal.phone) { %><a target="_blank" href="https://wa.me/<%= deal.phone.replace(/\D/g, '').replace(/^0/, '60') %>">WhatsApp</a><% } %> <%= deal.email || '' %></dd>
+      <dt>负责人</dt><dd><%= deal.owner || '-' %></dd>
+      <dt>来源</dt><dd><%= deal.source || '-' %>（<%= d(deal.enquiry_date) %>）</dd>
+      <dt>活动</dt><dd><%= [deal.event_type, deal.setting === 'instore' ? 'In-Store' : deal.setting === 'onsite' ? 'On-Site' : null].filter(Boolean).join(' · ') || '-' %></dd>
+      <dt>日期时间</dt><dd><%= deal.event_date ? d(deal.event_date) + '（' + wd(deal.event_date) + '）' : (deal.event_date_text || '-') %> <%= deal.event_time || '' %></dd>
+      <dt>地点</dt><dd><%= deal.venue || '-' %> <%= deal.region ? '· ' + deal.region : '' %></dd>
+      <dt>人数</dt><dd><%= deal.pax || '-' %> pax · <%= deal.guest_type || '' %></dd>
+      <dt>榴莲</dt><dd><%= deal.durian_pref || '-' %><%= deal.pax ? '（建议 ' + (deal.pax * Number(settings.default_kg_per_pax)) + ' kg）' : '' %></dd>
+      <dt>预算</dt><dd><%= deal.budget ? 'RM ' + fmt(deal.budget) : '-' %></dd>
+      <dt>特别要求</dt><dd><%= deal.requirements || '-' %></dd>
+    </dl>
+  </section>
+
+  <section class="card">
+    <h2>报价单</h2>
+    <% if (!quotes.length) { %><p class="muted">还没有报价。</p><% } %>
+    <table class="data">
+      <% for (const q of quotes) { %>
+        <tr><td><a href="/quotes/<%= q.id %>"><%= q.label %></a></td><td><%= d(q.quote_date) %></td><td><span class="tag q-<%= q.status %>"><%= q.status %></span></td><td class="num">RM <%= fmt(q.total) %></td>
+          <td><a href="/quotes/<%= q.id %>/pdf" target="_blank">PDF</a></td></tr>
+      <% } %>
+    </table>
+
+    <h2 id="payments">收款</h2>
+    <% if (!payments.length) { %><p class="muted">客户接受报价后会自动排订金和尾款。</p><% } %>
+    <% for (const p of payments) { const owe = p.amount_due - p.amount_paid; %>
+      <form method="post" action="/payments/<%= p.id %>" class="inline-form pay <%= owe <= 0.004 ? 'paid' : (p.due_date < today ? 'overdue' : '') %>">
+        <%- include('partials/csrf') %>
+        <b><%= { deposit: '订金', balance: '尾款', other: '其他' }[p.kind] %></b>
+        应收 <input name="amount_due" value="<%= p.amount_due.toFixed(2) %>" size="8">
+        到期 <input type="date" name="due_date" value="<%= p.due_date || '' %>">
+        已收 <input name="amount_paid" value="<%= p.amount_paid ? p.amount_paid.toFixed(2) : '' %>" size="8" placeholder="0.00">
+        <input type="date" name="paid_date" value="<%= p.paid_date || '' %>">
+        <input name="method" value="<%= p.method || '' %>" placeholder="方式" size="8">
+        <input name="reference" value="<%= p.reference || '' %>" placeholder="参考号" size="10">
+        <% if (can('payments')) { %><button class="small">保存</button><% } %>
+        <% if (owe <= 0.004) { %><span class="tag ok">已收齐</span><% } %>
+      </form>
+    <% } %>
+    <% if (can('payments') && payments.length) { %>
+      <details><summary>加一笔其他收款</summary>
+        <form method="post" action="/deals/<%= deal.id %>/payments" class="inline-form">
+          <%- include('partials/csrf') %>
+          <select name="kind"><option value="other">其他</option><option value="deposit">订金</option><option value="balance">尾款</option></select>
+          RM <input name="amount_due" size="8" required> 到期 <input type="date" name="due_date"> <button class="small">加</button>
+        </form>
+      </details>
+    <% } %>
+  </section>
+
+  <section class="card" id="stage">
+    <h2>改阶段</h2>
+    <form method="post" action="/deals/<%= deal.id %>/stage" class="stack">
+      <%- include('partials/csrf') %>
+      <select name="stage" id="stageSel" onchange="document.getElementById('lostBox').hidden = !['lost','next_time'].includes(this.value); document.getElementById('recallBox').hidden = this.value !== 'next_time';">
+        <% for (const s of C.STAGES) { if (s.key === 'confirmed') continue; %><option value="<%= s.key %>" <%= deal.stage === s.key ? 'selected' : '' %>><%= s.label %></option><% } %>
+      </select>
+      <div id="lostBox" <%= ['lost','next_time'].includes(deal.stage) ? '' : 'hidden' %>>
+        <p><b>原因</b>（输单必选，可多选）</p>
+        <div class="checks"><% for (const r of C.LOST_REASONS) { %><label class="check"><input type="checkbox" name="reasons" value="<%= r %>" <%= lostReasons.includes(r) ? 'checked' : '' %>> <%= r %></label><% } %></div>
+      </div>
+      <label id="recallBox" <%= deal.stage === 'next_time' ? '' : 'hidden' %>>回访日期（默认下个榴莲季前：<%= d(recallDefault) %>） <input type="date" name="recall_date" value="<%= deal.recall_date || recallDefault %>"></label>
+      <label>备注 <input name="note"></label>
+      <button>更新阶段</button>
+      <p class="muted small">「已确认」要在报价单按「客户接受」，系统会自动开活动和排收款。</p>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>提醒</h2>
+    <ul class="list">
+      <% for (const r of reminders) { %>
+        <li><span class="date <%= r.due_date <= today ? 'red' : '' %>"><%= d(r.due_date) %></span> <%= r.title %>
+          <form method="post" action="/reminders/<%= r.id %>/done" class="inline"><%- include('partials/csrf') %><input type="hidden" name="back" value="/deals/<%= deal.id %>"><button class="small">完成</button></form></li>
+      <% } %>
+      <% if (!reminders.length) { %><li class="muted">没有待办提醒。</li><% } %>
+    </ul>
+    <form method="post" action="/reminders" class="inline-form">
+      <%- include('partials/csrf') %><input type="hidden" name="deal_id" value="<%= deal.id %>"><input type="hidden" name="back" value="/deals/<%= deal.id %>">
+      <input type="date" name="due_date" value="<%= today %>"> <input name="title" placeholder="自己加一个提醒" required> <button class="small">加</button>
+    </form>
+  </section>
+</div>
+
+<section class="card" id="activity">
+  <h2>对话记录</h2>
+  <form method="post" action="/deals/<%= deal.id %>/activities" class="inline-form">
+    <%- include('partials/csrf') %>
+    <select name="kind"><option value="note">备注</option><option value="whatsapp">WhatsApp</option><option value="email">Email</option><option value="call">电话</option></select>
+    <input name="body" placeholder="客户说了什么 / 我们回了什么" class="grow" required>
+    <button class="small primary">记录</button>
+  </form>
+  <ul class="timeline">
+    <% for (const a of activities) { %>
+      <li><span class="muted"><%= dt(a.created_at) %> · <%= a.user || '系统' %> · <%= a.kind %></span><br><%= a.body %></li>
+    <% } %>
+  </ul>
+</section>
+<%- include('partials/footer') %>

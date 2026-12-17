@@ -1,0 +1,37 @@
+<%- include('partials/header') %>
+<h1><%= title %></h1>
+<form method="post" action="<%= deal.id ? '/deals/' + deal.id : '/deals' %>" class="card grid-form">
+  <%- include('partials/csrf') %>
+  <h3 class="wide">客户</h3>
+  <label>公司 / 客户名 <input name="company_name" list="companies" value="<%= company ? company.name : '' %>" placeholder="打字会出现已有客户"></label>
+  <datalist id="companies"><% for (const c of companies) { %><option value="<%= c.name %>"><% } %></datalist>
+  <% if (contacts.length) { %>
+  <label>联络人 <select name="contact_id"><option value="">（下面填新的联络人）</option>
+    <% for (const k of contacts) { %><option value="<%= k.id %>" <%= deal.contact_id === k.id ? 'selected' : '' %>><%= k.name %> <%= k.phone || '' %></option><% } %></select></label>
+  <% } %>
+  <label>新联络人名字 <input name="contact_name"></label>
+  <label>电话 / WhatsApp <input name="contact_phone" placeholder="012-3456789"></label>
+  <label>Email <input name="contact_email" type="email"></label>
+
+  <h3 class="wide">询问资料</h3>
+  <label class="wide">标题（不填会自动用 客户名 + 日期） <input name="title" value="<%= deal.title || '' %>"></label>
+  <label>负责人 <select name="owner_id"><% for (const u of users) { %><option value="<%= u.id %>" <%= deal.owner_id === u.id ? 'selected' : '' %>><%= u.name %></option><% } %></select></label>
+  <label>来源 <select name="source"><option value=""></option><% for (const s of C.SOURCES) { %><option <%= deal.source === s ? 'selected' : '' %>><%= s %></option><% } %></select></label>
+  <label>询问日期 <input type="date" name="enquiry_date" value="<%= deal.enquiry_date || '' %>"></label>
+  <label>活动类型 <select name="event_type"><option value=""></option><% for (const s of C.EVENT_TYPES) { %><option <%= deal.event_type === s ? 'selected' : '' %>><%= s %></option><% } %></select></label>
+  <label>场景 <select name="setting"><option value=""></option><% for (const s of C.SETTINGS_TYPES) { %><option value="<%= s.key %>" <%= deal.setting === s.key ? 'selected' : '' %>><%= s.label %></option><% } %></select></label>
+  <label>活动日期 <input type="date" name="event_date" value="<%= deal.event_date || '' %>"></label>
+  <label>日期还没定？写大概（例如 Mid Aug、TBD） <input name="event_date_text" value="<%= deal.event_date_text || '' %>"></label>
+  <label>时间 <input name="event_time" value="<%= deal.event_time || '' %>" placeholder="3pm - 5pm"></label>
+  <label>人数 (pax) <input type="number" name="pax" min="0" value="<%= deal.pax || '' %>"></label>
+  <label>客群 <select name="guest_type"><option value=""></option><% for (const s of C.GUEST_TYPES) { %><option <%= deal.guest_type === s ? 'selected' : '' %>><%= s %></option><% } %></select></label>
+  <label>榴莲偏好 <select name="durian_pref"><option value=""></option><% for (const s of C.DURIAN_PREFS) { %><option <%= deal.durian_pref === s ? 'selected' : '' %>><%= s %></option><% } %></select></label>
+  <label>预算 RM（如有） <input name="budget" inputmode="decimal" value="<%= deal.budget || '' %>"></label>
+  <label class="wide">场地地址 <input name="venue" value="<%= deal.venue || '' %>"></label>
+  <label>地区 <select name="region"><option value=""></option><% for (const s of C.REGIONS) { %><option <%= deal.region === s ? 'selected' : '' %>><%= s %></option><% } %></select></label>
+  <label class="wide">特别要求（帐篷、冷风机、摄影、Halal、Takeaway…） <textarea name="requirements" rows="3"><%= deal.requirements || '' %></textarea></label>
+  <% if (!deal.id) { %><label class="wide">第一条备注（客户原话、WhatsApp 内容） <textarea name="first_note" rows="3"></textarea></label><% } %>
+  <p class="wide muted">On-Site 最少 <%= settings.min_pax_onsite %> pax。默认每人 <%= settings.default_kg_per_pax %> kg 榴莲（报价时可改）。</p>
+  <div class="wide"><button class="primary">保存</button></div>
+</form>
+<%- include('partials/footer') %>

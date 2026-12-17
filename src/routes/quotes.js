@@ -11,21 +11,21 @@ const { renderPdf } = require('../lib/pdf');
 
 const router = express.Router();
 
-function loadQuote(db, id) {
-  const q = db.prepare('SELECT * FROM quotations WHERE id = ?').get(id);
+async function loadQuote(db, id) {
+  const q = await db.get('SELECT * FROM quotations WHERE id = ?', id);
   if (!q) return null;
   q.label = quoteLabel(q);
   q.displayNumber = Q.displayNumber(q);
-  q.items = db.prepare('SELECT * FROM quotation_items WHERE quotation_id = ? ORDER BY section, sort, id').all(q.id);
-  q.deal = db.prepare(`SELECT d.*, c.name company, c.address company_address, k.name contact, k.phone, k.email
-    FROM deals d LEFT JOIN companies c ON c.id = d.company_id LEFT JOIN contacts k ON k.id = d.contact_id WHERE d.id = ?`).get(q.deal_id);
+  q.items = await db.all('SELECT * FROM quotation_items WHERE quotation_id = ? ORDER BY section, sort, id', q.id);
+  q.deal = await db.get(`SELECT d.*, c.name company, c.address company_address, k.name contact, k.phone, k.email
+    FROM deals d LEFT JOIN companies c ON c.id = d.company_id LEFT JOIN contacts k ON k.id = d.contact_id WHERE d.id = ?`, q.deal_id);
   return q;
 }
 
 // Products for the picker, with suggested selling price from today's wholesale cost.
-function pickerProducts(db, settings, date, seeCost) {
-  const costs = Q.costsOn(db, date);
-  return db.prepare('SELECT * FROM products WHERE active = 1 ORDER BY section, sort').all().map((p) => {
+async function pickerProducts(db, settings, date, seeCost) {
+  const costs = await Q.costsOn(db, date);
+  return (await db.all('SELECT * FROM products WHERE active = 1 ORDER BY section, sort')).map((p) => {
     const cost = p.cost_group ? (costs[p.cost_group] ? costs[p.cost_group].cost : null) : p.cost;
     const suggested = p.cost_group && cost ? Q.suggestedPrice(cost, settings['margin_' + p.cost_group]) : null;
     const out = { id: p.id, section: p.section, category: p.category, name: p.name, unit: p.unit, price: p.price, cost_group: p.cost_group, suggested };
@@ -34,78 +34,78 @@ function pickerProducts(db, settings, date, seeCost) {
   });
 }
 
-function insertItems(db, quoteId, items) {
-  const ins = db.prepare(`INSERT INTO quotation_items (quotation_id, section, product_id, description, qty, unit, unit_price, unit_cost, cost_group, amount, sort)
-    VALUES (?,?,?,?,?,?,?,?,?,?,?)`);
-  items.forEach((it, i) => ins.run(quoteId, it.section, it.product_id || null, it.description, it.qty, it.unit, it.unit_price,
-    it.unit_cost == null || it.unit_cost === '' ? null : it.unit_cost, it.cost_group || null, it.amount, i));
+async function insertItems(db, quoteId, items) {
+  for (const [i, it] of items.entries()) {
+    await db.run(`INSERT INTO quotation_items (quotation_id, section, product_id, description, qty, unit, unit_price, unit_cost, cost_group, amount, sort)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?)`, quoteId, it.section, it.product_id || null, it.description, it.qty, it.unit, it.unit_price,
+    it.unit_cost == null || it.unit_cost === '' ? null : it.unit_cost, it.cost_group || null, it.amount, i);
+  }
 }
 
-function saveTotals(db, quoteId) {
-  const q = db.prepare('SELECT discount FROM quotations WHERE id = ?').get(quoteId);
-  const items = db.prepare('SELECT * FROM quotation_items WHERE quotation_id = ?').all(quoteId);
+async function saveTotals(db, quoteId) {
+  const q = await db.get('SELECT discount FROM quotations WHERE id = ?', quoteId);
+  const items = await db.all('SELECT * FROM quotation_items WHERE quotation_id = ?', quoteId);
   const t = Q.computeTotals(items, q.discount);
-  db.prepare('UPDATE quotations SET subtotal = ?, total = ?, total_cost = ? WHERE id = ?').run(t.subtotal, t.total, t.totalCost, quoteId);
+  await db.run('UPDATE quotations SET subtotal = ?, total = ?, total_cost = ? WHERE id = ?', t.subtotal, t.total, t.totalCost, quoteId);
   return t;
 }
 
-router.get('/quotes', (req, res) => {
+router.get('/quotes', async (req, res) => {
   const status = str(req.query.status);
   const q = str(req.query.q);
-  const rows = req.db.prepare(`SELECT q.*, d.title deal, d.event_date, d.stage, c.name company FROM quotations q
+  const rows = await req.db.all(`SELECT q.*, d.title deal, d.event_date, d.stage, c.name company FROM quotations q
     JOIN deals d ON d.id = q.deal_id LEFT JOIN companies c ON c.id = d.company_id
     WHERE (? IS NULL OR q.status = ?) AND (? IS NULL OR q.number LIKE '%'||?||'%' OR c.name LIKE '%'||?||'%' OR d.title LIKE '%'||?||'%')
-    ORDER BY q.number DESC, q.version DESC LIMIT 500`).all(status, status, q, q, q, q);
+    ORDER BY q.number DESC, q.version DESC LIMIT 500`, status, status, q, q, q, q);
   rows.forEach((r) => { r.label = quoteLabel(r); });
   res.render('quotes', { title: '报价单 Quotations', rows, status, q });
 });
 
-router.get('/deals/:id/quotes/new', requirePerm('quote_edit'), (req, res) => {
-  const deal = req.db.prepare('SELECT * FROM deals WHERE id = ?').get(req.params.id);
+router.get('/deals/:id/quotes/new', requirePerm('quote_edit'), async (req, res) => {
+  const deal = await req.db.get('SELECT * FROM deals WHERE id = ?', req.params.id);
   const date = dates.today();
   res.render('quote_new', {
-    title: '新报价', deal, date, number: Q.nextQuoteNumber(req.db, date),
-    kg: Q.suggestedKg(req.settings, deal.pax), costs: Q.costsOn(req.db, date),
+    title: '新报价', deal, date, number: await Q.nextQuoteNumber(req.db, date),
+    kg: Q.suggestedKg(req.settings, deal.pax), costs: await Q.costsOn(req.db, date),
   });
 });
 
-router.post('/deals/:id/quotes', requirePerm('quote_edit'), (req, res) => {
+router.post('/deals/:id/quotes', requirePerm('quote_edit'), async (req, res) => {
   const db = req.db;
-  const deal = db.prepare('SELECT * FROM deals WHERE id = ?').get(req.params.id);
+  const deal = await db.get('SELECT * FROM deals WHERE id = ?', req.params.id);
   const date = dates.isValidDate(req.body.quote_date) ? req.body.quote_date : dates.today();
   let number = (str(req.body.number) || '').toUpperCase();
-  if (!/^QT\d{9}[A-Z0-9_-]*$/.test(number) || db.prepare('SELECT 1 FROM quotations WHERE number = ?').get(number)) {
-    number = Q.nextQuoteNumber(db, date);
+  if (!/^QT\d{9}[A-Z0-9_-]*$/.test(number) || await db.get('SELECT 1 FROM quotations WHERE number = ?', number)) {
+    number = await Q.nextQuoteNumber(db, date);
   }
   const pax = int(req.body.pax) || deal.pax || 0;
   const template = str(req.body.template) || 'onsite';
-  const tx = db.transaction(() => {
-    const info = db.prepare(`INSERT INTO quotations (deal_id, number, version, option_label, template, quote_date, valid_until, pax, terms, created_by)
-      VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?, ?)`)
-      .run(deal.id, number, str(req.body.option_label), template, date, Q.validUntil(req.settings, date), pax, Q.renderTerms(req.settings), req.user.id);
+  const id = await db.transaction(async (t) => {
+    const info = await t.run(`INSERT INTO quotations (deal_id, number, version, option_label, template, quote_date, valid_until, pax, terms, created_by)
+      VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?, ?)`, deal.id, number, str(req.body.option_label), template, date, Q.validUntil(req.settings, date), pax, Q.renderTerms(req.settings), req.user.id);
     const id = Number(info.lastInsertRowid);
-    const items = Q.templateItems(db, req.settings, template, { pax, durianPref: deal.durian_pref, date });
+    const items = await Q.templateItems(t, req.settings, template, { pax, durianPref: deal.durian_pref, date });
     Q.computeTotals(items);
-    insertItems(db, id, items);
-    saveTotals(db, id);
-    logActivity(db, deal.id, req.user.id, 'quote', `建立报价 ${number}`);
+    await insertItems(t, id, items);
+    await saveTotals(t, id);
+    await logActivity(t, deal.id, req.user.id, 'quote', `建立报价 ${number}`);
     return id;
   });
-  res.redirect('/quotes/' + tx());
+  res.redirect('/quotes/' + id);
 });
 
-router.get('/quotes/:id', (req, res) => {
-  const q = loadQuote(req.db, req.params.id);
+router.get('/quotes/:id', async (req, res) => {
+  const q = await loadQuote(req.db, req.params.id);
   if (!q) return res.status(404).render('message', { title: '找不到', message: '没有这张报价。' });
   const seeCost = can(req.user, 'see_cost');
   const totals = Q.computeTotals(q.items.map((i) => ({ ...i })), q.discount);
   const editable = can(req.user, 'quote_edit') && ['draft', 'sent'].includes(q.status);
-  const versions = req.db.prepare('SELECT id, number, version, status, total, option_label FROM quotations WHERE deal_id = ? ORDER BY number, version').all(q.deal_id);
+  const versions = await req.db.all('SELECT id, number, version, status, total, option_label FROM quotations WHERE deal_id = ? ORDER BY number, version', q.deal_id);
   versions.forEach((v) => { v.label = quoteLabel(v); });
   const foodServices = q.items.filter((i) => i.section !== 'C' && !/^Transport/i.test(i.description)).reduce((s, i) => s + i.amount, 0);
   res.render('quote', {
     title: q.displayNumber, q, totals, editable, seeCost, versions,
-    products: editable ? pickerProducts(req.db, req.settings, q.quote_date, seeCost) : [],
+    products: editable ? await pickerProducts(req.db, req.settings, q.quote_date, seeCost) : [],
     transport: Q.transportSuggestion(req.settings, foodServices),
     hasTransport: q.items.some((i) => /^Transport/i.test(i.description)),
     expired: q.status === 'sent' && dates.today() > q.valid_until,
@@ -114,15 +114,15 @@ router.get('/quotes/:id', (req, res) => {
   });
 });
 
-router.post('/quotes/:id', requirePerm('quote_edit'), (req, res) => {
+router.post('/quotes/:id', requirePerm('quote_edit'), async (req, res) => {
   const db = req.db;
-  const q = db.prepare('SELECT * FROM quotations WHERE id = ?').get(req.params.id);
+  const q = await db.get('SELECT * FROM quotations WHERE id = ?', req.params.id);
   if (!['draft', 'sent'].includes(q.status)) { req.flash('error', '这张报价已锁定，请出新版本。'); return res.redirect('/quotes/' + q.id); }
   const seeCost = can(req.user, 'see_cost');
   const date = dates.isValidDate(req.body.quote_date) ? req.body.quote_date : q.quote_date;
-  const costs = Q.costsOn(db, date);
-  const existing = Object.fromEntries(db.prepare('SELECT * FROM quotation_items WHERE quotation_id = ?').all(q.id).map((i) => [i.id, i]));
-  const products = Object.fromEntries(db.prepare('SELECT * FROM products').all().map((p) => [p.id, p]));
+  const costs = await Q.costsOn(db, date);
+  const existing = Object.fromEntries((await db.all('SELECT * FROM quotation_items WHERE quotation_id = ?', q.id)).map((i) => [i.id, i]));
+  const products = Object.fromEntries((await db.all('SELECT * FROM products')).map((p) => [p.id, p]));
 
   const items = [];
   for (const raw of list(req.body.items)) {
@@ -146,71 +146,70 @@ router.post('/quotes/:id', requirePerm('quote_edit'), (req, res) => {
   items.sort((a, b) => order[a.section] - order[b.section]);
   Q.computeTotals(items);
 
-  db.transaction(() => {
-    db.prepare(`UPDATE quotations SET quote_date = ?, valid_until = ?, pax = ?, discount = ?, option_label = ?, notes = ?, terms = ? WHERE id = ?`)
-      .run(date, dates.isValidDate(req.body.valid_until) ? req.body.valid_until : Q.validUntil(req.settings, date),
+  await db.transaction(async (t) => {
+    await t.run(`UPDATE quotations SET quote_date = ?, valid_until = ?, pax = ?, discount = ?, option_label = ?, notes = ?, terms = ? WHERE id = ?`, date, dates.isValidDate(req.body.valid_until) ? req.body.valid_until : Q.validUntil(req.settings, date),
         int(req.body.pax), num(req.body.discount, 0), str(req.body.option_label), str(req.body.notes), str(req.body.terms), q.id);
-    db.prepare('DELETE FROM quotation_items WHERE quotation_id = ?').run(q.id);
-    insertItems(db, q.id, items);
-    saveTotals(db, q.id);
-  })();
+    await t.run('DELETE FROM quotation_items WHERE quotation_id = ?', q.id);
+    await insertItems(t, q.id, items);
+    await saveTotals(t, q.id);
+  });
   req.flash('ok', '报价已保存。');
   res.redirect('/quotes/' + q.id);
 });
 
-router.post('/quotes/:id/send', requirePerm('quote_edit'), (req, res) => {
+router.post('/quotes/:id/send', requirePerm('quote_edit'), async (req, res) => {
   const db = req.db;
-  const q = loadQuote(db, req.params.id);
+  const q = await loadQuote(db, req.params.id);
   const today = dates.today();
-  db.transaction(() => {
-    db.prepare(`UPDATE quotations SET status = 'sent', sent_at = ? WHERE id = ?`).run(today, q.id);
-    db.prepare(`UPDATE quotations SET status = 'superseded' WHERE number = ? AND version < ? AND status IN ('draft','sent')`).run(q.number, q.version);
+  await db.transaction(async (t) => {
+    await t.run(`UPDATE quotations SET status = 'sent', sent_at = ? WHERE id = ?`, today, q.id);
+    await t.run(`UPDATE quotations SET status = 'superseded' WHERE number = ? AND version < ? AND status IN ('draft','sent')`, q.number, q.version);
     const stage = q.deal.stage;
-    if (['new', 'qualifying'].includes(stage)) setStage(db, q.deal_id, 'quoted', req.user.id, q.label);
-    else if (stage === 'quoted' && q.version > 1) setStage(db, q.deal_id, 'negotiating', req.user.id, q.label);
-    logActivity(db, q.deal_id, req.user.id, 'quote', `报价 ${q.label} 已发给客户（RM ${q.total.toFixed(2)}）`);
-    R.onQuoteSent(db, req.settings, q, today);
-  })();
+    if (['new', 'qualifying'].includes(stage)) await setStage(t, q.deal_id, 'quoted', req.user.id, q.label);
+    else if (stage === 'quoted' && q.version > 1) await setStage(t, q.deal_id, 'negotiating', req.user.id, q.label);
+    await logActivity(t, q.deal_id, req.user.id, 'quote', `报价 ${q.label} 已发给客户（RM ${q.total.toFixed(2)}）`);
+    await R.onQuoteSent(t, req.settings, q, today);
+  });
   req.flash('ok', '已标记为已发出，系统会在第 ' + req.settings.followup_days + ' 天提醒跟进。');
   res.redirect('/quotes/' + q.id);
 });
 
 // New version (V2, V3...) of the same quotation number, or a new option with its own number.
-function copyQuote(db, settings, q, user, { newNumber, optionLabel }) {
+async function copyQuote(db, settings, q, user, { newNumber, optionLabel }) {
   const today = dates.today();
-  const number = newNumber ? Q.nextQuoteNumber(db, today) : q.number;
-  const version = newNumber ? 1 : db.prepare('SELECT MAX(version) v FROM quotations WHERE number = ?').get(q.number).v + 1;
-  const info = db.prepare(`INSERT INTO quotations (deal_id, number, version, option_label, template, quote_date, valid_until, pax, discount, notes, terms, created_by)
-    VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`).run(q.deal_id, number, version, optionLabel !== undefined ? optionLabel : q.option_label, q.template,
+  const number = newNumber ? await Q.nextQuoteNumber(db, today) : q.number;
+  const version = newNumber ? 1 : (await db.get('SELECT MAX(version) v FROM quotations WHERE number = ?', q.number)).v + 1;
+  const info = await db.run(`INSERT INTO quotations (deal_id, number, version, option_label, template, quote_date, valid_until, pax, discount, notes, terms, created_by)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`, q.deal_id, number, version, optionLabel !== undefined ? optionLabel : q.option_label, q.template,
     today, Q.validUntil(settings, today), q.pax, q.discount, q.notes, q.terms, user.id);
   const id = Number(info.lastInsertRowid);
   // Refresh durian costs to today's wholesale price.
-  const costs = Q.costsOn(db, today);
+  const costs = await Q.costsOn(db, today);
   const items = q.items.map((i) => ({ ...i, unit_cost: i.cost_group && costs[i.cost_group] ? costs[i.cost_group].cost : i.unit_cost }));
   Q.computeTotals(items);
-  insertItems(db, id, items);
-  saveTotals(db, id);
+  await insertItems(db, id, items);
+  await saveTotals(db, id);
   return id;
 }
 
-router.post('/quotes/:id/revise', requirePerm('quote_edit'), (req, res) => {
-  const q = loadQuote(req.db, req.params.id);
-  const id = req.db.transaction(() => copyQuote(req.db, req.settings, q, req.user, { newNumber: false }))();
-  logActivity(req.db, q.deal_id, req.user.id, 'quote', `从 ${q.label} 出新版本`);
-  if (q.deal.stage === 'quoted') setStage(req.db, q.deal_id, 'negotiating', req.user.id);
+router.post('/quotes/:id/revise', requirePerm('quote_edit'), async (req, res) => {
+  const q = await loadQuote(req.db, req.params.id);
+  const id = await req.db.transaction((t) => copyQuote(t, req.settings, q, req.user, { newNumber: false }));
+  await logActivity(req.db, q.deal_id, req.user.id, 'quote', `从 ${q.label} 出新版本`);
+  if (q.deal.stage === 'quoted') await setStage(req.db, q.deal_id, 'negotiating', req.user.id);
   res.redirect('/quotes/' + id);
 });
 
-router.post('/quotes/:id/option', requirePerm('quote_edit'), (req, res) => {
-  const q = loadQuote(req.db, req.params.id);
-  const id = req.db.transaction(() => copyQuote(req.db, req.settings, q, req.user, { newNumber: true, optionLabel: str(req.body.option_label) || '方案 B' }))();
-  logActivity(req.db, q.deal_id, req.user.id, 'quote', `从 ${q.label} 复制另一个方案`);
+router.post('/quotes/:id/option', requirePerm('quote_edit'), async (req, res) => {
+  const q = await loadQuote(req.db, req.params.id);
+  const id = await req.db.transaction((t) => copyQuote(t, req.settings, q, req.user, { newNumber: true, optionLabel: str(req.body.option_label) || '方案 B' }));
+  await logActivity(req.db, q.deal_id, req.user.id, 'quote', `从 ${q.label} 复制另一个方案`);
   res.redirect('/quotes/' + id);
 });
 
-router.post('/quotes/:id/accept', requirePerm('quote_edit'), (req, res) => {
+router.post('/quotes/:id/accept', requirePerm('quote_edit'), async (req, res) => {
   try {
-    const event = acceptQuote(req.db, req.settings, Number(req.params.id), req.user);
+    const event = await acceptQuote(req.db, req.settings, Number(req.params.id), req.user);
     req.flash('ok', '已确认！活动已排进日历，订金和尾款已排好。请安排人手。');
     res.redirect('/events/' + event.id);
   } catch (e) {
@@ -219,23 +218,24 @@ router.post('/quotes/:id/accept', requirePerm('quote_edit'), (req, res) => {
   }
 });
 
-router.post('/quotes/:id/reject', requirePerm('quote_edit'), (req, res) => {
-  const q = loadQuote(req.db, req.params.id);
-  req.db.prepare(`UPDATE quotations SET status = 'rejected' WHERE id = ?`).run(q.id);
-  logActivity(req.db, q.deal_id, req.user.id, 'quote', `报价 ${q.label} 标记为不接受`);
+router.post('/quotes/:id/reject', requirePerm('quote_edit'), async (req, res) => {
+  const q = await loadQuote(req.db, req.params.id);
+  await req.db.run(`UPDATE quotations SET status = 'rejected' WHERE id = ?`, q.id);
+  await logActivity(req.db, q.deal_id, req.user.id, 'quote', `报价 ${q.label} 标记为不接受`);
   req.flash('ok', '已标记。如果整笔输单，请到询问页面选「输单」并填原因。');
   res.redirect('/deals/' + q.deal_id);
 });
 
-router.post('/quotes/:id/delete', requirePerm('quote_edit'), (req, res) => {
-  const q = req.db.prepare('SELECT * FROM quotations WHERE id = ?').get(req.params.id);
+router.post('/quotes/:id/delete', requirePerm('quote_edit'), async (req, res) => {
+  const q = await req.db.get('SELECT * FROM quotations WHERE id = ?', req.params.id);
   if (q.status !== 'draft') { req.flash('error', '只有草稿可以删除。'); return res.redirect('/quotes/' + q.id); }
-  req.db.prepare('DELETE FROM quotations WHERE id = ?').run(q.id);
+  await req.db.run('DELETE FROM quotation_items WHERE quotation_id = ?', q.id);
+  await req.db.run('DELETE FROM quotations WHERE id = ?', q.id);
   res.redirect('/deals/' + q.deal_id);
 });
 
-router.get('/quotes/:id/pdf', (req, res) => {
-  const q = loadQuote(req.db, req.params.id);
+router.get('/quotes/:id/pdf', async (req, res) => {
+  const q = await loadQuote(req.db, req.params.id);
   if (!q) return res.status(404).end();
   const totals = Q.computeTotals(q.items.map((i) => ({ ...i })), q.discount);
   res.setHeader('Content-Type', 'application/pdf');

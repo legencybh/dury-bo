@@ -21,11 +21,11 @@ function staffingCheck(settings, event, assigned) {
 }
 
 // Staff booked on more than one event on the same date.
-function clashes(db, date) {
-  return db.prepare(`SELECT s.name, s.id staff_id, COUNT(DISTINCT e.id) n, GROUP_CONCAT(DISTINCT e.id) event_ids
+async function clashes(db, date) {
+  return await db.all(`SELECT s.name, s.id staff_id, COUNT(DISTINCT e.id) n, GROUP_CONCAT(DISTINCT e.id) event_ids
     FROM event_staff es JOIN events e ON e.id = es.event_id JOIN staff s ON s.id = es.staff_id
     WHERE e.event_date = ? AND e.status != 'cancelled'
-    GROUP BY s.id HAVING n > 1`).all(date);
+    GROUP BY s.id HAVING n > 1`, date);
 }
 
 module.exports = { requiredStaff, staffingCheck, clashes };

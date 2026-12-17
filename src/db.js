@@ -1,7 +1,7 @@
 'use strict';
 const path = require('path');
 const fs = require('fs');
-const Database = require('better-sqlite3');
+const { createClient } = require('@libsql/client');
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS users (
@@ -245,29 +245,86 @@ const DEFAULT_PRODUCTS = [
   ['C', 'complimentary', 'Event Photography / Video', 'lot', 0, null, null],
 ];
 
-function open(file) {
-  const dbFile = file || process.env.DB_FILE || path.join(__dirname, '..', 'data', 'dury.db');
-  if (dbFile !== ':memory:') fs.mkdirSync(path.dirname(dbFile), { recursive: true });
-  const db = new Database(dbFile);
-  db.pragma('journal_mode = WAL');
-  db.pragma('foreign_keys = ON');
-  db.exec(SCHEMA);
-
-  const insSetting = db.prepare('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)');
-  for (const [k, v] of Object.entries(DEFAULT_SETTINGS)) insSetting.run(k, v);
-
-  if (db.prepare('SELECT COUNT(*) c FROM products').get().c === 0) {
-    const ins = db.prepare(`INSERT INTO products (section, category, name, unit, price, cost, cost_group, sort)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`);
-    DEFAULT_PRODUCTS.forEach((p, i) => ins.run(...p, i));
+// Turn positional args or one named-args object into what libsql expects.
+function normArgs(args) {
+  if (args.length === 1 && args[0] && typeof args[0] === 'object' && !Array.isArray(args[0])) {
+    const out = {};
+    for (const [k, v] of Object.entries(args[0])) out[k] = v === undefined ? null : v;
+    return out;
   }
-  db.dbFile = dbFile;
+  return args.map((v) => (v === undefined ? null : v));
+}
+
+function plainRows(rs) {
+  return rs.rows.map((r) => Object.fromEntries(rs.columns.map((c, i) => [c, r[i]])));
+}
+
+// Small async API used everywhere: get / all / run / transaction.
+function wrap(execute) {
+  return {
+    async all(sql, ...args) { return plainRows(await execute({ sql, args: normArgs(args) })); },
+    async get(sql, ...args) { return (await this.all(sql, ...args))[0]; },
+    async run(sql, ...args) {
+      const rs = await execute({ sql, args: normArgs(args) });
+      return { lastInsertRowid: rs.lastInsertRowid == null ? null : Number(rs.lastInsertRowid), changes: rs.rowsAffected };
+    },
+  };
+}
+
+// DATABASE_URL: Turso (libsql://...) in production, or a local file (file:./data/dury.db) by default.
+async function open(url) {
+  let dbUrl = url || process.env.DATABASE_URL;
+  if (!dbUrl && process.env.NODE_ENV === 'production' && !process.env.DB_FILE) {
+    // Free hosts (e.g. Render) wipe local files, so a production server must point at a real database.
+    throw new Error('DATABASE_URL is not set. Set DATABASE_URL (and DATABASE_AUTH_TOKEN) to your Turso database, or DB_FILE to a file on a persistent disk.');
+  }
+  if (!dbUrl) {
+    const file = process.env.DB_FILE || path.join(__dirname, '..', 'data', 'dury.db');
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    dbUrl = 'file:' + file;
+  }
+  const client = createClient({ url: dbUrl, authToken: process.env.DATABASE_AUTH_TOKEN || undefined });
+  const db = wrap((stmt) => client.execute(stmt));
+  db.client = client;
+  db.url = dbUrl.replace(/\?.*$/, '');
+  db.transaction = async (fn) => {
+    const tx = await client.transaction('write');
+    try {
+      const t = wrap((stmt) => tx.execute(stmt));
+      t.transaction = (inner) => inner(t);
+      const result = await fn(t);
+      await tx.commit();
+      return result;
+    } catch (e) {
+      await tx.rollback().catch(() => {});
+      throw e;
+    } finally {
+      tx.close();
+    }
+  };
+  db.close = () => client.close();
+
+  if (dbUrl.startsWith('file:')) await client.execute('PRAGMA busy_timeout = 5000');
+  await client.execute('PRAGMA foreign_keys = ON');
+  await client.executeMultiple(SCHEMA);
+  for (const [k, v] of Object.entries(DEFAULT_SETTINGS)) {
+    await db.run('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)', k, v);
+  }
+  if ((await db.get('SELECT COUNT(*) c FROM products')).c === 0) {
+    await db.transaction(async (t) => {
+      let i = 0;
+      for (const p of DEFAULT_PRODUCTS) {
+        await t.run(`INSERT INTO products (section, category, name, unit, price, cost, cost_group, sort)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, ...p, i++);
+      }
+    });
+  }
   return db;
 }
 
-function getSettings(db) {
+async function getSettings(db) {
   const out = {};
-  for (const r of db.prepare('SELECT key, value FROM settings').all()) out[r.key] = r.value;
+  for (const r of await db.all('SELECT key, value FROM settings')) out[r.key] = r.value;
   return out;
 }
 

@@ -3,9 +3,9 @@ const { round2, amountInWords } = require('./money');
 const dates = require('./dates');
 
 // QT + YYYY + MM + NNN, e.g. QT202606011. Sequence restarts each month.
-function nextQuoteNumber(db, date) {
+async function nextQuoteNumber(db, date) {
   const prefix = 'QT' + date.slice(0, 4) + date.slice(5, 7);
-  const row = db.prepare(`SELECT number FROM quotations WHERE number LIKE ? ORDER BY number DESC LIMIT 1`).get(prefix + '%');
+  const row = await db.get(`SELECT number FROM quotations WHERE number LIKE ? ORDER BY number DESC LIMIT 1`, prefix + '%');
   let seq = 1;
   if (row) {
     const m = row.number.slice(prefix.length).match(/^(\d+)/);
@@ -50,10 +50,10 @@ function suggestedPrice(cost, marginPct) {
 }
 
 // Latest wholesale cost per kg on or before the date for each cost group.
-function costsOn(db, date) {
+async function costsOn(db, date) {
   const out = {};
-  const rows = db.prepare(`SELECT cost_group, cost_per_kg, date FROM daily_costs d1
-    WHERE date = (SELECT MAX(date) FROM daily_costs d2 WHERE d2.cost_group = d1.cost_group AND d2.date <= ?)`).all(date);
+  const rows = await db.all(`SELECT cost_group, cost_per_kg, date FROM daily_costs d1
+    WHERE date = (SELECT MAX(date) FROM daily_costs d2 WHERE d2.cost_group = d1.cost_group AND d2.date <= ?)`, date);
   for (const r of rows) out[r.cost_group] = { cost: r.cost_per_kg, date: r.date };
   return out;
 }
@@ -90,11 +90,11 @@ function renderTerms(settings) {
 }
 
 // Build the starting lines for a template. Durian kg follows pax x default kg/pax, split per the customer's preference.
-function templateItems(db, settings, template, { pax, durianPref, date }) {
+async function templateItems(db, settings, template, { pax, durianPref, date }) {
   if (template === 'blank') return [];
-  const products = db.prepare('SELECT * FROM products WHERE active = 1 ORDER BY section, sort').all();
+  const products = await db.all('SELECT * FROM products WHERE active = 1 ORDER BY section, sort');
   const byName = (re) => products.find((p) => re.test(p.name));
-  const costs = costsOn(db, date);
+  const costs = await costsOn(db, date);
   const kg = suggestedKg(settings, pax || 0);
   const items = [];
   const push = (p, qty, overrides = {}) => {

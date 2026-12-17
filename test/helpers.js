@@ -1,14 +1,23 @@
 'use strict';
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
 const { open } = require('../src/db');
 const { createApp } = require('../src/app');
 
 // Tiny HTTP client with a cookie jar and CSRF token handling.
 async function startApp() {
-  const db = open(':memory:');
-  const app = createApp(db);
+  const file = path.join(os.tmpdir(), `dury-test-${process.pid}-${Date.now()}.db`);
+  const db = await open('file:' + file);
+  const app = await createApp(db);
   const server = await new Promise((resolve) => { const s = app.listen(0, () => resolve(s)); });
   const base = `http://127.0.0.1:${server.address().port}`;
-  return { db, server, base, close: () => new Promise((r) => server.close(r)) };
+  const close = async () => {
+    await new Promise((r) => server.close(r));
+    db.close();
+    for (const f of [file, file + '-wal', file + '-shm']) fs.rmSync(f, { force: true });
+  };
+  return { db, server, base, close };
 }
 
 function client(base) {

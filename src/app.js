@@ -32,18 +32,18 @@ function localTime(ts) {
   return new Date(t.getTime() + 8 * 3600 * 1000).toISOString().slice(0, 16).replace('T', ' ');
 }
 
-function sessionSecret(db) {
+async function sessionSecret(db) {
   if (process.env.SESSION_SECRET) return process.env.SESSION_SECRET;
-  let row = db.prepare(`SELECT value FROM settings WHERE key = 'session_secret'`).get();
+  let row = await db.get(`SELECT value FROM settings WHERE key = 'session_secret'`);
   if (!row) {
     const v = crypto.randomBytes(32).toString('hex');
-    db.prepare(`INSERT INTO settings (key, value) VALUES ('session_secret', ?)`).run(v);
+    await db.run(`INSERT INTO settings (key, value) VALUES ('session_secret', ?)`, v);
     row = { value: v };
   }
   return row.value;
 }
 
-function createApp(db) {
+async function createApp(db) {
   const app = express();
   app.set('view engine', 'ejs');
   app.set('views', path.join(__dirname, '..', 'views'));
@@ -59,7 +59,7 @@ function createApp(db) {
   app.use(express.urlencoded({ extended: true, parameterLimit: 10000, limit: '2mb' }));
   app.use(cookieSession({
     name: 'dury',
-    keys: [sessionSecret(db)],
+    keys: [await sessionSecret(db)],
     maxAge: 14 * 24 * 3600 * 1000,
     sameSite: 'lax',
     httpOnly: true,
@@ -67,11 +67,11 @@ function createApp(db) {
   }));
 
   // Load user, settings and view helpers.
-  app.use((req, res, next) => {
+  app.use(async (req, res, next) => {
     req.db = db;
-    req.settings = getSettings(db);
+    req.settings = await getSettings(db);
     if (req.session.uid) {
-      req.user = db.prepare('SELECT id, name, username, role FROM users WHERE id = ? AND active = 1').get(req.session.uid);
+      req.user = await db.get('SELECT id, name, username, role FROM users WHERE id = ? AND active = 1', req.session.uid);
       if (!req.user) req.session.uid = null;
     }
     if (!req.session.csrf) req.session.csrf = crypto.randomBytes(16).toString('hex');
@@ -86,19 +86,22 @@ function createApp(db) {
   });
 
   // CSRF check for every form post.
-  app.use((req, res, next) => {
+  app.use(async (req, res, next) => {
     if (req.method !== 'POST') return next();
     const token = req.body && req.body._csrf;
     if (token && token === req.session.csrf) return next();
     res.status(403).send('表单已过期，请返回刷新页面再试。(Invalid form token)');
   });
 
+  // Health check for the hosting platform.
+  app.get('/healthz', (req, res) => res.send('ok'));
+
   app.use(require('./routes/auth'));
 
   // Everything below needs a login.
-  app.use((req, res, next) => {
+  app.use(async (req, res, next) => {
     if (req.user) return next();
-    if (db.prepare('SELECT COUNT(*) c FROM users').get().c === 0) return res.redirect('/setup');
+    if ((await db.get('SELECT COUNT(*) c FROM users')).c === 0) return res.redirect('/setup');
     res.redirect('/login');
   });
 
@@ -120,7 +123,7 @@ function createApp(db) {
 
 // Route guard: require one of the permissions.
 function requirePerm(perm) {
-  return (req, res, next) => {
+  return async (req, res, next) => {
     if (can(req.user, perm)) return next();
     res.status(403).render('message', { title: '没有权限', message: '你的账号没有权限做这个动作。' });
   };

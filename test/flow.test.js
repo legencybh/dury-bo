@@ -27,7 +27,7 @@ test('full enquiry → quote → event → payment flow with roles', async (t) =
   for (const [name, cut, pic] of [['Ah Keong', 1, 0], ['Ah Seng', 1, 0], ['Cecilia', 0, 1], ['Emily', 0, 0]]) {
     await owner.post('/staff', { name, can_cut: cut ? '1' : '', can_crew: '1', can_pic: pic ? '1' : '' });
   }
-  assert.strictEqual(db.prepare('SELECT COUNT(*) c FROM staff').get().c, 4);
+  assert.strictEqual((await db.get('SELECT COUNT(*) c FROM staff')).c, 4);
 
   // Daily wholesale cost -> suggested price.
   const today = dates.today();
@@ -48,15 +48,15 @@ test('full enquiry → quote → event → payment flow with roles', async (t) =
   });
   const dealId = Number(r.location.split('/').pop());
   assert.ok(dealId);
-  assert.ok(db.prepare(`SELECT 1 FROM reminders WHERE auto_key = ?`).get(`deal:${dealId}:qualify`));
+  assert.ok(await db.get(`SELECT 1 FROM reminders WHERE auto_key = ?`, `deal:${dealId}:qualify`));
 
   // Quote from the On-Site template: 120 pax x 2 kg = 240 kg.
   await sales.get(`/deals/${dealId}/quotes/new`);
   r = await sales.post(`/deals/${dealId}/quotes`, { template: 'onsite', quote_date: today, pax: '120' });
   const quoteId = Number(r.location.split('/').pop());
-  const q = db.prepare('SELECT * FROM quotations WHERE id = ?').get(quoteId);
+  const q = await db.get('SELECT * FROM quotations WHERE id = ?', quoteId);
   assert.match(q.number, new RegExp('^QT' + today.slice(0, 4) + today.slice(5, 7) + '001$'));
-  const kg = db.prepare(`SELECT SUM(qty) kg FROM quotation_items WHERE quotation_id = ? AND cost_group IS NOT NULL`).get(quoteId).kg;
+  const kg = (await db.get(`SELECT SUM(qty) kg FROM quotation_items WHERE quotation_id = ? AND cost_group IS NOT NULL`, quoteId)).kg;
   assert.strictEqual(kg, 240);
   assert.ok(q.total_cost > 0, 'cost captured from daily wholesale price');
 
@@ -70,7 +70,7 @@ test('full enquiry → quote → event → payment flow with roles', async (t) =
   assert.match(r.text, /预计毛利/);
 
   // Sales edits a price; cost stays server-side.
-  const items = db.prepare('SELECT * FROM quotation_items WHERE quotation_id = ? ORDER BY section, sort').all(quoteId);
+  const items = await db.all('SELECT * FROM quotation_items WHERE quotation_id = ? ORDER BY section, sort', quoteId);
   const form = { quote_date: today, valid_until: q.valid_until, pax: '120', discount: '0', notes: '', terms: q.terms };
   items.forEach((it, i) => {
     form[`items[${i}][id]`] = String(it.id);
@@ -90,12 +90,12 @@ test('full enquiry → quote → event → payment flow with roles', async (t) =
   form['items[99][unit_price]'] = '150';
   r = await sales.post(`/quotes/${quoteId}`, form);
   assert.strictEqual(r.status, 302);
-  const q2 = db.prepare('SELECT * FROM quotations WHERE id = ?').get(quoteId);
-  const mk = db.prepare(`SELECT * FROM quotation_items WHERE quotation_id = ? AND description LIKE 'Musang%'`).get(quoteId);
+  const q2 = await db.get('SELECT * FROM quotations WHERE id = ?', quoteId);
+  const mk = await db.get(`SELECT * FROM quotation_items WHERE quotation_id = ? AND description LIKE 'Musang%'`, quoteId);
   assert.strictEqual(mk.unit_price, 80);
   assert.strictEqual(mk.unit_cost, 42);
   assert.strictEqual(q2.total, q2.subtotal);
-  assert.ok(db.prepare(`SELECT 1 FROM quotation_items WHERE quotation_id = ? AND description = 'Transport'`).get(quoteId));
+  assert.ok(await db.get(`SELECT 1 FROM quotation_items WHERE quotation_id = ? AND description = 'Transport'`, quoteId));
 
   // PDF renders.
   const pdf = await fetch(`${app.base}/quotes/${quoteId}/pdf`, { headers: { cookie: '' }, redirect: 'manual' });
@@ -106,25 +106,25 @@ test('full enquiry → quote → event → payment flow with roles', async (t) =
   // Send -> quoted + follow-up reminders on day 2 and 5.
   await sales.get(`/quotes/${quoteId}`);
   await sales.post(`/quotes/${quoteId}/send`, {});
-  assert.strictEqual(db.prepare('SELECT stage FROM deals WHERE id = ?').get(dealId).stage, 'quoted');
-  const rem = db.prepare(`SELECT due_date FROM reminders WHERE auto_key LIKE 'quote:${quoteId}:%' ORDER BY due_date`).all();
+  assert.strictEqual((await db.get('SELECT stage FROM deals WHERE id = ?', dealId)).stage, 'quoted');
+  const rem = await db.all(`SELECT due_date FROM reminders WHERE auto_key LIKE 'quote:${quoteId}:%' ORDER BY due_date`);
   assert.deepStrictEqual(rem.map((x) => x.due_date), [dates.addDays(today, 2), dates.addDays(today, 5)]);
 
   // New version V2 -> negotiating.
   r = await sales.post(`/quotes/${quoteId}/revise`, {});
   const v2 = Number(r.location.split('/').pop());
-  const qv2 = db.prepare('SELECT * FROM quotations WHERE id = ?').get(v2);
+  const qv2 = await db.get('SELECT * FROM quotations WHERE id = ?', v2);
   assert.strictEqual(qv2.number, q.number);
   assert.strictEqual(qv2.version, 2);
-  assert.strictEqual(db.prepare('SELECT stage FROM deals WHERE id = ?').get(dealId).stage, 'negotiating');
+  assert.strictEqual((await db.get('SELECT stage FROM deals WHERE id = ?', dealId)).stage, 'negotiating');
 
   // Customer accepts V2: event, deposit and balance created.
   r = await sales.post(`/quotes/${v2}/accept`, {});
   assert.match(r.location, /^\/events\/\d+$/);
   const eventId = Number(r.location.split('/').pop());
-  assert.strictEqual(db.prepare('SELECT stage FROM deals WHERE id = ?').get(dealId).stage, 'confirmed');
-  assert.strictEqual(db.prepare('SELECT status FROM quotations WHERE id = ?').get(quoteId).status, 'superseded');
-  const pays = db.prepare('SELECT * FROM payments WHERE deal_id = ? ORDER BY id').all(dealId);
+  assert.strictEqual((await db.get('SELECT stage FROM deals WHERE id = ?', dealId)).stage, 'confirmed');
+  assert.strictEqual((await db.get('SELECT status FROM quotations WHERE id = ?', quoteId)).status, 'superseded');
+  const pays = await db.all('SELECT * FROM payments WHERE deal_id = ? ORDER BY id', dealId);
   assert.strictEqual(pays.length, 2);
   assert.strictEqual(pays[0].kind, 'deposit');
   assert.strictEqual(Math.round((pays[0].amount_due + pays[1].amount_due) * 100), Math.round(qv2.total * 100));
@@ -135,13 +135,13 @@ test('full enquiry → quote → event → payment flow with roles', async (t) =
   assert.match(r.text, /不够/);
   await owner.post(`/events/${eventId}/staff`, { role: 'cutter', staff_id: '1' });
   r = await owner.post(`/events/${eventId}/status`, { status: 'ready' });
-  assert.strictEqual(db.prepare('SELECT status FROM events WHERE id = ?').get(eventId).status, 'confirmed');
+  assert.strictEqual((await db.get('SELECT status FROM events WHERE id = ?', eventId)).status, 'confirmed');
   await owner.post(`/events/${eventId}/staff`, { role: 'cutter', staff_id: '2' });
   for (const id of ['1', '4', '3']) await owner.post(`/events/${eventId}/staff`, { role: 'crew', staff_id: id });
   await owner.post(`/events/${eventId}/staff`, { role: 'pic', staff_id: '3' });
   await owner.post(`/events/${eventId}/status`, { status: 'ready' });
-  assert.strictEqual(db.prepare('SELECT status FROM events WHERE id = ?').get(eventId).status, 'ready');
-  assert.strictEqual(db.prepare('SELECT stage FROM deals WHERE id = ?').get(dealId).stage, 'preparing');
+  assert.strictEqual((await db.get('SELECT status FROM events WHERE id = ?', eventId)).status, 'ready');
+  assert.strictEqual((await db.get('SELECT stage FROM deals WHERE id = ?', dealId)).stage, 'preparing');
 
   // Calendar shows the event.
   r = await owner.get(`/events?month=${eventDate.slice(0, 7)}`);
@@ -153,20 +153,20 @@ test('full enquiry → quote → event → payment flow with roles', async (t) =
     await owner.post(`/payments/${p.id}`, { amount_due: String(p.amount_due), due_date: p.due_date, amount_paid: String(p.amount_due), paid_date: today, method: 'Bank', reference: 'X' });
   }
   await owner.post(`/events/${eventId}/status`, { status: 'done' });
-  assert.strictEqual(db.prepare('SELECT stage FROM deals WHERE id = ?').get(dealId).stage, 'paid');
-  assert.ok(db.prepare(`SELECT 1 FROM reminders WHERE auto_key = ? AND done = 0`).get(`event:${eventId}:anniv`));
+  assert.strictEqual((await db.get('SELECT stage FROM deals WHERE id = ?', dealId)).stage, 'paid');
+  assert.ok(await db.get(`SELECT 1 FROM reminders WHERE auto_key = ? AND done = 0`, `event:${eventId}:anniv`));
 
   // Lost needs a reason; Next Time gets a recall reminder.
   r = await sales.post('/deals', { company_name: 'AHAM', contact_name: 'Mr Lim', pax: '40', setting: 'onsite' });
   const lostId = Number(r.location.split('/').pop());
   await sales.get(`/deals/${lostId}`);
   await sales.post(`/deals/${lostId}/stage`, { stage: 'lost' });
-  assert.strictEqual(db.prepare('SELECT stage FROM deals WHERE id = ?').get(lostId).stage, 'new');
+  assert.strictEqual((await db.get('SELECT stage FROM deals WHERE id = ?', lostId)).stage, 'new');
   await sales.post(`/deals/${lostId}/stage`, { stage: 'next_time', reasons: ['价格太高', '没货/不是季节'] });
-  const nt = db.prepare('SELECT * FROM deals WHERE id = ?').get(lostId);
+  const nt = await db.get('SELECT * FROM deals WHERE id = ?', lostId);
   assert.strictEqual(nt.stage, 'next_time');
   assert.strictEqual(nt.recall_date.slice(5), '05-01');
-  assert.ok(db.prepare(`SELECT 1 FROM reminders WHERE auto_key = ? AND done = 0`).get(`deal:${lostId}:recall`));
+  assert.ok(await db.get(`SELECT 1 FROM reminders WHERE auto_key = ? AND done = 0`, `deal:${lostId}:recall`));
 
   // Every main page renders for both roles.
   for (const c of [owner, sales]) {

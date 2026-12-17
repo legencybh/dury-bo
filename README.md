@@ -7,7 +7,7 @@ Back-office web app for Dury Dury durian buffet events: CRM, enquiry pipeline, q
 ## Stack
 
 - Node.js 20+ / Express, server-rendered EJS pages (no build step)
-- SQLite (one file, `better-sqlite3`), PDFs with `pdfkit`
+- SQLite via `@libsql/client`: a local file by default, or Turso (hosted libSQL) with `DATABASE_URL`. PDFs with `pdfkit`
 - Login with roles: `owner` (everything, sees cost & margin), `sales` (CRM & quotes, no cost), `ops` (events, staff, payments, no cost)
 
 ## Run locally
@@ -23,9 +23,15 @@ Environment variables:
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `PORT` | `3000` | HTTP port |
-| `DB_FILE` | `./data/dury.db` | SQLite file; put it on a persistent disk in production |
+| `DATABASE_URL` | | Turso URL (`libsql://…`); used instead of a local file |
+| `DATABASE_AUTH_TOKEN` | | Turso token |
+| `DB_FILE` | `./data/dury.db` | Local SQLite file when `DATABASE_URL` is not set (must be on a persistent disk) |
 | `SESSION_SECRET` | generated and stored in the DB | Cookie signing key |
-| `NODE_ENV` | | `production` makes cookies HTTPS-only |
+| `NODE_ENV` | | `production` makes cookies HTTPS-only and requires `DATABASE_URL` or `DB_FILE` |
+
+## Free hosting
+
+`render.yaml` deploys a free Render web service; data lives in a free Turso database. Owner can download a JSON backup in 设定; `scripts/restore.js` loads it into an empty database.
 
 ## Business rules (editable in 设定 / Settings)
 

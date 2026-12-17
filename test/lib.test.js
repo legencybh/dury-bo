@@ -4,6 +4,9 @@ const assert = require('node:assert');
 const dates = require('../src/lib/dates');
 const Q = require('../src/lib/quote');
 const { requiredStaff } = require('../src/lib/staffing');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
 const { open, getSettings } = require('../src/db');
 
 test('working days skip weekends', () => {
@@ -33,17 +36,21 @@ test('suggested price and transport rule', () => {
   assert.strictEqual(Q.transportSuggestion(s, 20001).name, 'Transport & Workmanship');
 });
 
-test('quote numbers run per month', () => {
-  const db = open(':memory:');
-  assert.strictEqual(Q.nextQuoteNumber(db, '2026-06-15'), 'QT202606001');
-  db.prepare(`INSERT INTO deals (title) VALUES ('x')`).run();
-  db.prepare(`INSERT INTO quotations (deal_id, number, quote_date, valid_until) VALUES (1, 'QT202606011', '2026-06-01', '2026-06-06')`).run();
-  assert.strictEqual(Q.nextQuoteNumber(db, '2026-06-20'), 'QT202606012');
-  assert.strictEqual(Q.nextQuoteNumber(db, '2026-07-01'), 'QT202607001');
+test('quote numbers run per month', async () => {
+  const file = path.join(os.tmpdir(), `dury-lib-${process.pid}.db`);
+  fs.rmSync(file, { force: true });
+  const db = await open('file:' + file);
+  assert.strictEqual(await Q.nextQuoteNumber(db, '2026-06-15'), 'QT202606001');
+  await db.run(`INSERT INTO deals (title) VALUES ('x')`);
+  await db.run(`INSERT INTO quotations (deal_id, number, quote_date, valid_until) VALUES (1, 'QT202606011', '2026-06-01', '2026-06-06')`);
+  assert.strictEqual(await Q.nextQuoteNumber(db, '2026-06-20'), 'QT202606012');
+  assert.strictEqual(await Q.nextQuoteNumber(db, '2026-07-01'), 'QT202607001');
   const t = Q.computeTotals([{ section: 'A', qty: 240, unit_price: 68, unit_cost: 42 }, { section: 'B', qty: 1, unit_price: 1200 }], 100);
   assert.strictEqual(t.subtotal, 17520);
   assert.strictEqual(t.total, 17420);
   assert.strictEqual(t.totalCost, 10080);
   assert.match(t.words, /^RINGGIT MALAYSIA SEVENTEEN THOUSAND FOUR HUNDRED AND TWENTY ONLY$/);
-  assert.strictEqual(getSettings(db).default_kg_per_pax, '2');
+  assert.strictEqual((await getSettings(db)).default_kg_per_pax, '2');
+  db.close();
+  fs.rmSync(file, { force: true });
 });

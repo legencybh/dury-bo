@@ -1,0 +1,71 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert');
+const { startApp, client } = require('./helpers');
+const dates = require('../src/lib/dates');
+
+test('enquiry form: customer details, venue and checklist flow into the quote', async (t) => {
+  const app = await startApp();
+  t.after(app.close);
+  const db = app.db;
+  const owner = client(app.base);
+  await owner.get('/setup');
+  await owner.post('/setup', { name: 'CC', username: 'cc', password: 'secret123' });
+
+  let r = await owner.get('/deals/new');
+  assert.strictEqual(r.status, 200);
+  assert.match(r.text, /Step 1 · 客户资料/);
+  assert.match(r.text, /Dining Utensils &amp; Consumables/);
+  assert.match(r.text, /Event Manpower/);
+
+  const p = async (re) => (await db.all('SELECT * FROM products')).find((x) => re.test(x.name));
+  const mk = await p(/Musang King/), bt = await p(/Black Thorn/), coco = await p(/Coconut/),
+    man = await p(/Event Manpower/), deco = await p(/^Event Space Decoration/), ut = await p(/^Dining Utensils/), ta = await p(/^Takeaway/);
+  const eventDate = dates.addDays(dates.today(), 20);
+  r = await owner.post('/deals', {
+    company_name: 'Hannover-re Malaysia', company_address: 'Level 32, Mercu 2, KL Eco City',
+    contact_salutation: 'Ms', contact_name: 'Elvina Ting', contact_phone: '+60 12-214 8856', contact_position: 'HR Executive',
+    source: 'Google', event_type: 'Corporate', setting: 'onsite', event_date: eventDate, event_time: '8:30pm - 9:30pm',
+    venue: 'Petaling Street 1 (No.91G)', venue_address: 'No.91G, Jalan Petaling', pax: '19', guest_type: 'VIP / 管理层',
+    durian_allowed: '可以 · 室内', requirements: '客户要美',
+    pick: [mk.id, bt.id, coco.id, man.id, deco.id, ut.id, ta.id],
+    ['qty_' + mk.id]: '10.43', ['qty_' + bt.id]: '10.18', ['qty_' + coco.id]: '19', ['qty_' + man.id]: '3',
+    ['qty_' + deco.id]: '1', ['qty_' + ut.id]: '1', ['qty_' + ta.id]: '30',
+  });
+  const dealId = Number(r.location.split('/').pop());
+  const deal = await db.get('SELECT * FROM deals WHERE id = ?', dealId);
+  assert.strictEqual(deal.stage, 'qualifying');
+  assert.strictEqual(deal.venue_address, 'No.91G, Jalan Petaling');
+  assert.strictEqual(deal.durian_allowed, '可以 · 室内');
+  assert.strictEqual(deal.durian_pref, 'Mix');
+  const k = await db.get('SELECT * FROM contacts WHERE id = ?', deal.contact_id);
+  assert.deepStrictEqual([k.salutation, k.position], ['Ms', 'HR Executive']);
+  assert.strictEqual((await db.get('SELECT address FROM companies WHERE id = ?', deal.company_id)).address, 'Level 32, Mercu 2, KL Eco City');
+  assert.strictEqual((await db.get('SELECT COUNT(*) n FROM deal_items WHERE deal_id = ?', dealId)).n, 7);
+
+  r = await owner.get(`/deals/${dealId}`);
+  assert.match(r.text, /Ms Elvina Ting/);
+  assert.match(r.text, /Musang King \(D197\) 10\.43 kg/);
+  r = await owner.get(`/deals/${dealId}/edit`);
+  assert.match(r.text, /value="10.43"/);
+  assert.match(r.text, /HR Executive/);
+
+  // Editing keeps the same contact and replaces the checklist.
+  r = await owner.post(`/deals/${dealId}`, {
+    company_name: 'Hannover-re Malaysia', contact_salutation: 'Ms', contact_name: 'Elvina Ting Siu Yien', contact_phone: '+60 12-214 8856',
+    setting: 'onsite', pax: '19', venue: 'Petaling Street 1', durian_allowed: '可以 · 室内',
+    pick: [mk.id, ut.id], ['qty_' + mk.id]: '20', ['qty_' + ut.id]: '1',
+  });
+  assert.strictEqual(r.status, 302);
+  assert.strictEqual((await db.get('SELECT COUNT(*) n FROM contacts')).n, 1);
+  assert.strictEqual((await db.get('SELECT name FROM contacts')).name, 'Elvina Ting Siu Yien');
+  assert.strictEqual((await db.get('SELECT durian_pref FROM deals WHERE id = ?', dealId)).durian_pref, 'Musang King');
+
+  // New quote: each ticked item becomes a line.
+  r = await owner.get(`/deals/${dealId}/quotes/new`);
+  assert.match(r.text, /询问里勾了 <b>2<\/b> 项/);
+  r = await owner.post(`/deals/${dealId}/quotes`, { template: 'onsite', quote_date: dates.today(), pax: '19' });
+  const qid = Number(r.location.split('/').pop());
+  const lines = await db.all('SELECT description, qty, section FROM quotation_items WHERE quotation_id = ? ORDER BY sort', qid);
+  assert.deepStrictEqual(lines.map((l) => [l.description, l.qty, l.section]), [['Musang King (D197)', 20, 'A'], ['Dining Utensils & Consumables', 1, 'C']]);
+});

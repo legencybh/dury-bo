@@ -29,6 +29,8 @@ const SETTINGS_TYPES = [
   { key: 'instore', label: 'In-Store（Alor Store）' },
 ];
 const GUEST_TYPES = ['VIP / 管理层', '一般员工', 'Worker / 工厂', '家庭亲友', '外国客户', '混合'];
+const SALUTATIONS = ['Mr', 'Ms', 'Mrs', 'Dr', "Dato'", 'Datin', "Dato' Sri", 'Tan Sri', 'Puan Sri'];
+const DURIAN_ALLOWED = ['还没问', '可以 · 室内', '可以 · 户外', '不可以'];
 const DURIAN_PREFS = ['Musang King', 'Black Thorn', '名种', 'Mix'];
 const REGIONS = ['KL', 'Selangor', 'Putrajaya', 'Negeri Sembilan', 'Melaka', 'Johor', 'Penang', 'Perak', 'Pahang', '其他'];
 const COST_GROUPS = [
@@ -55,6 +57,6 @@ const EVENT_STATUS = {
 
 module.exports = {
   STAGES, STAGE_LABEL, PIPELINE_STAGES, WON_STAGES, LOST_REASONS, SOURCES, EVENT_TYPES,
-  SETTINGS_TYPES, GUEST_TYPES, DURIAN_PREFS, REGIONS, COST_GROUPS, TEMPLATES, ROLES,
+  SETTINGS_TYPES, GUEST_TYPES, SALUTATIONS, DURIAN_ALLOWED, DURIAN_PREFS, REGIONS, COST_GROUPS, TEMPLATES, ROLES,
   STAFF_ROLES, EVENT_STATUS,
 };

@@ -24,16 +24,23 @@
   <section class="card">
     <h2>资料</h2>
     <dl class="kv">
-      <dt>客户</dt><dd><% if (deal.company_id) { %><a href="/companies/<%= deal.company_id %>"><%= deal.company %></a><% } else { %>-<% } %></dd>
-      <dt>联络人</dt><dd><%= deal.contact || '-' %> <%= deal.phone || '' %>
+      <dt>客户</dt><dd><% if (deal.company_id) { %><a href="/companies/<%= deal.company_id %>"><%= deal.company %></a><% } else { %>-<% } %>
+        <% if (deal.company_address) { %><br><span class="muted small"><%= deal.company_address %></span><% } %></dd>
+      <dt>联络人</dt><dd><%= [deal.salutation, deal.contact].filter(Boolean).join(' ') || '-' %><%= deal.position ? '（' + deal.position + '）' : '' %> <%= deal.phone || '' %>
         <% if (deal.phone) { %><a target="_blank" href="https://wa.me/<%= deal.phone.replace(/\D/g, '').replace(/^0/, '60') %>">WhatsApp</a><% } %> <%= deal.email || '' %></dd>
       <dt>负责人</dt><dd><%= deal.owner || '-' %></dd>
       <dt>来源</dt><dd><%= deal.source || '-' %>（<%= d(deal.enquiry_date) %>）</dd>
       <dt>活动</dt><dd><%= [deal.event_type, deal.setting === 'instore' ? 'In-Store' : deal.setting === 'onsite' ? 'On-Site' : null].filter(Boolean).join(' · ') || '-' %></dd>
       <dt>日期时间</dt><dd><%= deal.event_date ? d(deal.event_date) + '（' + wd(deal.event_date) + '）' : (deal.event_date_text || '-') %> <%= deal.event_time || '' %></dd>
-      <dt>地点</dt><dd><%= deal.venue || '-' %> <%= deal.region ? '· ' + deal.region : '' %></dd>
+      <dt>场地</dt><dd><%= deal.venue || '-' %> <%= deal.region ? '· ' + deal.region : '' %>
+        <% if (deal.venue_address) { %><br><span class="muted small">地址：<%= deal.venue_address %></span><% } %></dd>
+      <dt>可吃榴莲</dt><dd><%= deal.durian_allowed || '还没问' %></dd>
       <dt>人数</dt><dd><%= deal.pax || '-' %> pax · <%= deal.guest_type || '' %></dd>
-      <dt>榴莲</dt><dd><%= deal.durian_pref || '-' %><%= deal.pax ? '（建议 ' + (deal.pax * Number(settings.default_kg_per_pax)) + ' kg）' : '' %></dd>
+      <% const sec = { A: '吃的', B: '服务', C: '免费' }; %>
+      <% for (const s of ['A', 'B', 'C']) { const rows = items.filter((i) => i.section === s); if (!rows.length) continue; %>
+        <dt><%= sec[s] %></dt><dd><%= rows.map((i) => `${i.name} ${+Number(i.qty).toFixed(2)} ${i.unit}`).join('；') %></dd>
+      <% } %>
+      <% if (!items.length) { %><dt>榴莲</dt><dd><%= deal.durian_pref || '-' %><%= deal.pax ? '（建议 ' + (deal.pax * Number(settings.default_kg_per_pax)) + ' kg）' : '' %></dd><% } %>
       <dt>预算</dt><dd><%= deal.budget ? 'RM ' + fmt(deal.budget) : '-' %></dd>
       <dt>特别要求</dt><dd><%= deal.requirements || '-' %></dd>
     </dl>

@@ -5,6 +5,7 @@ const { str, num, int, list } = require('../util');
 const C = require('../lib/constants');
 const dates = require('../lib/dates');
 const R = require('../lib/reminders');
+const E = require('../lib/enquiry');
 const { setStage, logActivity, refreshPaid, quoteLabel } = require('../services');
 
 const router = express.Router();
@@ -101,32 +102,49 @@ function dealForm(req) {
   const b = req.body;
   return {
     title: str(b.title), owner_id: int(b.owner_id) || req.user.id, source: str(b.source), event_type: str(b.event_type),
-    setting: str(b.setting), guest_type: str(b.guest_type), durian_pref: str(b.durian_pref),
+    setting: str(b.setting), guest_type: str(b.guest_type),
     enquiry_date: dates.isValidDate(b.enquiry_date) ? b.enquiry_date : dates.today(),
     event_date: dates.isValidDate(b.event_date) ? b.event_date : null, event_date_text: str(b.event_date_text),
-    event_time: str(b.event_time), venue: str(b.venue), region: str(b.region), pax: int(b.pax), budget: num(b.budget),
-    requirements: str(b.requirements),
+    event_time: str(b.event_time), venue: str(b.venue), venue_address: str(b.venue_address), region: str(b.region),
+    pax: int(b.pax), budget: num(b.budget), requirements: str(b.requirements),
+    durian_allowed: E.DURIAN_ALLOWED.includes(b.durian_allowed) ? b.durian_allowed : null,
   };
 }
 
 // Find or create the company and contact typed on the deal form.
-async function resolveCustomer(db, b) {
-  let companyId = int(b.company_id);
+// `current` is the deal being edited: its contact is updated in place rather than duplicated.
+async function resolveCustomer(db, b, current = {}) {
+  let companyId = null;
   const companyName = str(b.company_name);
-  if (!companyId && companyName) {
+  const address = str(b.company_address);
+  if (companyName) {
     const found = await db.get('SELECT id FROM companies WHERE name = ? COLLATE NOCASE', companyName);
-    companyId = found ? found.id : Number((await db.run('INSERT INTO companies (name, region, source) VALUES (?, ?, ?)', companyName, str(b.region), str(b.source))).lastInsertRowid);
+    companyId = found ? found.id : Number((await db.run('INSERT INTO companies (name, address, region, source) VALUES (?, ?, ?, ?)', companyName, address, str(b.region), str(b.source))).lastInsertRowid);
+    if (found && address) await db.run('UPDATE companies SET address = ? WHERE id = ?', address, companyId);
   }
-  let contactId = int(b.contact_id);
-  const cname = str(b.contact_name);
-  const phone = str(b.contact_phone);
-  if (!contactId && (cname || phone)) {
-    const found = phone ? await db.get('SELECT id FROM contacts WHERE phone = ?', phone)
-      : await db.get('SELECT id FROM contacts WHERE name = ? COLLATE NOCASE AND company_id IS ?', cname, companyId);
-    if (found) contactId = found.id;
-    else {
-      contactId = Number((await db.run('INSERT INTO contacts (company_id, name, phone, email, position) VALUES (?,?,?,?,?)', companyId, cname || phone, phone, str(b.contact_email), str(b.contact_position))).lastInsertRowid);
-    }
+  const k = {
+    salutation: str(b.contact_salutation), name: str(b.contact_name), phone: str(b.contact_phone),
+    email: str(b.contact_email), position: str(b.contact_position),
+  };
+  let contactId = current.contact_id || null;
+  if (!k.name && !k.phone) return { companyId, contactId: null };
+  const old = contactId ? await db.get('SELECT * FROM contacts WHERE id = ?', contactId) : null;
+  // Same person (or nothing to tell them apart): update. Different phone or name: a new contact.
+  const samePerson = old && (!k.phone || !old.phone || old.phone === k.phone) && (!k.name || old.name.toLowerCase() === k.name.toLowerCase() || old.name === old.phone);
+  if (old && samePerson) {
+    await db.run('UPDATE contacts SET company_id = COALESCE(?, company_id), salutation = ?, name = ?, phone = ?, email = ?, position = ? WHERE id = ?',
+      companyId, k.salutation, k.name || old.name, k.phone, k.email, k.position, old.id);
+    return { companyId, contactId: old.id };
+  }
+  const found = k.phone ? await db.get('SELECT * FROM contacts WHERE phone = ?', k.phone)
+    : await db.get('SELECT * FROM contacts WHERE name = ? COLLATE NOCASE AND company_id IS ?', k.name, companyId);
+  if (found) {
+    await db.run(`UPDATE contacts SET company_id = COALESCE(company_id, ?), salutation = COALESCE(?, salutation), name = COALESCE(?, name),
+      email = COALESCE(?, email), position = COALESCE(?, position) WHERE id = ?`, companyId, k.salutation, k.name, k.email, k.position, found.id);
+    contactId = found.id;
+  } else {
+    contactId = Number((await db.run('INSERT INTO contacts (company_id, salutation, name, phone, email, position) VALUES (?,?,?,?,?,?)',
+      companyId, k.salutation, k.name || k.phone, k.phone, k.email, k.position)).lastInsertRowid);
   }
   return { companyId, contactId };
 }
@@ -134,29 +152,40 @@ async function resolveCustomer(db, b) {
 async function formOptions(db) {
   return {
     users: await db.all(`SELECT id, name FROM users WHERE active = 1 ORDER BY name`),
-    companies: await db.all('SELECT id, name FROM companies ORDER BY name COLLATE NOCASE'),
+    companies: await db.all('SELECT id, name, address FROM companies ORDER BY name COLLATE NOCASE'),
+    cat: await E.catalogue(db),
   };
 }
 
 router.get('/deals/new', requirePerm('crm_edit'), async (req, res) => {
   const company = req.query.company ? await req.db.get('SELECT * FROM companies WHERE id = ?', req.query.company) : null;
-  const contacts = company ? await req.db.all('SELECT * FROM contacts WHERE company_id = ?', company.id) : [];
-  res.render('deal_form', { title: '新询问', deal: { owner_id: req.user.id, enquiry_date: dates.today(), company_id: company && company.id }, company, contacts, ...(await formOptions(req.db)) });
+  const opts = await formOptions(req.db);
+  res.render('deal_form', {
+    title: '新询问', deal: { owner_id: req.user.id, enquiry_date: dates.today(), company_id: company && company.id },
+    company, contact: null, items: E.defaultItems(opts.cat), ...opts,
+  });
 });
 
 router.post('/deals', requirePerm('crm_edit'), async (req, res) => {
   const f = dealForm(req);
   const { companyId, contactId } = await resolveCustomer(req.db, req.body);
+  const items = E.itemsFromBody(req.body);
+  f.durian_pref = E.durianPref(await E.catalogue(req.db), items);
   if (!f.title) {
     const cname = companyId ? (await req.db.get('SELECT name FROM companies WHERE id = ?', companyId)).name : (str(req.body.contact_name) || '新客户');
     f.title = `${cname}${f.event_date ? ' ' + dates.display(f.event_date) : f.event_date_text ? ' ' + f.event_date_text : ''}`;
   }
   const info = await req.db.run(`INSERT INTO deals (title, company_id, contact_id, owner_id, source, event_type, setting, guest_type, durian_pref,
-      enquiry_date, event_date, event_date_text, event_time, venue, region, pax, budget, requirements, stage)
+      enquiry_date, event_date, event_date_text, event_time, venue, venue_address, durian_allowed, region, pax, budget, requirements, stage)
     VALUES (@title, @company_id, @contact_id, @owner_id, @source, @event_type, @setting, @guest_type, @durian_pref,
-      @enquiry_date, @event_date, @event_date_text, @event_time, @venue, @region, @pax, @budget, @requirements, @stage)`, { ...f, company_id: companyId, contact_id: contactId, stage: 'new' });
+      @enquiry_date, @event_date, @event_date_text, @event_time, @venue, @venue_address, @durian_allowed, @region, @pax, @budget, @requirements, @stage)`, { ...f, company_id: companyId, contact_id: contactId, stage: 'new' });
   const id = Number(info.lastInsertRowid);
+  await E.saveItems(req.db, id, items);
   await logActivity(req.db, id, req.user.id, 'stage', '新询问建立');
+  // Details collected while filling the form: the card moves on to 收集资料.
+  if (E.hasFoodOrService(await E.catalogue(req.db), items)) {
+    await setStage(req.db, id, 'qualifying', req.user.id);
+  }
   if (str(req.body.first_note)) await logActivity(req.db, id, req.user.id, 'note', str(req.body.first_note));
   await R.onDealCreated(req.db, { id });
   res.redirect('/deals/' + id);
@@ -170,12 +199,13 @@ function missingInfo(deal) {
   if (!deal.pax) miss.push('人数');
   if (!deal.guest_type) miss.push('客群');
   if (!deal.setting) miss.push('场景 On-Site/In-Store');
+  if (deal.setting === 'onsite' && (!deal.durian_allowed || deal.durian_allowed === '还没问')) miss.push('场地可以吃榴莲吗');
   return miss;
 }
 
 router.get('/deals/:id', async (req, res) => {
   const db = req.db;
-  const deal = await db.get(`SELECT d.*, c.name company, k.name contact, k.phone, k.email, u.name owner
+  const deal = await db.get(`SELECT d.*, c.name company, c.address company_address, k.name contact, k.salutation, k.position, k.phone, k.email, u.name owner
     FROM deals d LEFT JOIN companies c ON c.id = d.company_id LEFT JOIN contacts k ON k.id = d.contact_id
     LEFT JOIN users u ON u.id = d.owner_id WHERE d.id = ?`, req.params.id);
   if (!deal) return res.status(404).render('message', { title: '找不到', message: '没有这笔询问。' });
@@ -186,28 +216,35 @@ router.get('/deals/:id', async (req, res) => {
   const payments = await db.all('SELECT * FROM payments WHERE deal_id = ? ORDER BY id', deal.id);
   const event = await db.get('SELECT * FROM events WHERE deal_id = ?', deal.id);
   const recallDefault = dates.nextMonthStart(Number(req.settings.recall_month) || 5, dates.today());
+  const items = await E.itemRows(db, deal.id);
   res.render('deal', {
-    title: deal.title, deal, quotes, activities, reminders, payments, event, missing: missingInfo(deal), recallDefault,
+    title: deal.title, deal, items, quotes, activities, reminders, payments, event, missing: missingInfo(deal), recallDefault,
     lostReasons: (deal.lost_reasons || '').split('|').filter(Boolean),
   });
 });
 
 router.get('/deals/:id/edit', requirePerm('crm_edit'), async (req, res) => {
   const deal = await req.db.get('SELECT * FROM deals WHERE id = ?', req.params.id);
+  if (!deal) return res.status(404).render('message', { title: '找不到', message: '没有这笔询问。' });
   const company = deal.company_id ? await req.db.get('SELECT * FROM companies WHERE id = ?', deal.company_id) : null;
-  const contacts = company ? await req.db.all('SELECT * FROM contacts WHERE company_id = ?', company.id) : [];
-  res.render('deal_form', { title: '编辑询问', deal, company, contacts, ...(await formOptions(req.db)) });
+  const contact = deal.contact_id ? await req.db.get('SELECT * FROM contacts WHERE id = ?', deal.contact_id) : null;
+  res.render('deal_form', { title: '编辑询问', deal, company, contact, items: await E.loadItems(req.db, deal.id), ...(await formOptions(req.db)) });
 });
 
 router.post('/deals/:id', requirePerm('crm_edit'), async (req, res) => {
   const f = dealForm(req);
   const old = await req.db.get('SELECT * FROM deals WHERE id = ?', req.params.id);
-  const { companyId, contactId } = await resolveCustomer(req.db, req.body);
+  const { companyId, contactId } = await resolveCustomer(req.db, req.body, old);
+  const cat = await E.catalogue(req.db);
+  const items = E.itemsFromBody(req.body);
+  f.durian_pref = E.durianPref(cat, items);
+  await E.saveItems(req.db, old.id, items);
   await req.db.run(`UPDATE deals SET title=@title, company_id=@company_id, contact_id=@contact_id, owner_id=@owner_id, source=@source,
       event_type=@event_type, setting=@setting, guest_type=@guest_type, durian_pref=@durian_pref, enquiry_date=@enquiry_date,
-      event_date=@event_date, event_date_text=@event_date_text, event_time=@event_time, venue=@venue, region=@region, pax=@pax,
+      event_date=@event_date, event_date_text=@event_date_text, event_time=@event_time, venue=@venue, venue_address=@venue_address,
+      durian_allowed=@durian_allowed, region=@region, pax=@pax,
       budget=@budget, requirements=@requirements, updated_at=datetime('now') WHERE id=@id`, { ...f, title: f.title || old.title, company_id: companyId, contact_id: contactId, id: old.id });
-  if (old.stage === 'new' && missingInfo({ ...old, ...f }).length < missingInfo(old).length) {
+  if (old.stage === 'new' && (E.hasFoodOrService(cat, items) || missingInfo({ ...old, ...f }).length < missingInfo(old).length)) {
     await setStage(req.db, old.id, 'qualifying', req.user.id);
   }
   // Keep the event date in step with the deal.

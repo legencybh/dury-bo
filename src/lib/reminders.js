@@ -22,18 +22,31 @@ async function onDealCreated(db, deal) {
   });
 }
 
+// Follow-ups after a quotation is sent (default day 1, 3 and 7).
 async function onQuoteSent(db, settings, quote, sentDate) {
-  const days = String(settings.followup_days || '2,5').split(',').map((s) => Number(s.trim())).filter(Boolean);
+  const days = String(settings.followup_days || '1,3,7').split(',').map((s) => Number(s.trim())).filter((n) => n > 0);
   await db.run(`UPDATE reminders SET done = 1, done_at = datetime('now') WHERE deal_id = ? AND done = 0 AND auto_key = ?`, quote.deal_id, `deal:${quote.deal_id}:qualify`);
   for (const [i, d] of days.entries()) {
-    const last = i === days.length - 1;
+    let ask;
+    if (i === days.length - 1 && days.length > 1) ask = `最后一次跟进，提醒客户报价有效到 ${dates.display(quote.valid_until)}`;
+    else if (i === 0) ask = '问客户「收到报价吗？有问题吗？」';
+    else ask = '问客户人数 / 日期有没有改';
     await upsert(db, {
       dealId: quote.deal_id, key: `quote:${quote.id}:d${d}`, due: dates.addDays(sentDate, d),
-      title: last
-        ? `报价 ${quote.label} 第 ${d} 天（有效期到）：最后跟进，可更新报价`
-        : `报价 ${quote.label} 第 ${d} 天：问客户看了没、有没有问题`,
+      title: `报价 ${quote.label} 第 ${d} 天：${ask}`,
     });
   }
+}
+
+// When to call a "next time" customer again: same date next year minus 2 months,
+// or the 1st of the recall month (default May, before the Jun-Aug season) when there is no date.
+function recallDate(settings, eventDate, today = dates.today()) {
+  if (dates.isValidDate(eventDate)) {
+    let d = dates.addMonths(dates.addYears(eventDate, 1), -2);
+    while (d <= today) d = dates.addYears(d, 1);
+    return d;
+  }
+  return dates.nextMonthStart(Number(settings.recall_month) || 5, today);
 }
 
 async function onConfirmed(db, dealId) {
@@ -72,4 +85,4 @@ async function onLost(db, dealId) {
   await closeAuto(db, dealId);
 }
 
-module.exports = { upsert, closeAuto, onDealCreated, onQuoteSent, onConfirmed, onEventScheduled, onEventDone, onNextTime, onPaid, onLost };
+module.exports = { recallDate, upsert, closeAuto, onDealCreated, onQuoteSent, onConfirmed, onEventScheduled, onEventDone, onNextTime, onPaid, onLost };

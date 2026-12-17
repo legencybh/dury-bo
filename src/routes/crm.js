@@ -215,7 +215,7 @@ router.get('/deals/:id', async (req, res) => {
   const reminders = await db.all('SELECT * FROM reminders WHERE deal_id = ? AND done = 0 ORDER BY due_date', deal.id);
   const payments = await db.all('SELECT * FROM payments WHERE deal_id = ? ORDER BY id', deal.id);
   const event = await db.get('SELECT * FROM events WHERE deal_id = ?', deal.id);
-  const recallDefault = dates.nextMonthStart(Number(req.settings.recall_month) || 5, dates.today());
+  const recallDefault = R.recallDate(req.settings, deal.event_date);
   const items = await E.itemRows(db, deal.id);
   res.render('deal', {
     title: deal.title, deal, items, quotes, activities, reminders, payments, event, missing: missingInfo(deal), recallDefault,
@@ -276,23 +276,24 @@ router.post('/deals/:id/stage', async (req, res) => {
   if (!C.STAGE_LABEL[stage] || stage === 'confirmed') { req.flash('error', '要确认请在报价单按「客户接受」。'); return res.redirect('/deals/' + id); }
   if (isOps && !['preparing', 'done', 'paid'].includes(stage)) { req.flash('error', 'Ops 只能更新活动阶段。'); return res.redirect('/deals/' + id); }
 
+  const reasons = list(req.body.reasons).filter((r) => C.LOST_REASONS.includes(r));
+  if (['lost', 'next_time', 'cancelled'].includes(stage) && !reasons.length && deal.stage !== stage) {
+    req.flash('error', `改成「${C.STAGE_LABEL[stage]}」必须选至少一个原因。`);
+    return res.redirect('/deals/' + id + '#stage');
+  }
   if (stage === 'lost') {
-    const reasons = list(req.body.reasons).filter((r) => C.LOST_REASONS.includes(r));
-    if (!reasons.length) { req.flash('error', '输单必须选至少一个原因。'); return res.redirect('/deals/' + id + '#stage'); }
     await db.run('UPDATE deals SET lost_reasons = ?, lost_note = ? WHERE id = ?', reasons.join('|'), str(req.body.note), id);
     await setStage(db, id, stage, req.user.id, reasons.join('、'));
     await R.onLost(db, id);
   } else if (stage === 'next_time') {
-    const recall = dates.isValidDate(req.body.recall_date) ? req.body.recall_date
-      : dates.nextMonthStart(Number(req.settings.recall_month) || 5, dates.today());
-    const reasons = list(req.body.reasons).filter((r) => C.LOST_REASONS.includes(r));
+    const recall = dates.isValidDate(req.body.recall_date) ? req.body.recall_date : R.recallDate(req.settings, deal.event_date);
     await db.run('UPDATE deals SET recall_date = ?, lost_reasons = ?, lost_note = ? WHERE id = ?', recall, reasons.join('|') || null, str(req.body.note), id);
     await setStage(db, id, stage, req.user.id, `${dates.display(recall)} 回访${reasons.length ? '；' + reasons.join('、') : ''}`);
     await R.onNextTime(db, id, recall);
   } else if (stage === 'cancelled') {
-    await setStage(db, id, stage, req.user.id, str(req.body.note));
+    await setStage(db, id, stage, req.user.id, [reasons.join('、'), str(req.body.note)].filter(Boolean).join('；'));
     await db.run(`UPDATE events SET status = 'cancelled' WHERE deal_id = ?`, id);
-    await db.run(`UPDATE deals SET lost_note = ? WHERE id = ?`, str(req.body.note), id);
+    await db.run(`UPDATE deals SET lost_reasons = ?, lost_note = ? WHERE id = ?`, reasons.join('|') || deal.lost_reasons, str(req.body.note), id);
     await R.onLost(db, id);
   } else {
     if (['preparing', 'done', 'paid'].includes(stage) && !await db.get('SELECT 1 FROM events WHERE deal_id = ?', id)) {

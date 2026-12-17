@@ -87,14 +87,14 @@
     <h2>改阶段</h2>
     <form method="post" action="/deals/<%= deal.id %>/stage" class="stack">
       <%- include('partials/csrf') %>
-      <select name="stage" id="stageSel" onchange="document.getElementById('lostBox').hidden = !['lost','next_time'].includes(this.value); document.getElementById('recallBox').hidden = this.value !== 'next_time';">
+      <select name="stage" id="stageSel" onchange="document.getElementById('lostBox').hidden = !['lost','next_time','cancelled'].includes(this.value); document.getElementById('recallBox').hidden = this.value !== 'next_time';">
         <% for (const s of C.STAGES) { if (s.key === 'confirmed') continue; %><option value="<%= s.key %>" <%= deal.stage === s.key ? 'selected' : '' %>><%= s.label %></option><% } %>
       </select>
-      <div id="lostBox" <%= ['lost','next_time'].includes(deal.stage) ? '' : 'hidden' %>>
-        <p><b>原因</b>（输单必选，可多选）</p>
+      <div id="lostBox" <%= ['lost','next_time','cancelled'].includes(deal.stage) ? '' : 'hidden' %>>
+        <p><b>原因</b>（输单 / 等下次 / 取消 必选，可多选）</p>
         <div class="checks"><% for (const r of C.LOST_REASONS) { %><label class="check"><input type="checkbox" name="reasons" value="<%= r %>" <%= lostReasons.includes(r) ? 'checked' : '' %>> <%= r %></label><% } %></div>
       </div>
-      <label id="recallBox" <%= deal.stage === 'next_time' ? '' : 'hidden' %>>回访日期（默认下个榴莲季前：<%= d(recallDefault) %>） <input type="date" name="recall_date" value="<%= deal.recall_date || recallDefault %>"></label>
+      <label id="recallBox" <%= deal.stage === 'next_time' ? '' : 'hidden' %>>回访日期（默认：<%= deal.event_date ? '明年同一天前 2 个月' : '下个榴莲季前' %> <%= d(recallDefault) %>） <input type="date" name="recall_date" value="<%= deal.recall_date || recallDefault %>"></label>
       <label>备注 <input name="note"></label>
       <button>更新阶段</button>
       <p class="muted small">「已确认」要在报价单按「客户接受」，系统会自动开活动和排收款。</p>

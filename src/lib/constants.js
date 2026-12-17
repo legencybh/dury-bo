@@ -19,7 +19,7 @@ const WON_STAGES = ['confirmed', 'preparing', 'done', 'paid'];
 
 const LOST_REASONS = [
   '距离太远', '场地不适合（味道/空间）', '价格太高', '日期没空档', '没货/不是季节',
-  '选了别家', '人数太少（低于最低 pax）', '预算被砍', '活动取消', '客户没回复', '其他',
+  '选了别家', '人数太少', '预算被砍', '活动取消', '客户没回复', '其他',
 ];
 
 const SOURCES = ['Google', 'WhatsApp', 'Email', '电话', '网站', '介绍', '回头客', 'Facebook/IG', '其他'];

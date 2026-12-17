@@ -70,4 +70,28 @@ async function refreshPaid(db, dealId, userId) {
   }
 }
 
-module.exports = { logActivity, setStage, acceptQuote, refreshPaid, quoteLabel };
+// Quoted customers who have gone quiet: N days (default 14) after the last quotation was sent,
+// with nothing logged since, move to "Next Time" with reason 客户没回复 and a recall date.
+const NO_REPLY = '客户没回复';
+async function autoNextTime(db, settings, today = dates.today()) {
+  const days = Number(settings.auto_next_time_days);
+  if (!(days > 0)) return 0;
+  const cutoff = dates.addDays(today, -days);
+  const rows = await db.all(`SELECT d.id, d.event_date FROM deals d
+    WHERE d.stage IN ('quoted','negotiating')
+      AND (SELECT MAX(q.sent_at) FROM quotations q WHERE q.deal_id = d.id AND q.status = 'sent') <= ?
+      AND NOT EXISTS (SELECT 1 FROM quotations q WHERE q.deal_id = d.id AND q.status = 'sent' AND q.sent_at > ?)
+      AND NOT EXISTS (SELECT 1 FROM activities a WHERE a.deal_id = d.id AND substr(a.created_at, 1, 10) > ?)`, cutoff, cutoff, cutoff);
+  for (const r of rows) {
+    const recall = R.recallDate(settings, r.event_date, today);
+    await db.transaction(async (t) => {
+      await t.run('UPDATE deals SET recall_date = ?, lost_reasons = ?, lost_note = ? WHERE id = ?', recall, NO_REPLY,
+        `报价发出 ${days} 天没回复，系统自动转「等下次」`, r.id);
+      await setStage(t, r.id, 'next_time', null, `${NO_REPLY}，${dates.display(recall)} 回访`);
+      await R.onNextTime(t, r.id, recall);
+    });
+  }
+  return rows.length;
+}
+
+module.exports = { autoNextTime, logActivity, setStage, acceptQuote, refreshPaid, quoteLabel };

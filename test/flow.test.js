@@ -103,12 +103,12 @@ test('full enquiry → quote → event → payment flow with roles', async (t) =
   r = await sales.get(`/quotes/${quoteId}/pdf`);
   assert.ok(r.text.startsWith('%PDF'));
 
-  // Send -> quoted + follow-up reminders on day 2 and 5.
+  // Send -> quoted + follow-up reminders on day 1, 3 and 7.
   await sales.get(`/quotes/${quoteId}`);
   await sales.post(`/quotes/${quoteId}/send`, {});
   assert.strictEqual((await db.get('SELECT stage FROM deals WHERE id = ?', dealId)).stage, 'quoted');
   const rem = await db.all(`SELECT due_date FROM reminders WHERE auto_key LIKE 'quote:${quoteId}:%' ORDER BY due_date`);
-  assert.deepStrictEqual(rem.map((x) => x.due_date), [dates.addDays(today, 2), dates.addDays(today, 5)]);
+  assert.deepStrictEqual(rem.map((x) => x.due_date), [1, 3, 7].map((n) => dates.addDays(today, n)));
 
   // New version V2 -> negotiating.
   r = await sales.post(`/quotes/${quoteId}/revise`, {});

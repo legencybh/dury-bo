@@ -186,21 +186,40 @@ CREATE INDEX IF NOT EXISTS idx_rem_due ON reminders(done, due_date);
 CREATE INDEX IF NOT EXISTS idx_events_date ON events(event_date);
 `;
 
-const DEFAULT_TERMS = [
+// Terms used before Step 5 of Jimmy's quotation layout. Kept so a database that still has them can be upgraded.
+const OLD_TERMS = [
   'This quotation is valid for {valid_days} days from the date of issue.',
   'A {deposit_pct}% non-refundable deposit is required to confirm the booking.',
   'The balance payment must be settled {balance_days} working days before the event date.',
   'Durian prices follow market supply and are confirmed upon deposit.',
 ].join('\n');
 
+const DEFAULT_TERMS = [
+  'Price quoted is valid for {valid_days} days from the date of this quotation.',
+  'A {deposit_pct}% non-refundable deposit is required upon order confirmation.',
+  'The remaining {balance_pct}% balance must be settled no later than {balance_days} working days before the event date.',
+  'All deposits are strictly non-refundable, regardless of cancellation or changes to the event.',
+  'All durians served may vary in grade due to seasonal availability, but total quantity will be provided as agreed.',
+  'Prices quoted are for pre-arranged buffet events only.',
+  'Additional durians will be provided during the event to fulfill any on-the-spot requests. The cost of these durians will be charged separately, based on the prevailing seasonal price on the event day.',
+].join('\n');
+
+// Company details printed on the quotation (from QT202606055).
+const COMPANY = {
+  company_name: 'AGRO TECH ASIA SDN BHD',
+  company_reg: '202201041265 (1486962-D)',
+  company_address: '22, Jalan Tong Shin, Bukit Bintang, 50200 Kuala Lumpur',
+  company_phone: '+60 11-1302 9885',
+  company_email: 'event@durydury.com / info@durydury.com',
+  company_website: 'durydury.com',
+};
+
 // Defaults for open questions are deliberately editable in 设定 (Settings).
 const DEFAULT_SETTINGS = {
-  company_name: 'DURY DURY',
-  company_reg: '',
-  company_address: 'Jalan Alor, Kuala Lumpur',
-  company_phone: '',
-  company_email: '',
-  company_website: 'durydury.com',
+  ...COMPANY,
+  company_logo: '',
+  payment_term: 'Bank Transfer',
+  quote_intro: 'Thank you for your inquiry. We are pleased to submit our quote as follows :',
   bank_details: '',
   default_kg_per_pax: '2',
   cutter_max_kg: '150',
@@ -215,7 +234,8 @@ const DEFAULT_SETTINGS = {
   quote_valid_days: '5',
   deposit_percent: '50',
   balance_working_days: '5',
-  followup_days: '2,5',
+  followup_days: '1,3,7',
+  auto_next_time_days: '14',
   recall_month: '5',
   min_pax_onsite: '30',
   terms: DEFAULT_TERMS,
@@ -258,6 +278,28 @@ const ADDED_COLUMNS = [
   ['contacts', 'salutation', 'TEXT'],
   ['deals', 'venue_address', 'TEXT'],
   ['deals', 'durian_allowed', 'TEXT'],
+  ['products', 'details', 'TEXT'],
+  ['quotation_items', 'details', 'TEXT'],
+  ['quotations', 'share_token', 'TEXT'],
+];
+
+// Lines printed under an item on the quotation, by product name.
+const PRODUCT_DETAILS = [
+  [/^Dining Utensils/i, '- Complete provision of gloves, tissues, serving utensils, and other necessary consumables.'],
+  [/^Takeaway Box/i, '- Takeaway packaging will be provided for up to 30 sets.'],
+  [/^Event Manpower/i, '- Approximately 3-5 on-site staff will manage food service, durian opening, and full post-event cleaning and waste disposal.'],
+  [/^Event Space Decoration/i, '- Our team will decorate the on-site event space to enhance the ambiance and overall guest experience.'],
+];
+
+// Settings first released with other values: upgrade only when nobody has changed them yet.
+const OLD_SETTINGS = [
+  ['company_name', 'DURY DURY', COMPANY.company_name],
+  ['company_reg', '', COMPANY.company_reg],
+  ['company_address', 'Jalan Alor, Kuala Lumpur', COMPANY.company_address],
+  ['company_phone', '', COMPANY.company_phone],
+  ['company_email', '', COMPANY.company_email],
+  ['terms', OLD_TERMS, DEFAULT_TERMS],
+  ['followup_days', '2,5', '1,3,7'],
 ];
 
 // Products the enquiry checklist needs that the first release did not seed.
@@ -282,6 +324,16 @@ async function migrate(db) {
       }
     }
     await db.run(`INSERT INTO settings (key, value) VALUES ('seed_products_v2', '1')`);
+  }
+  if (!(await db.get(`SELECT 1 FROM settings WHERE key = 'seed_quote_v3'`))) {
+    for (const p of await db.all(`SELECT id, name FROM products WHERE details IS NULL OR details = ''`)) {
+      const hit = PRODUCT_DETAILS.find(([re]) => re.test(p.name));
+      if (hit) await db.run('UPDATE products SET details = ? WHERE id = ?', hit[1], p.id);
+    }
+    for (const [key, oldValue, newValue] of OLD_SETTINGS) {
+      await db.run('UPDATE settings SET value = ? WHERE key = ? AND COALESCE(value, \'\') = ?', newValue, key, oldValue);
+    }
+    await db.run(`INSERT INTO settings (key, value) VALUES ('seed_quote_v3', '1')`);
   }
 }
 

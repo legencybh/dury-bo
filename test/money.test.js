@@ -4,16 +4,18 @@ const assert = require('node:assert');
 const { amountInWords, fmt, round2 } = require('../src/lib/money');
 
 test('amount in words', () => {
-  assert.strictEqual(amountInWords(19130), 'RINGGIT MALAYSIA NINETEEN THOUSAND ONE HUNDRED AND THIRTY ONLY');
-  assert.strictEqual(amountInWords(6870), 'RINGGIT MALAYSIA SIX THOUSAND EIGHT HUNDRED AND SEVENTY ONLY');
-  assert.strictEqual(amountInWords(0), 'RINGGIT MALAYSIA ZERO ONLY');
-  assert.strictEqual(amountInWords(1000), 'RINGGIT MALAYSIA ONE THOUSAND ONLY');
-  assert.strictEqual(amountInWords(19030), 'RINGGIT MALAYSIA NINETEEN THOUSAND AND THIRTY ONLY');
-  assert.strictEqual(amountInWords(1250.5), 'RINGGIT MALAYSIA ONE THOUSAND TWO HUNDRED AND FIFTY AND SEN FIFTY ONLY');
-  assert.strictEqual(amountInWords(115), 'RINGGIT MALAYSIA ONE HUNDRED AND FIFTEEN ONLY');
-  assert.strictEqual(amountInWords(1000000), 'RINGGIT MALAYSIA ONE MILLION ONLY');
-  assert.strictEqual(amountInWords(73114.1), 'RINGGIT MALAYSIA SEVENTY THREE THOUSAND ONE HUNDRED AND FOURTEEN AND SEN TEN ONLY');
-  assert.strictEqual(amountInWords(0.07), 'RINGGIT MALAYSIA ZERO AND SEN SEVEN ONLY');
+  const W = (x) => 'RINGGIT MALAYSIA : ' + x + ' ONLY';
+  assert.strictEqual(amountInWords(1777.55), W('ONE THOUSAND SEVEN HUNDRED SEVENTY SEVEN AND FIFTY FIVE CENTS'));
+  assert.strictEqual(amountInWords(19130), W('NINETEEN THOUSAND ONE HUNDRED THIRTY'));
+  assert.strictEqual(amountInWords(6870), W('SIX THOUSAND EIGHT HUNDRED SEVENTY'));
+  assert.strictEqual(amountInWords(0), W('ZERO'));
+  assert.strictEqual(amountInWords(1000), W('ONE THOUSAND'));
+  assert.strictEqual(amountInWords(19030), W('NINETEEN THOUSAND THIRTY'));
+  assert.strictEqual(amountInWords(1250.5), W('ONE THOUSAND TWO HUNDRED FIFTY AND FIFTY CENTS'));
+  assert.strictEqual(amountInWords(115), W('ONE HUNDRED FIFTEEN'));
+  assert.strictEqual(amountInWords(1000000), W('ONE MILLION'));
+  assert.strictEqual(amountInWords(73114.1), W('SEVENTY THREE THOUSAND ONE HUNDRED FOURTEEN AND TEN CENTS'));
+  assert.strictEqual(amountInWords(0.07), W('ZERO AND SEVEN CENTS'));
 });
 
 test('rounding and formatting', () => {

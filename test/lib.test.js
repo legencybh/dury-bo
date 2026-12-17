@@ -49,7 +49,7 @@ test('quote numbers run per month', async () => {
   assert.strictEqual(t.subtotal, 17520);
   assert.strictEqual(t.total, 17420);
   assert.strictEqual(t.totalCost, 10080);
-  assert.match(t.words, /^RINGGIT MALAYSIA SEVENTEEN THOUSAND FOUR HUNDRED AND TWENTY ONLY$/);
+  assert.match(t.words, /^RINGGIT MALAYSIA : SEVENTEEN THOUSAND FOUR HUNDRED TWENTY ONLY$/);
   assert.strictEqual((await getSettings(db)).default_kg_per_pax, '2');
   db.close();
   fs.rmSync(file, { force: true });

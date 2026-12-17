@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><%= title %> · Dury BO</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<% if (user) { %>
+<header class="top">
+  <a class="brand" href="/">🍈 Dury BO</a>
+  <input type="checkbox" id="navtoggle" class="navtoggle"><label for="navtoggle" class="burger">☰</label>
+  <nav>
+    <% const nav = [['/', 'Dashboard'], ['/deals', '询问'], ['/companies', '客户'], ['/quotes', '报价'], ['/events', '日历'], ['/payments', '收款'], ['/reminders', '提醒'], ['/staff', '员工']];
+       if (can('costs')) nav.push(['/costs', '进价']);
+       if (can('settings')) nav.push(['/settings', '设定']);
+       for (const [href, label] of nav) { const active = href === '/' ? path === '/' : path.startsWith(href); %>
+      <a href="<%= href %>" class="<%= active ? 'active' : '' %>"><%= label %></a>
+    <% } %>
+    <span class="spacer"></span>
+    <a href="/account" class="who"><%= user.name %> · <%= user.role %></a>
+    <form method="post" action="/logout" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="link">登出</button></form>
+  </nav>
+</header>
+<% } %>
+<main>
+<% if (flash) { %><div class="flash <%= flash.type %>"><%= flash.msg %></div><% } %>

@@ -24,4 +24,14 @@ function int(v) {
   return Number.isFinite(n) ? n : null;
 }
 
-module.exports = { num, str, list, int };
+// Malaysian numbers: 012-345 6789 -> 60123456789.
+function waPhone(phone) {
+  const raw = String(phone || '').trim();
+  let p = raw.replace(/\D/g, '');
+  if (!p) return '';
+  if (!raw.startsWith('+') && p.startsWith('0')) p = '6' + p; // local number
+  else if (!raw.startsWith('+') && !p.startsWith('6')) p = '60' + p; // "12-214 8856"
+  return p;
+}
+
+module.exports = { waPhone, num, str, list, int };

@@ -169,6 +169,10 @@ test('full enquiry → quote → event → payment flow with roles', async (t) =
   assert.ok(await db.get(`SELECT 1 FROM reminders WHERE auto_key = ? AND done = 0`, `deal:${lostId}:recall`));
 
   // Every main page renders for both roles.
+  for (const p of ['/deals/new', `/deals/${dealId}/edit`, '/companies/new', '/companies/1/edit', `/deals/${dealId}/quotes/new`, `/quotes/${v2}`, '/settings', '/costs']) {
+    r = await owner.get(p);
+    assert.strictEqual(r.status, 200, `${p} -> ${r.status}`);
+  }
   for (const c of [owner, sales]) {
     for (const p of ['/', '/deals', '/deals?view=list&f=all', '/companies', '/companies/1', `/deals/${dealId}`, '/quotes', '/events', `/events/${eventId}`, '/payments?show=all', '/reminders', '/reminders?show=done', '/staff', '/account']) {
       r = await c.get(p);

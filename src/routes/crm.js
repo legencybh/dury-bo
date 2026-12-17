@@ -141,7 +141,7 @@ async function formOptions(db) {
 router.get('/deals/new', requirePerm('crm_edit'), async (req, res) => {
   const company = req.query.company ? await req.db.get('SELECT * FROM companies WHERE id = ?', req.query.company) : null;
   const contacts = company ? await req.db.all('SELECT * FROM contacts WHERE company_id = ?', company.id) : [];
-  res.render('deal_form', { title: '新询问', deal: { owner_id: req.user.id, enquiry_date: dates.today(), company_id: company && company.id }, company, contacts, ...formOptions(req.db) });
+  res.render('deal_form', { title: '新询问', deal: { owner_id: req.user.id, enquiry_date: dates.today(), company_id: company && company.id }, company, contacts, ...(await formOptions(req.db)) });
 });
 
 router.post('/deals', requirePerm('crm_edit'), async (req, res) => {
@@ -196,7 +196,7 @@ router.get('/deals/:id/edit', requirePerm('crm_edit'), async (req, res) => {
   const deal = await req.db.get('SELECT * FROM deals WHERE id = ?', req.params.id);
   const company = deal.company_id ? await req.db.get('SELECT * FROM companies WHERE id = ?', deal.company_id) : null;
   const contacts = company ? await req.db.all('SELECT * FROM contacts WHERE company_id = ?', company.id) : [];
-  res.render('deal_form', { title: '编辑询问', deal, company, contacts, ...formOptions(req.db) });
+  res.render('deal_form', { title: '编辑询问', deal, company, contacts, ...(await formOptions(req.db)) });
 });
 
 router.post('/deals/:id', requirePerm('crm_edit'), async (req, res) => {

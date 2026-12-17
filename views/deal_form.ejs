@@ -127,6 +127,6 @@
   <div class="savebar"><button class="primary">保存</button>
     <span class="hint">勾了榴莲、水果或服务，卡片会自动移到「收集资料」。没有的项目可以在 设定 › 产品 加。</span></div>
 </form>
-<script src="/static/enquiry.js"></script>
+<script src="/static/enquiry.js?v=<%= v %>"></script>
 <script>window.COMPANY_ADDR = <%- JSON.stringify(Object.fromEntries(companies.map((c) => [c.name.toLowerCase(), c.address || '']))).replace(/</g, '\\u003c') %>;</script>
 <%- include('partials/footer') %>

@@ -90,7 +90,9 @@ function renderTerms(settings) {
 }
 
 // Build the starting lines for a template. Durian kg follows pax x default kg/pax, split per the customer's preference.
-async function templateItems(db, settings, template, { pax, durianPref, date }) {
+// `picked`: the enquiry checklist ({ product_id, qty }). When the enquiry has one, each ticked
+// product becomes a line, in that order; otherwise the template's defaults are used.
+async function templateItems(db, settings, template, { pax, durianPref, date, picked = [] }) {
   if (template === 'blank') return [];
   const products = await db.all('SELECT * FROM products WHERE active = 1 ORDER BY section, sort');
   const byName = (re) => products.find((p) => re.test(p.name));
@@ -107,6 +109,12 @@ async function templateItems(db, settings, template, { pax, durianPref, date }) 
       unit_price: suggested || p.price, unit_cost: cost, cost_group: p.cost_group, ...overrides,
     });
   };
+
+  if (picked.length) {
+    const byId = new Map(products.map((p) => [p.id, p]));
+    for (const it of picked) push(byId.get(it.product_id), it.qty);
+    return items;
+  }
 
   const mk = byName(/Musang King/);
   const bt = byName(/Black Thorn/);

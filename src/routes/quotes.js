@@ -66,6 +66,7 @@ router.get('/deals/:id/quotes/new', requirePerm('quote_edit'), async (req, res) 
   const date = dates.today();
   res.render('quote_new', {
     title: '新报价', deal, date, number: await Q.nextQuoteNumber(req.db, date),
+    picked: (await req.db.get('SELECT COUNT(*) n FROM deal_items WHERE deal_id = ?', deal.id)).n,
     kg: Q.suggestedKg(req.settings, deal.pax), costs: await Q.costsOn(req.db, date),
   });
 });
@@ -84,7 +85,9 @@ router.post('/deals/:id/quotes', requirePerm('quote_edit'), async (req, res) => 
     const info = await t.run(`INSERT INTO quotations (deal_id, number, version, option_label, template, quote_date, valid_until, pax, terms, created_by)
       VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?, ?)`, deal.id, number, str(req.body.option_label), template, date, Q.validUntil(req.settings, date), pax, Q.renderTerms(req.settings), req.user.id);
     const id = Number(info.lastInsertRowid);
-    const items = await Q.templateItems(t, req.settings, template, { pax, durianPref: deal.durian_pref, date });
+    const picked = req.body.use_enquiry === '0' ? [] : await t.all(`SELECT di.product_id, di.qty FROM deal_items di
+      JOIN products p ON p.id = di.product_id WHERE di.deal_id = ? ORDER BY p.section, p.sort, p.id`, deal.id);
+    const items = await Q.templateItems(t, req.settings, template, { pax, durianPref: deal.durian_pref, date, picked });
     Q.computeTotals(items);
     await insertItems(t, id, items);
     await saveTotals(t, id);

@@ -145,3 +145,26 @@ table.cal td.today { outline: 2px solid var(--yellow); outline-offset: -2px; }
 @media print {
   header.top, .actions, button, .addrow { display: none !important; }
 }
+
+/* Enquiry form (询问) */
+.enquiry { max-width: 980px; }
+.enquiry .steps { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 6px; position: sticky; top: 46px; z-index: 5; background: var(--bg); padding: 6px 0; }
+.enquiry .steps a { border: 1px solid var(--line); background: #fff; color: #555; border-radius: 999px; padding: 6px 12px; font-size: 13px; font-weight: 600; }
+.enquiry .step-title { font-size: 18px; margin: 18px 0 10px; scroll-margin-top: 100px; }
+.enquiry .block-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; font-size: 15px; }
+.enquiry .badge { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 12px; background: #b45309; color: #fff; font-size: 13px; font-weight: 700; flex: none; }
+.enquiry .to { margin-left: auto; font-size: 12px; color: var(--green); background: #e6efe8; padding: 3px 8px; border-radius: 6px; }
+.enquiry .hint { font-size: 12px; color: #6b6b6b; }
+.enquiry .grid-form input, .enquiry .grid-form select { min-height: 38px; }
+.picks { display: flex; flex-direction: column; gap: 8px; }
+.picks.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+label.pick { display: flex; align-items: center; gap: 10px; border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 6px 12px; min-height: 44px; cursor: pointer; }
+label.pick.on { border-color: var(--green); background: #eef5ef; }
+label.pick input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--green); flex: none; }
+label.pick .pick-name { flex: 1; }
+label.pick .pick-qty { width: 72px; }
+label.pick .pick-unit { width: 44px; font-size: 12px; color: #6b6b6b; }
+.enquiry textarea { margin-bottom: 4px; }
+.enquiry .stack-label { display: flex; flex-direction: column; gap: 3px; font-size: 13px; color: #444; margin-top: 10px; }
+.savebar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; position: sticky; bottom: 0; background: var(--bg); padding: 10px 0; border-top: 1px solid var(--line); }
+.savebar .primary { padding: 10px 28px; font-size: 15px; }

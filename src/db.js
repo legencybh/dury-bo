@@ -172,6 +172,14 @@ CREATE TABLE IF NOT EXISTS reminders (
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+CREATE TABLE IF NOT EXISTS deal_items (
+  id INTEGER PRIMARY KEY,
+  deal_id INTEGER NOT NULL REFERENCES deals(id) ON DELETE CASCADE,
+  product_id INTEGER NOT NULL REFERENCES products(id),
+  qty REAL NOT NULL DEFAULT 0,
+  UNIQUE (deal_id, product_id)
+);
+
 CREATE INDEX IF NOT EXISTS idx_deals_stage ON deals(stage);
 CREATE INDEX IF NOT EXISTS idx_quotes_deal ON quotations(deal_id);
 CREATE INDEX IF NOT EXISTS idx_rem_due ON reminders(done, due_date);
@@ -244,6 +252,38 @@ const DEFAULT_PRODUCTS = [
   ['C', 'complimentary', 'Takeaway Box', 'set', 0, null, null],
   ['C', 'complimentary', 'Event Photography / Video', 'lot', 0, null, null],
 ];
+
+// Columns added after the first release: [table, column, type].
+const ADDED_COLUMNS = [
+  ['contacts', 'salutation', 'TEXT'],
+  ['deals', 'venue_address', 'TEXT'],
+  ['deals', 'durian_allowed', 'TEXT'],
+];
+
+// Products the enquiry checklist needs that the first release did not seed.
+const ADDED_PRODUCTS = [
+  ['B', 'service', 'Event Manpower', 'person', 0, null, null],
+  ['B', 'service', 'Event Space Decoration', 'lot', 0, null, null],
+  ['B', 'service', 'Canopy', 'unit', 0, null, null],
+  ['B', 'service', 'Videography', 'person', 0, null, null],
+  ['C', 'complimentary', 'Dining Utensils & Consumables', 'lot', 0, null, null],
+];
+
+async function migrate(db) {
+  for (const [table, col, type] of ADDED_COLUMNS) {
+    const cols = await db.all(`PRAGMA table_info(${table})`);
+    if (!cols.some((c) => c.name === col)) await db.run(`ALTER TABLE ${table} ADD COLUMN ${col} ${type}`);
+  }
+  if (!(await db.get(`SELECT 1 FROM settings WHERE key = 'seed_products_v2'`))) {
+    let sort = (await db.get('SELECT COALESCE(MAX(sort), 0) m FROM products')).m + 1;
+    for (const p of ADDED_PRODUCTS) {
+      if (!(await db.get('SELECT 1 FROM products WHERE name = ? COLLATE NOCASE', p[2]))) {
+        await db.run(`INSERT INTO products (section, category, name, unit, price, cost, cost_group, sort) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, ...p, sort++);
+      }
+    }
+    await db.run(`INSERT INTO settings (key, value) VALUES ('seed_products_v2', '1')`);
+  }
+}
 
 // Turn positional args or one named-args object into what libsql expects.
 function normArgs(args) {
@@ -319,6 +359,7 @@ async function open(url) {
       }
     });
   }
+  await migrate(db);
   return db;
 }
 

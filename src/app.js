@@ -63,8 +63,12 @@ async function createApp(db) {
     maxAge: 14 * 24 * 3600 * 1000,
     sameSite: 'lax',
     httpOnly: true,
-    secure: process.env.NODE_ENV === 'production' && process.env.INSECURE_COOKIE !== '1',
   }));
+  // HTTPS-only cookie when the request really came over HTTPS (works behind Render, Railway or cPanel/Passenger).
+  app.use((req, res, next) => {
+    if (req.sessionOptions) req.sessionOptions.secure = req.secure && process.env.INSECURE_COOKIE !== '1';
+    next();
+  });
 
   // Load user, settings and view helpers.
   app.use(async (req, res, next) => {

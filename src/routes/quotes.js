@@ -2,7 +2,7 @@
 const crypto = require('crypto');
 const express = require('express');
 const { requirePerm, can } = require('../app');
-const { str, num, int, list } = require('../util');
+const { str, num, int, list, waPhone } = require('../util');
 const dates = require('../lib/dates');
 const Q = require('../lib/quote');
 const R = require('../lib/reminders');
@@ -181,16 +181,6 @@ async function shareToken(db, q) {
   await db.run('UPDATE quotations SET share_token = ? WHERE id = ?', token, q.id);
   q.share_token = token;
   return token;
-}
-
-// Malaysian numbers: 012-345 6789 -> 60123456789.
-function waPhone(phone) {
-  const raw = String(phone || '').trim();
-  let p = raw.replace(/\D/g, '');
-  if (!p) return '';
-  if (!raw.startsWith('+') && p.startsWith('0')) p = '6' + p; // local number
-  else if (!raw.startsWith('+') && !p.startsWith('6')) p = '60' + p; // "12-214 8856"
-  return p;
 }
 
 function whatsappText(q, link) {

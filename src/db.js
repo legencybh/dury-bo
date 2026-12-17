@@ -236,6 +236,7 @@ const DEFAULT_SETTINGS = {
   balance_working_days: '5',
   followup_days: '1,3,7',
   auto_next_time_days: '14',
+  monthly_target: '',
   recall_month: '5',
   min_pax_onsite: '30',
   terms: DEFAULT_TERMS,

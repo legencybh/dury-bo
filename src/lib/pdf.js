@@ -3,12 +3,33 @@ const PDFDocument = require('pdfkit');
 const { fmt } = require('./money');
 const dates = require('./dates');
 
-const SECTION_TITLES = {
-  A: 'SECTION A : DURIAN, FRUITS & REFRESHMENTS',
-  B: 'SECTION B : EVENT SERVICES',
-  C: 'SECTION C : COMPLIMENTARY',
-};
-const SETTING_LABEL = { onsite: 'On-Site', instore: 'In-Store (Alor Store)' };
+// Layout follows Jimmy's quotation QT202606055: Section A food, FREE OF CHARGE, Section B services.
+const SECTIONS = [
+  { key: 'A', title: 'Section A: Fresh Durian & Fruits (All quoted in as kilogram)' },
+  { key: 'C', title: 'FREE OF CHARGE' },
+  { key: 'B', title: 'Section B: Event Services' },
+];
+const SETTING_LABEL = { onsite: 'Durian Buffet (On-site)', instore: 'Durian Buffet (In-Store, Alor Store)' };
+const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+// 2026-11-25 -> "25 November 2026"; with weekday -> "Wednesday, 25 November 2026"
+function longDate(d, withDay) {
+  if (!dates.isValidDate(d)) return d || '';
+  const dt = dates.parse(d);
+  const s = `${dt.getUTCDate()} ${MONTHS[dt.getUTCMonth()]} ${dt.getUTCFullYear()}`;
+  return withDay ? `${DAYS[dt.getUTCDay()]}, ${s}` : s;
+}
+
+// Logo saved in settings as a data URL (PNG or JPEG only; pdfkit cannot draw other types).
+function logoBuffer(dataUrl) {
+  const m = /^data:image\/(png|jpe?g);base64,([A-Za-z0-9+/=]+)$/.exec(String(dataUrl || ''));
+  return m ? Buffer.from(m[2], 'base64') : null;
+}
+
+function fmtQty(n) {
+  return Number.isInteger(n) ? String(n) : String(Math.round(n * 100) / 100);
+}
 
 // Quotation PDF (English, A4). Streams into `out`.
 function renderPdf(out, { q, totals, settings }) {
@@ -17,149 +38,230 @@ function renderPdf(out, { q, totals, settings }) {
   const L = 40;
   const W = doc.page.width - 80;
   const green = '#1f5130';
+  const grey = '#555';
+  const deal = q.deal;
 
-  // Header
-  doc.fillColor(green).font('Helvetica-Bold').fontSize(18).text(settings.company_name || 'DURY DURY', L, 40);
-  doc.fillColor('#333').font('Helvetica').fontSize(8.5);
-  const head = [settings.company_reg, settings.company_address,
-    [settings.company_phone && 'Tel: ' + settings.company_phone, settings.company_email, settings.company_website].filter(Boolean).join('  |  ')]
-    .filter(Boolean);
-  head.forEach((line) => doc.text(line, L, doc.y, { width: W * 0.6 }));
-  doc.font('Helvetica-Bold').fontSize(16).fillColor(green).text('QUOTATION', L, 40, { width: W, align: 'right' });
-  doc.font('Helvetica').fontSize(9).fillColor('#333');
-  const meta = [['Quotation No', q.displayNumber], ['Date', dates.display(q.quote_date)], ['Valid Until', dates.display(q.valid_until)]];
-  let my = 62;
-  for (const [k, v] of meta) {
-    doc.text(`${k}:`, L + W - 190, my, { width: 80, align: 'right' });
-    doc.font('Helvetica-Bold').text(v, L + W - 105, my, { width: 105, align: 'right' }).font('Helvetica');
-    my += 13;
+  // ---- Header: logo, company, contact line, address | QUOTATION No.
+  let x = L;
+  const logo = logoBuffer(settings.company_logo);
+  if (logo) {
+    try {
+      doc.image(logo, L, 36, { fit: [64, 64] });
+      x = L + 74;
+    } catch (e) { /* bad image: print without it */ }
   }
-  let y = Math.max(doc.y, my) + 12;
+  const headW = W * 0.68 - (x - L);
+  doc.fillColor('#111').font('Helvetica-Bold').fontSize(13).text(settings.company_name || 'DURY DURY', x, 40, { width: headW, continued: !!settings.company_reg });
+  if (settings.company_reg) doc.font('Helvetica').fontSize(8).fillColor(grey).text('  ' + settings.company_reg);
+  doc.font('Helvetica').fontSize(8.5).fillColor('#333');
+  const contact = [settings.company_phone, settings.company_email, settings.company_website].filter(Boolean).join('  ·  ');
+  if (contact) doc.text(contact, x, doc.y + 4, { width: headW });
+  if (settings.company_address) doc.text(settings.company_address, x, doc.y + 1, { width: headW });
+  const headBottom = Math.max(doc.y, logo ? 100 : 0);
+  doc.font('Helvetica-Bold').fontSize(20).fillColor(green).text('QUOTATION', L, 38, { width: W, align: 'right' });
+  doc.font('Helvetica-Bold').fontSize(10).fillColor('#111').text(`No. ${q.displayNumber}`, L, doc.y + 2, { width: W, align: 'right' });
+  let y = Math.max(headBottom, doc.y) + 10;
   doc.moveTo(L, y).lineTo(L + W, y).strokeColor(green).lineWidth(1.2).stroke();
   y += 10;
 
-  // Customer + event details
-  const deal = q.deal;
-  const left = [['To', deal.company || deal.contact || '-'], ['Attn', [deal.contact, deal.phone].filter(Boolean).join('  ') || '-'], ['Email', deal.email || '-']];
-  const right = [
-    ['Event Date', deal.event_date ? dates.display(deal.event_date) : (deal.event_date_text || 'TBC')],
-    ['Time', deal.event_time || 'TBC'],
-    ['Venue', deal.setting === 'instore' ? (deal.venue || 'Dury Dury Alor Store') : (deal.venue || 'TBC')],
-    ['Pax', q.pax ? `${q.pax} pax` : '-'],
-    ['Type', [SETTING_LABEL[deal.setting], deal.event_type].filter(Boolean).join(' / ') || '-'],
+  // ---- Bill To (left) | Date, Payment Term (right)
+  const leftW = W * 0.6;
+  doc.font('Helvetica-Bold').fontSize(8.5).fillColor(grey).text('Bill To :', L, y);
+  doc.font('Helvetica-Bold').fontSize(10).fillColor('#111').text(deal.company || deal.contact || '-', L, doc.y + 2, { width: leftW });
+  doc.font('Helvetica').fontSize(9).fillColor('#333');
+  if (deal.company && deal.company_address) doc.text(deal.company_address, L, doc.y + 1, { width: leftW });
+  doc.moveDown(0.4);
+  const attn = [deal.salutation, deal.contact].filter(Boolean).join(' ');
+  if (attn) doc.text(`Attn : ${attn}${deal.position ? ' (' + deal.position + ')' : ''}`, L, doc.y, { width: leftW });
+  if (deal.phone) doc.text(`Tel : ${deal.phone}`, L, doc.y + 1, { width: leftW });
+  if (deal.email) doc.text(`Email : ${deal.email}`, L, doc.y + 1, { width: leftW });
+  const leftBottom = doc.y;
+  const rx = L + leftW + 10;
+  const rw = W - leftW - 10;
+  const meta = [
+    ['Date', longDate(q.quote_date)],
+    ['Payment Term', settings.payment_term || 'Bank Transfer'],
+    ['Valid Until', longDate(q.valid_until)],
   ];
-  const block = (rows, x, w) => {
-    let yy = y;
-    for (const [k, v] of rows) {
-      doc.font('Helvetica-Bold').fontSize(9).fillColor('#333').text(k, x, yy, { width: 62 });
-      doc.font('Helvetica').text(String(v), x + 64, yy, { width: w - 64 });
-      yy = doc.y + 3;
-    }
-    return yy;
-  };
-  y = Math.max(block(left, L, W / 2 - 10), block(right, L + W / 2 + 10, W / 2 - 10)) + 8;
-  if (q.option_label) {
-    doc.font('Helvetica-Bold').fontSize(10).fillColor(green).text(`Option: ${q.option_label}`, L, y);
-    y = doc.y + 6;
+  if (q.option_label) meta.push(['Option', q.option_label]);
+  let my = y;
+  for (const [k, v] of meta) {
+    doc.font('Helvetica-Bold').fontSize(9).fillColor('#111').text(`${k} : `, rx, my, { width: rw, continued: true });
+    doc.font('Helvetica').text(v);
+    my = doc.y + 2;
+  }
+  y = Math.max(leftBottom, my) + 10;
+  if (settings.quote_intro) {
+    doc.font('Helvetica').fontSize(9).fillColor('#222').text(settings.quote_intro, L, y, { width: W });
+    y = doc.y + 8;
   }
 
-  // Items table
+  // ---- Items table
   const cols = [
-    { k: 'no', t: 'No', w: 26, a: 'center' },
-    { k: 'description', t: 'Description', w: W - 26 - 50 - 40 - 75 - 85, a: 'left' },
-    { k: 'qty', t: 'Qty', w: 50, a: 'right' },
-    { k: 'unit', t: 'Unit', w: 40, a: 'center' },
-    { k: 'price', t: 'Unit Price (RM)', w: 75, a: 'right' },
-    { k: 'amount', t: 'Amount (RM)', w: 85, a: 'right' },
+    { k: 'no', t: 'Item', w: 32, a: 'center' },
+    { k: 'description', t: 'Description', w: W - 32 - 55 - 42 - 68 - 78, a: 'left' },
+    { k: 'qty', t: 'Quantity', w: 55, a: 'right' },
+    { k: 'unit', t: 'Unit', w: 42, a: 'center' },
+    { k: 'price', t: 'Price/U RM', w: 68, a: 'right' },
+    { k: 'amount', t: 'Amount RM', w: 78, a: 'right' },
   ];
-  const ensure = (h) => {
-    if (y + h > doc.page.height - 60) { doc.addPage(); y = 40; }
-  };
-  const row = (vals, { bold = false, fill = null, color = '#222' } = {}) => {
-    doc.font(bold ? 'Helvetica-Bold' : 'Helvetica').fontSize(9);
-    const h = Math.max(...cols.map((c) => doc.heightOfString(String(vals[c.k] ?? ''), { width: c.w - 8 }))) + 8;
-    ensure(h);
-    if (fill) doc.rect(L, y, W, h).fill(fill);
-    let x = L;
+  const descW = cols[1].w - 10;
+  const bottom = () => doc.page.height - 36;
+  const headerRow = () => {
+    doc.font('Helvetica-Bold').fontSize(8.5);
+    const h = 18;
+    doc.rect(L, y, W, h).fill(green);
+    let cx = L;
     for (const c of cols) {
-      doc.fillColor(color).text(String(vals[c.k] ?? ''), x + 4, y + 4, { width: c.w - 8, align: c.a });
-      x += c.w;
+      doc.fillColor('#fff').text(c.t, cx + 4, y + 5, { width: c.w - 8, align: c.a });
+      cx += c.w;
     }
+    y += h;
+  };
+  const ensure = (h, repeatHeader) => {
+    if (y + h <= bottom()) return;
+    doc.addPage();
+    y = 40;
+    if (repeatHeader) headerRow();
+  };
+  // A table row; `lines` is the description as [{ text, bold, small }] so details can sit under the name.
+  const row = ({ no = '', lines = [], qty = '', unit = '', price = '', amount = '', fill = null, wide = false }) => {
+    const dw = wide ? W - cols[0].w - 10 : descW;
+    const style = (ln) => doc.font(ln.bold ? 'Helvetica-Bold' : (ln.small ? 'Helvetica-Oblique' : 'Helvetica')).fontSize(ln.small ? 8 : 9);
+    let descH = 0;
+    for (const ln of lines) { style(ln); descH += doc.heightOfString(ln.text || ' ', { width: dw }) + 1; }
+    const h = Math.max(descH, 10) + 6;
+    ensure(h, true);
+    if (fill) doc.rect(L, y, W, h).fill(fill);
+    doc.font('Helvetica').fontSize(9).fillColor('#222');
+    const cell = (i, v) => {
+      if (v === '' || v == null) return;
+      const c = cols[i];
+      const cx = L + cols.slice(0, i).reduce((s, cc) => s + cc.w, 0);
+      doc.font('Helvetica').fontSize(9).fillColor('#222').text(String(v), cx + 4, y + 3, { width: c.w - 8, align: c.a });
+    };
+    cell(0, no);
+    let ly = y + 3;
+    for (const ln of lines) {
+      style(ln);
+      doc.fillColor(ln.small ? grey : '#222').text(ln.text, L + cols[0].w + 5, ly, { width: dw });
+      ly = doc.y + 1;
+    }
+    cell(2, qty); cell(3, unit); cell(4, price); cell(5, amount);
     y += h;
     doc.moveTo(L, y).lineTo(L + W, y).strokeColor('#ddd').lineWidth(0.5).stroke();
   };
-  row(Object.fromEntries(cols.map((c) => [c.k, c.t])), { bold: true, fill: green, color: '#fff' });
+  const detailLines = (it) => String(it.details || '').split('\n').map((s) => s.trim()).filter(Boolean).map((text) => ({ text, small: true }));
+
+  headerRow();
+  // Event details block
+  const ev = [{ text: `Event Details : ${SETTING_LABEL[deal.setting] || 'Durian Buffet'}`, bold: true }];
+  ev.push({ text: `Date : ${deal.event_date ? longDate(deal.event_date, true) : (deal.event_date_text || 'TBC')}` });
+  ev.push({ text: `Time : ${deal.event_time || 'TBC'}` });
+  const venue = deal.setting === 'instore' ? (deal.venue || 'Dury Dury Alor Store, Jalan Alor')
+    : [deal.venue, deal.venue_address].filter(Boolean).join(', ');
+  ev.push({ text: `Venue : ${venue || 'TBC'}` });
+  ev.push({ text: `No. of Guests : ${q.pax ? q.pax + 'pax' : 'TBC'}` });
+  row({ lines: ev, wide: true });
 
   let no = 0;
-  for (const s of ['A', 'B', 'C']) {
-    const items = q.items.filter((i) => i.section === s);
+  for (const sec of SECTIONS) {
+    const items = q.items.filter((i) => i.section === sec.key);
     if (!items.length) continue;
-    row({ description: SECTION_TITLES[s] }, { bold: true, fill: '#eef4ef' });
+    row({ lines: [{ text: sec.title, bold: true }], fill: '#eef4ef', wide: true });
+    let durianNo = null;
     for (const it of items) {
-      no += 1;
-      const comp = s === 'C' && !it.amount;
+      const durian = sec.key === 'A' && it.cost_group;
+      let shownNo;
+      if (durian) {
+        // All durian lines share one item number, each line starts with "-".
+        if (durianNo == null) { no += 1; durianNo = no; shownNo = no; } else shownNo = '';
+      } else {
+        no += 1;
+        shownNo = no;
+      }
+      const free = sec.key === 'C' || !it.amount;
       row({
-        no, description: it.description, qty: fmtQty(it.qty), unit: it.unit,
-        price: comp ? '-' : fmt(it.unit_price), amount: comp ? 'FOC' : fmt(it.amount),
+        no: shownNo,
+        lines: [{ text: durian ? `- ${it.description}` : it.description }, ...detailLines(it)],
+        qty: fmtQty(it.qty), unit: it.unit || '',
+        price: free && !it.unit_price ? '-' : fmt(it.unit_price),
+        amount: free && !it.amount ? 'FOC' : fmt(it.amount),
       });
     }
   }
 
-  // Totals
-  y += 6;
-  const totalRow = (label, value, bold) => {
-    ensure(18);
-    doc.font(bold ? 'Helvetica-Bold' : 'Helvetica').fontSize(bold ? 11 : 9.5).fillColor(bold ? green : '#222');
-    doc.text(label, L + W - 260, y, { width: 165, align: 'right' });
-    doc.text(value, L + W - 90, y, { width: 86, align: 'right' });
-    y += bold ? 18 : 14;
+  // ---- Totals: words on the left, TOTAL on the right
+  const amountW = cols[5].w;
+  const labelW = cols[4].w + cols[3].w;
+  const small = (label, value) => {
+    ensure(16);
+    doc.font('Helvetica').fontSize(9).fillColor('#222');
+    doc.text(label, L + W - amountW - labelW, y + 4, { width: labelW - 8, align: 'right' });
+    doc.text(value, L + W - amountW, y + 4, { width: amountW - 4, align: 'right' });
+    y += 16;
   };
   if (q.discount) {
-    totalRow('Subtotal', fmt(totals.subtotal));
-    totalRow('Discount', '-' + fmt(q.discount));
+    small('Subtotal', fmt(totals.subtotal));
+    small('Discount', '-' + fmt(q.discount));
   }
-  totalRow('TOTAL (RM)', fmt(totals.total), true);
-  ensure(30);
-  doc.font('Helvetica-Bold').fontSize(9).fillColor('#222').text(totals.words, L, y + 2, { width: W });
-  y = doc.y + 14;
+  const wordsW = W - amountW - labelW - 10;
+  doc.font('Helvetica-Bold').fontSize(8.5);
+  const th = Math.max(doc.heightOfString(totals.words, { width: wordsW }), 12) + 10;
+  ensure(th);
+  doc.rect(L, y, W, th).fill('#eef4ef');
+  doc.fillColor('#111').font('Helvetica-Bold').fontSize(8.5).text(totals.words, L + 5, y + 5, { width: wordsW });
+  doc.fontSize(10).fillColor(green).text('TOTAL', L + W - amountW - labelW, y + 5, { width: labelW - 8, align: 'right' });
+  doc.text(fmt(totals.total), L + W - amountW, y + 5, { width: amountW - 4, align: 'right' });
+  y += th + 14;
 
-  // Notes, terms, payment, signatures
-  const para = (title, text) => {
-    if (!text) return;
+  // ---- Remarks, terms, payment details
+  const heading = (t) => {
     ensure(40);
-    doc.font('Helvetica-Bold').fontSize(9.5).fillColor(green).text(title, L, y);
-    doc.font('Helvetica').fontSize(8.5).fillColor('#333');
-    String(text).split('\n').filter((l) => l.trim()).forEach((line, i) => {
-      doc.text(`${i + 1}. ${line.trim()}`, L, doc.y + 2, { width: W });
-    });
-    y = doc.y + 10;
+    doc.font('Helvetica-Bold').fontSize(9.5).fillColor(green).text(t, L, y);
   };
   if (q.notes) {
-    ensure(30);
-    doc.font('Helvetica-Bold').fontSize(9.5).fillColor(green).text('Remarks', L, y);
+    heading('Remarks');
     doc.font('Helvetica').fontSize(8.5).fillColor('#333').text(q.notes, L, doc.y + 2, { width: W });
     y = doc.y + 10;
   }
-  para('Terms & Conditions', q.terms);
+  const terms = String(q.terms || '').split('\n').map((s) => s.trim()).filter(Boolean);
+  if (terms.length) {
+    heading('Terms & Conditions');
+    y = doc.y + 2;
+    doc.font('Helvetica').fontSize(8.5).fillColor('#333');
+    terms.forEach((line, i) => {
+      const h = doc.heightOfString(line, { width: W - 16 }) + 2;
+      ensure(h);
+      doc.font('Helvetica').fontSize(8.5).fillColor('#333');
+      doc.text(`${i + 1}.`, L, y, { width: 14 });
+      doc.text(line, L + 16, y, { width: W - 16 });
+      y = doc.y + 2;
+    });
+    y += 8;
+  }
   if (settings.bank_details) {
-    ensure(40);
-    doc.font('Helvetica-Bold').fontSize(9.5).fillColor(green).text('Payment Details', L, y);
+    heading('Payment Details');
     doc.font('Helvetica').fontSize(8.5).fillColor('#333').text(settings.bank_details, L, doc.y + 2, { width: W });
     y = doc.y + 10;
   }
+
+  // ---- Acceptance: signature on the left, name / company / date on the right
   ensure(80);
-  y += 30;
-  doc.strokeColor('#555').lineWidth(0.6);
-  doc.moveTo(L, y).lineTo(L + 190, y).stroke();
-  doc.moveTo(L + W - 190, y).lineTo(L + W, y).stroke();
-  doc.font('Helvetica').fontSize(8.5).fillColor('#333');
-  doc.text(`Issued by ${settings.company_name || 'Dury Dury'}`, L, y + 4, { width: 190 });
-  doc.text('Accepted by (Name, Signature & Company Stamp)', L + W - 190, y + 4, { width: 190 });
+  y += 4;
+  doc.font('Helvetica-Bold').fontSize(9.5).fillColor('#111').text('Acceptance & Agreed by,', L, y);
+  const top = doc.y + 6;
+  const sigY = top + 36;
+  doc.moveTo(L, sigY).lineTo(L + 220, sigY).strokeColor('#555').lineWidth(0.6).stroke();
+  doc.font('Helvetica').fontSize(8.5).fillColor('#333').text('Signature / Company Stamp', L, sigY + 4);
+  const fx = L + W / 2 + 10;
+  let fy = top + 4;
+  for (const k of ['Name', 'Company', 'Date']) {
+    doc.text(`${k} :`, fx, fy);
+    doc.moveTo(fx + 52, fy + 10).lineTo(L + W, fy + 10).strokeColor('#bbb').lineWidth(0.5).stroke();
+    fy += 18;
+  }
   doc.end();
 }
 
-function fmtQty(n) {
-  return Number.isInteger(n) ? String(n) : String(Math.round(n * 100) / 100);
-}
-
-module.exports = { renderPdf };
+module.exports = { renderPdf, longDate, logoBuffer };

@@ -168,3 +168,11 @@ label.pick .pick-unit { width: 44px; font-size: 12px; color: #6b6b6b; }
 .enquiry .stack-label { display: flex; flex-direction: column; gap: 3px; font-size: 13px; color: #444; margin-top: 10px; }
 .savebar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; position: sticky; bottom: 0; background: var(--bg); padding: 10px 0; border-top: 1px solid var(--line); }
 .savebar .primary { padding: 10px 28px; font-size: 15px; }
+
+/* Quotation: item details and split button */
+#items textarea.details { display: block; width: 100%; margin-top: 3px; font-size: 12px; color: #555; min-height: 1.6em; resize: vertical; }
+#items td.rowact { white-space: nowrap; }
+button.whatsapp { background: #1fa855; color: #fff; border-color: #1a9049; }
+.logo-box { display: flex; flex-direction: column; gap: 6px; }
+.logo-preview { max-height: 64px; max-width: 200px; border: 1px solid #ddd; padding: 4px; background: #fff; }
+textarea.details { font-size: 12px; }

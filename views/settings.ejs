@@ -22,12 +22,13 @@
       f('quote_valid_days', '报价有效天数'),
       f('deposit_percent', '订金 %'),
       f('balance_working_days', '尾款：活动前几个工作日'),
-      f('followup_days', '报价后第几天提醒（逗号分开）'),
+      f('followup_days', '报价后第几天提醒（逗号分开）', '第 1 天问收到吗、第 3 天问人数/日期、最后一天提醒有效期'),
+      f('auto_next_time_days', '报价后几天没回复，自动转「等下次」', '0 = 不自动'),
       f('recall_month', 'Next Time 默认回访月份（1-12）', '榴莲季 6–8 月，前一个月 = 5'),
     ]) { %>
       <label><%= x.label %> <input name="<%= x.key %>" value="<%= settings[x.key] %>"><% if (x.hint) { %><span class="muted small"><%= x.hint %></span><% } %></label>
     <% } %>
-    <label class="wide">报价条款 T&amp;C（一行一条；{valid_days} {deposit_pct} {balance_days} 会自动换成上面的数字。只影响新报价）
+    <label class="wide">报价条款 T&amp;C（一行一条；{valid_days} {deposit_pct} {balance_pct} {balance_days} 会自动换成上面的数字。只影响新报价）
       <textarea name="terms" rows="5"><%= settings.terms %></textarea></label>
   </section>
 
@@ -39,6 +40,14 @@
     <label>电话 <input name="company_phone" value="<%= settings.company_phone %>"></label>
     <label>Email <input name="company_email" value="<%= settings.company_email %>"></label>
     <label>网站 <input name="company_website" value="<%= settings.company_website %>"></label>
+    <label>付款方式 Payment Term <input name="payment_term" value="<%= settings.payment_term %>"></label>
+    <label class="wide">报价开头的话 <input name="quote_intro" value="<%= settings.quote_intro %>"></label>
+    <div class="wide logo-box">
+      <b>Logo（印在 PDF 左上角，PNG 或 JPG，1 MB 以内）</b><br>
+      <% if (settings.company_logo) { %><img src="<%= settings.company_logo %>" alt="logo" class="logo-preview"> <label class="check small"><input type="checkbox" name="company_logo" value=""> 删除 logo</label><br><% } %>
+      <input type="file" id="logoFile" accept="image/png,image/jpeg"> <input type="hidden" id="logoData">
+      <span class="muted small" id="logoMsg"></span>
+    </div>
     <label class="wide">银行资料（印在 PDF） <textarea name="bank_details" rows="3"><%= settings.bank_details %></textarea></label>
     <div class="wide"><button class="primary">保存设定</button></div>
   </section>
@@ -48,10 +57,11 @@
   <h2>产品与价格</h2>
   <p class="muted small">榴莲的「成本组」(MK / BT / BRANDED) 会自动用每日进价算成本。其他项目可以填固定成本（例如帐篷、冷风机外包价）。</p>
   <table class="data">
-    <thead><tr><th>段</th><th>名称</th><th>单位</th><th class="num">卖价</th><th class="num">成本</th><th>成本组</th><th>启用</th><th></th></tr></thead>
+    <thead><tr><th>段</th><th>名称 / 报价上的说明</th><th>单位</th><th class="num">卖价</th><th class="num">成本</th><th>成本组</th><th>启用</th><th></th></tr></thead>
     <% for (const p of products) { const fid = 'p' + p.id; %>
       <tr><td><%= p.section %></td>
-        <td><input form="<%= fid %>" name="name" value="<%= p.name %>" class="grow"></td>
+        <td><input form="<%= fid %>" name="name" value="<%= p.name %>" class="grow">
+          <textarea form="<%= fid %>" name="details" rows="1" class="details grow" placeholder="印在报价项目下面的说明（可留空）"><%= p.details || '' %></textarea></td>
         <td><input form="<%= fid %>" name="unit" value="<%= p.unit %>" size="5"></td>
         <td><input form="<%= fid %>" name="price" value="<%= p.price %>" size="7" class="num"></td>
         <td><input form="<%= fid %>" name="cost" value="<%= p.cost == null ? '' : p.cost %>" size="7" class="num"></td>
@@ -93,4 +103,22 @@
   </form>
   <ul class="muted small"><% for (const r of C.ROLES) { %><li><%= r.label %></li><% } %></ul>
 </section>
+<script>
+(function () {
+  var f = document.getElementById('logoFile');
+  if (!f) return;
+  f.addEventListener('change', function () {
+    var file = f.files[0];
+    var msg = document.getElementById('logoMsg');
+    var hidden = document.getElementById('logoData');
+    hidden.removeAttribute('name');
+    if (!file) return;
+    if (!/^image\/(png|jpeg)$/.test(file.type)) { msg.textContent = '只能用 PNG 或 JPG。'; return; }
+    if (file.size > 1024 * 1024) { msg.textContent = '图片太大，请用 1 MB 以内的。'; return; }
+    var r = new FileReader();
+    r.onload = function () { hidden.value = r.result; hidden.name = 'company_logo'; msg.textContent = '按「保存设定」就会换上新 logo。'; };
+    r.readAsDataURL(file);
+  });
+})();
+</script>
 <%- include('partials/footer') %>

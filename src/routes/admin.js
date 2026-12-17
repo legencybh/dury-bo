@@ -16,6 +16,8 @@ router.get('/settings', requirePerm('settings'), async (req, res) => {
 
 router.post('/settings', requirePerm('settings'), async (req, res) => {
   for (const key of Object.keys(DEFAULT_SETTINGS)) {
+    // The logo must be a PNG/JPEG data URL (or empty to remove it).
+    if (key === 'company_logo' && req.body[key] && !/^data:image\/(png|jpe?g);base64,[A-Za-z0-9+/=]+$/.test(req.body[key])) continue;
     if (req.body[key] !== undefined) {
       await req.db.run('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', key, String(req.body[key]).trim());
     }
@@ -36,7 +38,7 @@ router.post('/products', requirePerm('settings'), async (req, res) => {
 
 router.post('/products/:id', requirePerm('settings'), async (req, res) => {
   const b = req.body;
-  await req.db.run('UPDATE products SET name=?, unit=?, price=?, cost=?, cost_group=?, active=? WHERE id = ?', str(b.name), str(b.unit) || 'pcs', num(b.price, 0), num(b.cost), str(b.cost_group), b.active ? 1 : 0, req.params.id);
+  await req.db.run('UPDATE products SET name=?, details=?, unit=?, price=?, cost=?, cost_group=?, active=? WHERE id = ?', str(b.name), str(b.details), str(b.unit) || 'pcs', num(b.price, 0), num(b.cost), str(b.cost_group), b.active ? 1 : 0, req.params.id);
   res.redirect('/settings#products');
 });
 

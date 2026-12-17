@@ -86,6 +86,7 @@ function renderTerms(settings) {
   return String(settings.terms || '')
     .replace(/\{valid_days\}/g, settings.quote_valid_days)
     .replace(/\{deposit_pct\}/g, settings.deposit_percent)
+    .replace(/\{balance_pct\}/g, 100 - (Number(settings.deposit_percent) || 0))
     .replace(/\{balance_days\}/g, settings.balance_working_days);
 }
 
@@ -105,7 +106,7 @@ async function templateItems(db, settings, template, { pax, durianPref, date, pi
     // Durian: start from today's suggested price (wholesale cost + target margin) when a cost is recorded.
     const suggested = p.cost_group && cost ? suggestedPrice(cost, settings['margin_' + p.cost_group]) : null;
     items.push({
-      section: p.section, product_id: p.id, description: p.name, qty, unit: p.unit,
+      section: p.section, product_id: p.id, description: p.name, details: p.details || null, qty, unit: p.unit,
       unit_price: suggested || p.price, unit_cost: cost, cost_group: p.cost_group, ...overrides,
     });
   };

@@ -53,17 +53,19 @@
     var tr = document.createElement('tr');
     tr.dataset.group = p.cost_group || '';
     var price = p.suggested || p.price || 0;
+    var qtyVal = p.qty === 0 ? 0 : (p.qty || 1);
     tr.innerHTML =
       '<td><input type="hidden" name="items[' + i + '][product_id]" value="' + esc(p.id || '') + '">' +
       '<select name="items[' + i + '][section]">' + ['A', 'B', 'C'].map(function (s) { return '<option' + (s === p.section ? ' selected' : '') + '>' + s + '</option>'; }).join('') + '</select></td>' +
-      '<td><input name="items[' + i + '][description]" value="' + esc(p.name) + '" class="grow"></td>' +
-      '<td><input name="items[' + i + '][qty]" value="' + esc(p.qty || 1) + '" class="qty num" size="6"></td>' +
+      '<td><input name="items[' + i + '][description]" value="' + esc(p.name) + '" class="grow">' +
+      '<textarea name="items[' + i + '][details]" rows="1" class="details grow" placeholder="印在项目下面的说明（可留空）">' + esc(p.details || '') + '</textarea></td>' +
+      '<td><input name="items[' + i + '][qty]" value="' + esc(qtyVal) + '" class="qty num" size="6"></td>' +
       '<td><input name="items[' + i + '][unit]" value="' + esc(p.unit || '') + '" size="5" class="unit"></td>' +
       '<td><input name="items[' + i + '][unit_price]" value="' + esc(price) + '" class="price num" size="8"></td>' +
       (Q.seeCost ? '<td class="owner"><input name="items[' + i + '][unit_cost]" value="' + esc(p.cost == null ? '' : p.cost) + '" class="cost num" size="7"></td>' : '') +
       '<td class="num amount"></td>' +
-      '<td><label class="check small"><input type="checkbox" name="items[' + i + '][remove]" value="1" class="rm"> 删</label></td>';
-    table.appendChild(tr);
+      '<td class="rowact"><button type="button" class="small split" title="同一个项目分两行，各用不同价钱">拆行</button> <label class="check small"><input type="checkbox" name="items[' + i + '][remove]" value="1" class="rm"> 删</label></td>';
+    if (p.after) p.after.after(tr); else table.appendChild(tr);
     recalc();
     tr.querySelector('.qty').focus();
   }
@@ -82,6 +84,21 @@
       if (p.cost_group && p.unit === 'kg') qty = pax * Q.kgPerPax;
       else if (/Mineral Water/i.test(p.name)) qty = pax;
       addRow(Object.assign({}, p, { qty: qty }));
+    });
+    // 拆行: same item on two lines (e.g. Musang King at two prices). Quantity is split in half.
+    table.addEventListener('click', function (e) {
+      var btn = e.target.closest('.split');
+      if (!btn) return;
+      var tr = btn.closest('tr');
+      var val = function (sel) { var el = tr.querySelector(sel); return el ? el.value : ''; };
+      var qty = num(val('.qty'));
+      var half = Math.round(qty / 2 * 100) / 100;
+      tr.querySelector('.qty').value = Math.round((qty - half) * 100) / 100;
+      addRow({
+        after: tr, id: val('input[name$="[product_id]"]'), section: val('select'), name: val('input[name$="[description]"]'),
+        details: '', qty: half, unit: val('.unit'), price: num(val('.price')), cost: tr.querySelector('.cost') ? val('.cost') : null,
+        cost_group: tr.dataset.group,
+      });
     });
     var t = document.getElementById('addTransport');
     if (t) t.addEventListener('click', function () {

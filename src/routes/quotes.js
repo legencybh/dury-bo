@@ -1,11 +1,12 @@
 'use strict';
+const crypto = require('crypto');
 const express = require('express');
 const { requirePerm, can } = require('../app');
 const { str, num, int, list } = require('../util');
 const dates = require('../lib/dates');
 const Q = require('../lib/quote');
 const R = require('../lib/reminders');
-const { round2 } = require('../lib/money');
+const { round2, fmt } = require('../lib/money');
 const { setStage, logActivity, acceptQuote, quoteLabel } = require('../services');
 const { renderPdf } = require('../lib/pdf');
 
@@ -17,7 +18,7 @@ async function loadQuote(db, id) {
   q.label = quoteLabel(q);
   q.displayNumber = Q.displayNumber(q);
   q.items = await db.all('SELECT * FROM quotation_items WHERE quotation_id = ? ORDER BY section, sort, id', q.id);
-  q.deal = await db.get(`SELECT d.*, c.name company, c.address company_address, k.name contact, k.phone, k.email
+  q.deal = await db.get(`SELECT d.*, c.name company, c.address company_address, k.name contact, k.salutation, k.position, k.phone, k.email
     FROM deals d LEFT JOIN companies c ON c.id = d.company_id LEFT JOIN contacts k ON k.id = d.contact_id WHERE d.id = ?`, q.deal_id);
   return q;
 }
@@ -28,7 +29,7 @@ async function pickerProducts(db, settings, date, seeCost) {
   return (await db.all('SELECT * FROM products WHERE active = 1 ORDER BY section, sort')).map((p) => {
     const cost = p.cost_group ? (costs[p.cost_group] ? costs[p.cost_group].cost : null) : p.cost;
     const suggested = p.cost_group && cost ? Q.suggestedPrice(cost, settings['margin_' + p.cost_group]) : null;
-    const out = { id: p.id, section: p.section, category: p.category, name: p.name, unit: p.unit, price: p.price, cost_group: p.cost_group, suggested };
+    const out = { id: p.id, section: p.section, category: p.category, name: p.name, details: p.details || '', unit: p.unit, price: p.price, cost_group: p.cost_group, suggested };
     if (seeCost) out.cost = cost;
     return out;
   });
@@ -36,8 +37,8 @@ async function pickerProducts(db, settings, date, seeCost) {
 
 async function insertItems(db, quoteId, items) {
   for (const [i, it] of items.entries()) {
-    await db.run(`INSERT INTO quotation_items (quotation_id, section, product_id, description, qty, unit, unit_price, unit_cost, cost_group, amount, sort)
-      VALUES (?,?,?,?,?,?,?,?,?,?,?)`, quoteId, it.section, it.product_id || null, it.description, it.qty, it.unit, it.unit_price,
+    await db.run(`INSERT INTO quotation_items (quotation_id, section, product_id, description, details, qty, unit, unit_price, unit_cost, cost_group, amount, sort)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`, quoteId, it.section, it.product_id || null, it.description, it.details || null, it.qty, it.unit, it.unit_price,
     it.unit_cost == null || it.unit_cost === '' ? null : it.unit_cost, it.cost_group || null, it.amount, i);
   }
 }
@@ -141,7 +142,7 @@ router.post('/quotes/:id', requirePerm('quote_edit'), async (req, res) => {
     else unitCost = product ? (product.cost_group ? (costs[product.cost_group] || {}).cost : product.cost) : null;
     items.push({
       section: ['A', 'B', 'C'].includes(raw.section) ? raw.section : 'A',
-      product_id: product ? product.id : null, description, qty: num(raw.qty, 0), unit: str(raw.unit) || '',
+      product_id: product ? product.id : null, description, details: str(raw.details), qty: num(raw.qty, 0), unit: str(raw.unit) || '',
       unit_price: num(raw.unit_price, 0), unit_cost: unitCost == null ? null : unitCost, cost_group: costGroup,
     });
   }
@@ -160,21 +161,68 @@ router.post('/quotes/:id', requirePerm('quote_edit'), async (req, res) => {
   res.redirect('/quotes/' + q.id);
 });
 
-router.post('/quotes/:id/send', requirePerm('quote_edit'), async (req, res) => {
-  const db = req.db;
-  const q = await loadQuote(db, req.params.id);
+// Mark a quotation as sent: stage moves to Quoted (or Negotiating for V2+) and follow-up reminders start.
+async function markSent(db, settings, q, user, how) {
   const today = dates.today();
   await db.transaction(async (t) => {
-    await t.run(`UPDATE quotations SET status = 'sent', sent_at = ? WHERE id = ?`, today, q.id);
+    await t.run(`UPDATE quotations SET status = 'sent', sent_at = COALESCE(sent_at, ?) WHERE id = ?`, today, q.id);
     await t.run(`UPDATE quotations SET status = 'superseded' WHERE number = ? AND version < ? AND status IN ('draft','sent')`, q.number, q.version);
     const stage = q.deal.stage;
-    if (['new', 'qualifying'].includes(stage)) await setStage(t, q.deal_id, 'quoted', req.user.id, q.label);
-    else if (stage === 'quoted' && q.version > 1) await setStage(t, q.deal_id, 'negotiating', req.user.id, q.label);
-    await logActivity(t, q.deal_id, req.user.id, 'quote', `报价 ${q.label} 已发给客户（RM ${q.total.toFixed(2)}）`);
-    await R.onQuoteSent(t, req.settings, q, today);
+    if (['new', 'qualifying'].includes(stage)) await setStage(t, q.deal_id, 'quoted', user.id, q.label);
+    else if (stage === 'quoted' && q.version > 1) await setStage(t, q.deal_id, 'negotiating', user.id, q.label);
+    await logActivity(t, q.deal_id, user.id, 'quote', `报价 ${q.label} 已发给客户${how ? '（' + how + '）' : ''}（RM ${q.total.toFixed(2)}）`);
+    if (!q.sent_at) await R.onQuoteSent(t, settings, q, today);
   });
+}
+
+async function shareToken(db, q) {
+  if (q.share_token) return q.share_token;
+  const token = crypto.randomBytes(18).toString('base64url');
+  await db.run('UPDATE quotations SET share_token = ? WHERE id = ?', token, q.id);
+  q.share_token = token;
+  return token;
+}
+
+// Malaysian numbers: 012-345 6789 -> 60123456789.
+function waPhone(phone) {
+  const raw = String(phone || '').trim();
+  let p = raw.replace(/\D/g, '');
+  if (!p) return '';
+  if (!raw.startsWith('+') && p.startsWith('0')) p = '6' + p; // local number
+  else if (!raw.startsWith('+') && !p.startsWith('6')) p = '60' + p; // "12-214 8856"
+  return p;
+}
+
+function whatsappText(q, link) {
+  const deal = q.deal;
+  const who = [deal.salutation, deal.contact].filter(Boolean).join(' ');
+  const when = deal.event_date ? dates.display(deal.event_date) : (deal.event_date_text || '');
+  return [
+    `Hi ${who || 'there'}, thank you for your enquiry.`,
+    `Here is our quotation ${q.displayNumber} for your durian buffet${when ? ' on ' + when : ''}${q.pax ? ' (' + q.pax + ' pax)' : ''}:`,
+    link,
+    `Total: RM ${fmt(q.total)}. This quotation is valid until ${dates.display(q.valid_until)}.`,
+    'Please let us know if you have any questions. Thank you!',
+  ].join('\n');
+}
+
+router.post('/quotes/:id/send', requirePerm('quote_edit'), async (req, res) => {
+  const q = await loadQuote(req.db, req.params.id);
+  await markSent(req.db, req.settings, q, req.user);
   req.flash('ok', '已标记为已发出，系统会在第 ' + req.settings.followup_days + ' 天提醒跟进。');
   res.redirect('/quotes/' + q.id);
+});
+
+// Open WhatsApp with a message and a link to the PDF, and record the quotation as sent.
+router.post('/quotes/:id/whatsapp', requirePerm('quote_edit'), async (req, res) => {
+  const q = await loadQuote(req.db, req.params.id);
+  if (!q) return res.status(404).end();
+  const token = await shareToken(req.db, q);
+  const link = `${req.protocol}://${req.get('host')}/q/${token}`;
+  await markSent(req.db, req.settings, q, req.user, 'WhatsApp');
+  const phone = waPhone(q.deal.phone);
+  const text = encodeURIComponent(whatsappText(q, link));
+  res.redirect(phone ? `https://wa.me/${phone}?text=${text}` : `https://wa.me/?text=${text}`);
 });
 
 // New version (V2, V3...) of the same quotation number, or a new option with its own number.
@@ -237,14 +285,28 @@ router.post('/quotes/:id/delete', requirePerm('quote_edit'), async (req, res) =>
   res.redirect('/deals/' + q.deal_id);
 });
 
-router.get('/quotes/:id/pdf', async (req, res) => {
-  const q = await loadQuote(req.db, req.params.id);
-  if (!q) return res.status(404).end();
+function sendPdf(req, res, q, inline) {
   const totals = Q.computeTotals(q.items.map((i) => ({ ...i })), q.discount);
   res.setHeader('Content-Type', 'application/pdf');
   const name = `${q.displayNumber}${q.deal.company ? '_' + q.deal.company.replace(/[^\w.-]+/g, '_') : ''}.pdf`;
-  res.setHeader('Content-Disposition', `${req.query.download ? 'attachment' : 'inline'}; filename="${name}"`);
+  res.setHeader('Content-Disposition', `${inline ? 'inline' : 'attachment'}; filename="${name}"`);
   renderPdf(res, { q, totals, settings: req.settings });
+}
+
+router.get('/quotes/:id/pdf', async (req, res) => {
+  const q = await loadQuote(req.db, req.params.id);
+  if (!q) return res.status(404).end();
+  sendPdf(req, res, q, !req.query.download);
 });
 
+// The link sent to the customer on WhatsApp. No login; the token is random and only this quotation's.
+async function publicPdf(req, res) {
+  const token = String(req.params.token || '');
+  const row = token.length >= 20 && await req.db.get('SELECT id FROM quotations WHERE share_token = ?', token);
+  if (!row) return res.status(404).send('Quotation not found.');
+  sendPdf(req, res, await loadQuote(req.db, row.id), true);
+}
+
 module.exports = router;
+module.exports.publicPdf = publicPdf;
+module.exports.waPhone = waPhone;

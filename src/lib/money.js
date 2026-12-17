@@ -16,11 +16,11 @@ function under1000(n) {
   const r = n % 100;
   const parts = [];
   if (h) parts.push(ONES[h] + ' HUNDRED');
-  if (r) parts.push((h ? 'AND ' : '') + under100(r));
+  if (r) parts.push(under100(r));
   return parts.join(' ');
 }
 
-// Whole number to English words (British style, "AND" after hundred).
+// Whole number to English words, as on Dury Dury quotations: no "AND" inside the number.
 function integerToWords(n) {
   if (n === 0) return 'ZERO';
   const parts = [];
@@ -31,10 +31,7 @@ function integerToWords(n) {
       rest %= value;
     }
   }
-  if (rest) {
-    // e.g. 19,030 -> "NINETEEN THOUSAND AND THIRTY"
-    parts.push((parts.length && rest < 100 ? 'AND ' : '') + under1000(rest));
-  }
+  if (rest) parts.push(under1000(rest));
   return parts.join(' ');
 }
 
@@ -47,15 +44,14 @@ function round2(amount) {
   return toSen(amount) / 100;
 }
 
-// 19130 -> "RINGGIT MALAYSIA NINETEEN THOUSAND ONE HUNDRED AND THIRTY ONLY"
-// 1250.5 -> "RINGGIT MALAYSIA ONE THOUSAND TWO HUNDRED AND FIFTY AND SEN FIFTY ONLY"
+// 1777.55 -> "RINGGIT MALAYSIA : ONE THOUSAND SEVEN HUNDRED SEVENTY SEVEN AND FIFTY FIVE CENTS ONLY"
 function amountInWords(amount) {
   const sen = toSen(amount);
   if (sen < 0) return 'NEGATIVE ' + amountInWords(-amount);
   const ringgit = Math.floor(sen / 100);
   const cents = sen % 100;
-  let words = 'RINGGIT MALAYSIA ' + integerToWords(ringgit);
-  if (cents) words += ' AND SEN ' + under100(cents);
+  let words = 'RINGGIT MALAYSIA : ' + integerToWords(ringgit);
+  if (cents) words += ' AND ' + under100(cents) + (cents === 1 ? ' CENT' : ' CENTS');
   return words + ' ONLY';
 }
 

@@ -8,9 +8,12 @@
   <div class="actions">
     <a class="btn" href="/quotes/<%= q.id %>/pdf" target="_blank">看 PDF</a>
     <a class="btn" href="/quotes/<%= q.id %>/pdf?download=1">下载 PDF</a>
+    <% if (can('quote_edit') && ['draft','sent'].includes(q.status)) { %>
+      <form method="post" action="/quotes/<%= q.id %>/whatsapp" class="inline" target="_blank" onsubmit="setTimeout(function () { location.reload(); }, 1500)"><%- include('partials/csrf') %><button class="whatsapp" title="开 WhatsApp，信息里有报价 PDF 链接；系统记下发出日期并开始跟进提醒">WhatsApp 发给客户<%= q.deal.phone ? '' : '（没电话）' %></button></form>
+    <% } %>
     <% if (can('quote_edit')) { %>
       <% if (q.status === 'draft') { %>
-        <form method="post" action="/quotes/<%= q.id %>/send" class="inline"><%- include('partials/csrf') %><button class="primary">已发给客户</button></form>
+        <form method="post" action="/quotes/<%= q.id %>/send" class="inline"><%- include('partials/csrf') %><button>已用别的方式发出</button></form>
       <% } %>
       <% if (['draft','sent'].includes(q.status)) { %>
         <form method="post" action="/quotes/<%= q.id %>/accept" class="inline" onsubmit="return confirm('客户接受这张报价？系统会建立活动、排订金和尾款。')"><%- include('partials/csrf') %><button class="good">客户接受 ✓</button></form>
@@ -39,6 +42,7 @@
     <label>有效到 <input type="date" name="valid_until" value="<%= q.valid_until %>" <%= editable ? '' : 'disabled' %>></label>
     <label>人数 (pax) <input type="number" name="pax" id="pax" value="<%= q.pax || '' %>" <%= editable ? '' : 'disabled' %>></label>
     <label>方案名称 <input name="option_label" value="<%= q.option_label || '' %>" <%= editable ? '' : 'disabled' %>></label>
+    <p class="wide muted">有效期 <%= settings.quote_valid_days %> 天 · 订金 <%= settings.deposit_percent %>% · 尾款活动前 <%= settings.balance_working_days %> 个工作日（在「设定」改）</p>
     <p class="wide muted">榴莲：<b id="kgNow"><%= durianKg %></b> kg（按 <%= settings.default_kg_per_pax %> kg/pax 建议 <span id="kgSug"><%= kgSuggested %></span> kg）· 需要刀手 <b id="cutters"></b> 人（每人最多 <%= settings.cutter_max_kg %> kg）</p>
   </div>
 
@@ -50,13 +54,14 @@
       <tr data-group="<%= it.cost_group || '' %>">
         <td><input type="hidden" name="items[<%= i %>][id]" value="<%= it.id %>"><input type="hidden" name="items[<%= i %>][product_id]" value="<%= it.product_id || '' %>">
           <select name="items[<%= i %>][section]" <%= editable ? '' : 'disabled' %>><% for (const s of ['A','B','C']) { %><option <%= it.section === s ? 'selected' : '' %>><%= s %></option><% } %></select></td>
-        <td><input name="items[<%= i %>][description]" value="<%= it.description %>" class="grow" <%= editable ? '' : 'disabled' %>></td>
+        <td><input name="items[<%= i %>][description]" value="<%= it.description %>" class="grow" <%= editable ? '' : 'disabled' %>>
+          <textarea name="items[<%= i %>][details]" rows="<%= it.details ? 2 : 1 %>" class="details grow" placeholder="印在项目下面的说明（可留空）" <%= editable ? '' : 'disabled' %>><%= it.details || '' %></textarea></td>
         <td><input name="items[<%= i %>][qty]" value="<%= it.qty %>" class="qty num" size="6" <%= editable ? '' : 'disabled' %>></td>
         <td><input name="items[<%= i %>][unit]" value="<%= it.unit || '' %>" size="5" class="unit" <%= editable ? '' : 'disabled' %>></td>
         <td><input name="items[<%= i %>][unit_price]" value="<%= it.unit_price %>" class="price num" size="8" <%= editable ? '' : 'disabled' %>></td>
         <% if (seeCost) { %><td class="owner"><input name="items[<%= i %>][unit_cost]" value="<%= it.unit_cost == null ? '' : it.unit_cost %>" class="cost num" size="7" <%= editable ? '' : 'disabled' %>></td><% } %>
         <td class="num amount"><%= fmt(it.amount) %></td>
-        <% if (editable) { %><td><label class="check small"><input type="checkbox" name="items[<%= i %>][remove]" value="1" class="rm"> 删</label></td><% } %>
+        <% if (editable) { %><td class="rowact"><button type="button" class="small split" title="同一个项目分两行，各用不同价钱">拆行</button> <label class="check small"><input type="checkbox" name="items[<%= i %>][remove]" value="1" class="rm"> 删</label></td><% } %>
       </tr>
     <% }) %>
     </tbody>
@@ -105,4 +110,5 @@ window.QUOTE = {
 </script>
 <script src="/static/words.js"></script>
 <script src="/static/quote.js"></script>
+<% if (q.sent_at) { %><p class="muted small">发出日期：<%= d(q.sent_at) %><% if (q.share_token) { %> · 客户看的 PDF 链接：<a href="/q/<%= q.share_token %>" target="_blank">/q/<%= q.share_token %></a><% } %></p><% } %>
 <%- include('partials/footer') %>

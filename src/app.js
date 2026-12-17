@@ -7,6 +7,7 @@ const { getSettings } = require('./db');
 const C = require('./lib/constants');
 const dates = require('./lib/dates');
 const { fmt } = require('./lib/money');
+const { autoNextTime } = require('./services');
 
 // Who can do what. Owner can do everything.
 const PERMS = {
@@ -89,6 +90,18 @@ async function createApp(db) {
     next();
   });
 
+  // Housekeeping at most once an hour (the host may put the app to sleep, so this runs on a request, not a timer).
+  let lastJob = 0;
+  app.use(async (req, res, next) => {
+    if (Date.now() - lastJob < 3600 * 1000) return next();
+    lastJob = Date.now();
+    try {
+      const moved = await autoNextTime(db, req.settings);
+      if (moved) console.log(`Moved ${moved} quiet deal(s) to Next Time`);
+    } catch (e) { console.error('autoNextTime failed', e); }
+    next();
+  });
+
   // CSRF check for every form post.
   app.use(async (req, res, next) => {
     if (req.method !== 'POST') return next();
@@ -101,6 +114,8 @@ async function createApp(db) {
   app.get('/healthz', (req, res) => res.send('ok'));
 
   app.use(require('./routes/auth'));
+  // Quotation PDF link sent to customers (no login).
+  app.get('/q/:token', require('./routes/quotes').publicPdf);
 
   // Everything below needs a login.
   app.use(async (req, res, next) => {

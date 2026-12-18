@@ -8,6 +8,12 @@ const C = require('./lib/constants');
 const dates = require('./lib/dates');
 const { fmt } = require('./lib/money');
 const { autoNextTime } = require('./services');
+const i18n = require('./lib/i18n');
+
+function cookieLang(req) {
+  const m = /(?:^|;\s*)lang=(\w+)/.exec(req.headers.cookie || '');
+  return i18n.pickLang(m && m[1]);
+}
 
 // Who can do what. Owner can do everything.
 const PERMS = {
@@ -85,7 +91,10 @@ async function createApp(db) {
     const flash = req.session.flash;
     req.session.flash = null;
     req.flash = (type, msg) => { req.session.flash = { type, msg }; };
+    req.lang = cookieLang(req);
+    req.t = i18n.translator(req.lang);
     Object.assign(res.locals, {
+      lang: req.lang, t: req.t, originalUrl: req.originalUrl,
       user: req.user, settings: req.settings, csrf: req.session.csrf, flash, path: req.path, query: req.query,
       can: (perm) => can(req.user, perm), C, fmt, d: dates.display, wd: dates.weekday, today: dates.today(), dt: localTime,
     });
@@ -110,6 +119,14 @@ async function createApp(db) {
     const token = req.body && req.body._csrf;
     if (token && token === req.session.csrf) return next();
     res.status(403).send('表单已过期，请返回刷新页面再试。(Invalid form token)');
+  });
+
+  // Language switch (中 / EN), remembered in a cookie for a year. Works before login too.
+  app.get('/lang/:code', (req, res) => {
+    const lang = i18n.pickLang(req.params.code);
+    res.cookie('lang', lang, { maxAge: 365 * 24 * 3600 * 1000, sameSite: 'lax', httpOnly: true, secure: req.secure });
+    const back = String(req.query.back || '/');
+    res.redirect(/^\/(?![\/\\])/.test(back) ? back : '/');
   });
 
   // Health check for the hosting platform.

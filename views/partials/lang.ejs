@@ -1,0 +1,1 @@
+<span class="langswitch"><% for (const [code, name] of [['zh', '中'], ['en', 'EN']]) { %><% if (lang === code) { %><b><%= name %></b><% } else { %><a href="/lang/<%= code %>?back=<%= encodeURIComponent(originalUrl) %>"><%= name %></a><% } %><% } %></span>

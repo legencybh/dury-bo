@@ -600,5 +600,15 @@
  "没有权限": "No permission",
  "你的账号没有权限做这个动作。": "Your account is not allowed to do this. ",
  "{a}、{x}": "{a}, {x}",
- "吃的": "Food"
+ "吃的": "Food",
+ "找回 Owner 账号": "Recover Owner account",
+ "填你记得的登入名，就会换成新密码。填一个新的登入名，就会开一个新的 Owner 账号（全部权限）。这个链接只能用一次。": "Enter a username you remember to set a new password, or a new username to create a new Owner account (full access). This link works once.",
+ "名字（新账号必填）": "Name (required for a new account)",
+ "确定": "Confirm",
+ "链接无效": "Invalid link",
+ "这个链接已经过期或用过了。请在 cPanel 再跑一次 owner-link。": "This link has expired or was already used. Run owner-link in cPanel again.",
+ "请填登入名，密码至少 8 个字。": "Please fill in the username; password at least 8 characters.",
+ "新账号请填名字。": "Please fill in a name for the new account.",
+ "密码已更新，已登入。": "Password updated, you are signed in.",
+ "Owner 账号已建立，已登入。": "Owner account created, you are signed in."
 }

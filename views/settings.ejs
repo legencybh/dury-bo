@@ -29,6 +29,7 @@
     ]) { %>
       <label><%= t(x.label) %> <input name="<%= x.key %>" value="<%= settings[x.key] %>"><% if (x.hint) { %><span class="muted small"><%= t(x.hint) %></span><% } %></label>
     <% } %>
+    <label><%= t('系统默认语言（还没选语言的人）') %> <select name="default_lang"><% for (const [code, name] of [['en', 'English'], ['zh', '中文']]) { %><option value="<%= code %>" <%= (settings.default_lang || 'en') === code ? 'selected' : '' %>><%= name %></option><% } %></select></label>
     <label class="wide"><%= t('报价条款 T&C（一行一条；{valid_days} {deposit_pct} {balance_pct} {balance_days} 会自动换成上面的数字。只影响新报价）') %>
       <textarea name="terms" rows="5"><%= settings.terms %></textarea></label>
   </section>

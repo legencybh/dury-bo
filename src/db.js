@@ -221,6 +221,7 @@ const DEFAULT_SETTINGS = {
   payment_term: 'Bank Transfer',
   quote_intro: 'Thank you for your inquiry. We are pleased to submit our quote as follows :',
   bank_details: '',
+  default_lang: 'en',
   default_kg_per_pax: '2',
   cutter_max_kg: '150',
   crew_pax_per_person: '50',

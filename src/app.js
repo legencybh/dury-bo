@@ -9,10 +9,14 @@ const dates = require('./lib/dates');
 const { fmt } = require('./lib/money');
 const { autoNextTime } = require('./services');
 const i18n = require('./lib/i18n');
+const { icon } = require('./lib/icons');
+const { bellFor } = require('./lib/reminders');
 
 function cookieLang(req) {
   const m = /(?:^|;\s*)lang=(\w+)/.exec(req.headers.cookie || '');
-  return i18n.pickLang(m && m[1]);
+  if (m && i18n.LANGS.includes(m[1])) return m[1];
+  // No choice made yet: the language set in Settings (English unless changed).
+  return i18n.pickLang(req.settings.default_lang || 'en');
 }
 
 // Who can do what. Owner can do everything.
@@ -94,10 +98,13 @@ async function createApp(db) {
     req.lang = cookieLang(req);
     req.t = i18n.translator(req.lang);
     Object.assign(res.locals, {
-      lang: req.lang, t: req.t, originalUrl: req.originalUrl,
+      lang: req.lang, t: req.t, originalUrl: req.originalUrl, icon, bell: { count: 0, items: [] },
       user: req.user, settings: req.settings, csrf: req.session.csrf, flash, path: req.path, query: req.query,
       can: (perm) => can(req.user, perm), C, fmt, d: dates.display, wd: dates.weekday, today: dates.today(), dt: localTime,
     });
+    if (req.user) {
+      try { res.locals.bell = await bellFor(db, req.user.role, dates.today()); } catch (e) { console.error('bell', e); }
+    }
     next();
   });
 
@@ -149,6 +156,11 @@ async function createApp(db) {
   app.use(require('./routes/events'));
   app.use(require('./routes/finance'));
   app.use(require('./routes/admin'));
+
+  // Email and Chat are in the menu but not built yet.
+  const soon = (title, message) => (req, res) => res.render('message', { title, message });
+  app.get(['/email', '/email/compose'], soon('Email', '即将推出：在系统里收发客户邮件。'));
+  app.get('/chat', soon('Chat', '即将推出：在系统里和同事、客户聊天。'));
 
   app.use((req, res) => res.status(404).render('message', { title: '找不到', message: '这个页面不存在。' }));
   // eslint-disable-next-line no-unused-vars

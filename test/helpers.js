@@ -9,6 +9,8 @@ const { createApp } = require('../src/app');
 async function startApp() {
   const file = path.join(os.tmpdir(), `dury-test-${process.pid}-${Date.now()}.db`);
   const db = await open('file:' + file);
+  // Tests read Chinese text, so start in Chinese (the live default is English).
+  await db.run(`INSERT INTO settings (key, value) VALUES ('default_lang', 'zh') ON CONFLICT(key) DO UPDATE SET value = 'zh'`);
   const app = await createApp(db);
   const server = await new Promise((resolve) => { const s = app.listen(0, () => resolve(s)); });
   const base = `http://127.0.0.1:${server.address().port}`;

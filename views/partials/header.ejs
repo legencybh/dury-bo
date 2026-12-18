@@ -5,24 +5,90 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title><%= t(title) %> · Dury BO</title>
 <link rel="stylesheet" href="/static/style.css?v=<%= v %>">
+<script>
+  // Apply saved theme and sidebar state before the page paints.
+  (function () { try {
+    if (localStorage.getItem('theme') === 'dark') document.documentElement.dataset.theme = 'dark';
+    if (localStorage.getItem('sidebar') === 'mini') document.documentElement.classList.add('sb-mini');
+  } catch (e) {} })();
+</script>
 </head>
-<body>
-<% if (user) { %>
-<header class="top">
-  <a class="brand" href="/">🍈 Dury BO</a>
-  <input type="checkbox" id="navtoggle" class="navtoggle"><label for="navtoggle" class="burger">☰</label>
-  <nav>
-    <% const nav = [['/', 'Dashboard', 'Dashboard'], ['/deals', '询问', 'Enquiries'], ['/companies', '客户', 'Customers'], ['/quotes', '报价', 'Quotes'], ['/events', '日历', 'Calendar'], ['/payments', '收款', 'Payments'], ['/reminders', '提醒', 'Reminders'], ['/staff', '员工', 'Staff']];
-       if (can('costs')) nav.push(['/costs', '进价', 'Daily cost']);
-       if (can('settings')) nav.push(['/settings', '设定', 'Settings']);
-       for (const [href, zh, en] of nav) { const label = lang === 'en' ? en : zh; const active = href === '/' ? path === '/' : path.startsWith(href); %>
-      <a href="<%= href %>" class="<%= active ? 'active' : '' %>"><%= label %></a>
+<body class="<%= user ? 'app' : 'plain' %>">
+<% if (user) {
+  const L = (zh, en) => (lang === 'en' ? en : zh);
+  const roleName = user ? ({ owner: 'Owner', sales: 'Sales', ops: 'Ops' }[user.role] || user.role) : '';
+  const on = (href) => (href === '/' ? path === '/' : path === href || path.startsWith(href + '/') || path.startsWith(href + '?'));
+  const groups = [
+    [L('主要', 'Main'), [
+      ['/', 'home', 'Dashboard', 'Dashboard'],
+      ['/deals', 'inbox', '询问', 'Enquiries'],
+      ['/companies', 'users', '客户', 'Customers'],
+      ['/quotes', 'file', '报价', 'Quotes'],
+    ]],
+    [L('运营', 'Operations'), [
+      ['/events', 'cal', '活动日历', 'Calendar'],
+      ['/payments', 'wallet', '收款', 'Payments'],
+      ['/staff', 'staff', '员工', 'Staff'],
+    ]],
+    [L('沟通', 'Communication'), [
+      ['/email', 'mail', 'Email', 'Email', [['/email', '收件箱', 'Inbox'], ['/email/compose', '写邮件', 'Compose']]],
+      ['/chat', 'chat', 'Chat', 'Chat'],
+    ]],
+  ];
+  const admin = [];
+  if (can('costs')) admin.push(['/costs', 'tag', '每日进价', 'Daily cost']);
+  if (can('settings')) admin.push(['/settings', 'gear', '设定', 'Settings', [['/settings#rules', '规则与默认值', 'Rules & defaults'], ['/settings#company', '公司资料', 'Company details'], ['/settings#users', '登入账号', 'User accounts']]]);
+  if (admin.length) groups.push([L('管理', 'Admin'), admin]);
+%>
+<aside class="sb" id="sidebar">
+  <a class="sb-logo" href="/"><img src="/static/logo.png?v=<%= v %>" alt="Dury Dury"><span class="sb-name"><b>Back Office</b><small>Durian Buffet</small></span></a>
+  <nav class="sb-nav">
+    <% for (const [head, items] of groups) { %>
+      <div class="sb-head"><%= head %></div>
+      <% for (const [href, ic, zh, en, sub] of items) { const active = sub ? sub.some(([h]) => on(h.split('#')[0])) || on(href) : on(href); %>
+        <% if (sub) { %>
+          <details class="sb-group" <%= active ? 'open' : '' %>>
+            <summary class="sb-link <%= active ? 'on' : '' %>" title="<%= L(zh, en) %>"><%- icon(ic) %><span class="sb-label"><%= L(zh, en) %></span><%- icon('chevron', 'chev') %></summary>
+            <div class="sb-sub"><% for (const [h, szh, sen] of sub) { %><a href="<%= h %>"><%= L(szh, sen) %></a><% } %></div>
+          </details>
+        <% } else { %>
+          <a class="sb-link <%= active ? 'on' : '' %>" href="<%= href %>" title="<%= L(zh, en) %>"><%- icon(ic) %><span class="sb-label"><%= L(zh, en) %></span></a>
+        <% } %>
+      <% } %>
     <% } %>
-    <span class="spacer"></span>
-    <%- include('lang') %>
-    <a href="/account" class="who"><%= user.name %> · <%= user.role %></a>
-    <form method="post" action="/logout" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="link"><%= t('登出') %></button></form>
   </nav>
+  <div class="sb-foot"><%= settings.company_name %></div>
+</aside>
+<div class="sb-scrim" id="sbScrim"></div>
+<div class="shell">
+<header class="tb">
+  <button type="button" class="tb-btn" id="sbToggle" title="<%= L('收起 / 展开菜单', 'Collapse / expand menu') %>"><%- icon('panel') %></button>
+  <span class="spacer"></span>
+  <button type="button" class="tb-btn" id="themeToggle" title="<%= L('暗色 / 亮色', 'Dark / light') %>"><%- icon('moon', 'i-moon') %><%- icon('sun', 'i-sun') %></button>
+  <details class="tb-drop">
+    <summary class="tb-btn wide"><%- icon('globe') %><b><%= lang === 'en' ? 'EN' : '中' %></b><%- icon('chevron', 'chev') %></summary>
+    <div class="menu">
+      <% for (const [code, name] of [['en', 'English'], ['zh', '中文']]) { %><a class="<%= lang === code ? 'on' : '' %>" href="/lang/<%= code %>?back=<%= encodeURIComponent(originalUrl) %>"><%= name %><%= lang === code ? ' ✓' : '' %></a><% } %>
+    </div>
+  </details>
+  <details class="tb-drop">
+    <summary class="tb-btn bell <%= bell.count ? 'has' : '' %>" title="<%= L('提醒', 'Reminders') %>"><%- icon('bell') %><% if (bell.count) { %><em><%= bell.count > 99 ? '99+' : bell.count %></em><% } %></summary>
+    <div class="menu pop">
+      <div class="pop-head"><b><%= L('提醒', 'Reminders') %></b><span><%= roleName %> · <%= bell.count %> <%= L('项', 'due') %></span></div>
+      <% if (!bell.items.length) { %><p class="pop-empty"><%= L('目前没有到期的提醒。', 'No reminders due right now.') %></p><% } %>
+      <% for (const r of bell.items) { const late = r.due_date < today; %>
+        <a class="pop-item" href="<%= r.deal_id ? '/deals/' + r.deal_id : '/reminders' %>"><span class="dot <%= late ? 'red' : 'orange' %>"></span><span><b><%= t(r.title) %></b><small><%= r.company || r.deal || '' %><%= (r.company || r.deal) ? ' · ' : '' %><%= late ? L('逾期', 'Overdue') + ' ' + d(r.due_date) : L('今天', 'Today') %></small></span></a>
+      <% } %>
+      <a class="pop-foot" href="/reminders"><%= L('全部提醒 →', 'View all reminders →') %></a>
+    </div>
+  </details>
+  <details class="tb-drop">
+    <summary class="tb-user"><span class="av"><%= (user.name || '?').trim().charAt(0).toUpperCase() %></span><span class="who"><b><%= user.name %></b><small><%= roleName %></small></span></summary>
+    <div class="menu">
+      <a href="/account"><%- icon('user') %> <%= L('我的账号', 'My account') %></a>
+      <form method="post" action="/logout"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="menu-btn"><%- icon('logout') %> <%= t('登出') %></button></form>
+    </div>
+  </details>
 </header>
 <% } %>
 <main>

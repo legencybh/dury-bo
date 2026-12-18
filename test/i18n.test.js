@@ -13,7 +13,8 @@ function leftovers(html) {
     .replace(/<span class="langswitch">[\s\S]*?<\/span>/g, '')
     .replace(/<textarea[^>]*>[\s\S]*?<\/textarea>/g, '')
     .replace(/\svalue="[^"]*"/g, '');
-  return [...new Set(visible.match(CJK) || [])];
+  // The language picker always shows 中文 as the name of that language.
+  return [...new Set(visible.match(CJK) || [])].filter((x) => x !== '中文' && x !== '中');
 }
 
 test('translator: exact, pattern and fallback', () => {

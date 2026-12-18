@@ -85,4 +85,27 @@ async function onLost(db, dealId) {
   await closeAuto(db, dealId);
 }
 
-module.exports = { recallDate, upsert, closeAuto, onDealCreated, onQuoteSent, onConfirmed, onEventScheduled, onEventDone, onNextTime, onPaid, onLost };
+// Which role a reminder is for. Owner sees everything.
+// sales: follow-ups, missing info, recalls · ops: event preparation · both: money to collect.
+function rolesFor(key) {
+  const k = String(key || '');
+  if (!k) return ['sales', 'ops'];
+  if (/:(deposit|balance)$/.test(k)) return ['sales', 'ops'];
+  if (/^event:/.test(k)) return /:(anniv)$/.test(k) ? ['sales'] : ['ops'];
+  return ['sales'];
+}
+
+function visibleTo(role, key) {
+  return role === 'owner' || rolesFor(key).includes(role);
+}
+
+// Open reminders due today or earlier, for the bell in the top bar.
+async function bellFor(db, role, today, limit = 8) {
+  const rows = await db.all(`SELECT r.id, r.deal_id, r.due_date, r.title, r.auto_key, d.title deal, c.name company
+    FROM reminders r LEFT JOIN deals d ON d.id = r.deal_id LEFT JOIN companies c ON c.id = d.company_id
+    WHERE r.done = 0 AND r.due_date <= ? ORDER BY r.due_date ASC, r.id ASC`, today);
+  const mine = rows.filter((r) => visibleTo(role, r.auto_key));
+  return { count: mine.length, items: mine.slice(0, limit) };
+}
+
+module.exports = { rolesFor, visibleTo, bellFor, recallDate, upsert, closeAuto, onDealCreated, onQuoteSent, onConfirmed, onEventScheduled, onEventDone, onNextTime, onPaid, onLost };

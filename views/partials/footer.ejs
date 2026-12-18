@@ -1,4 +1,6 @@
 </main>
+<% if (user) { %></div><% } %>
 <script src="/static/pw.js?v=<%= v %>"></script>
+<% if (user) { %><script src="/static/layout.js?v=<%= v %>"></script><% } %>
 </body>
 </html>

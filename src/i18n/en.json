@@ -600,5 +600,8 @@
  "没有权限": "No permission",
  "你的账号没有权限做这个动作。": "Your account is not allowed to do this. ",
  "{a}、{x}": "{a}, {x}",
- "吃的": "Food"
+ "吃的": "Food",
+ "系统默认语言（还没选语言的人）": "Default language (for people who have not picked one)",
+ "即将推出：在系统里收发客户邮件。": "Coming soon: send and receive customer email inside the system.",
+ "即将推出：在系统里和同事、客户聊天。": "Coming soon: chat with colleagues and customers inside the system."
 }

@@ -1,28 +1,28 @@
 <%- include('partials/header') %>
 <div class="row-between">
-  <h1>询问 Enquiries</h1>
-  <% if (can('crm_edit')) { %><a class="btn primary" href="/deals/new">+ 新询问</a><% } %>
+  <h1><%= t('询问 Enquiries') %></h1>
+  <% if (can('crm_edit')) { %><a class="btn primary" href="/deals/new"><%= t('+ 新询问') %></a><% } %>
 </div>
 <form class="filters" method="get">
   <input type="hidden" name="view" value="<%= view %>">
   <select name="f" onchange="this.form.submit()">
-    <option value="open" <%= filter === 'open' ? 'selected' : '' %>>进行中（全部）</option>
-    <option value="all" <%= filter === 'all' ? 'selected' : '' %>>全部</option>
-    <% for (const s of C.STAGES) { %><option value="<%= s.key %>" <%= filter === s.key ? 'selected' : '' %>><%= s.label %></option><% } %>
+    <option value="open" <%= filter === 'open' ? 'selected' : '' %>><%= t('进行中（全部）') %></option>
+    <option value="all" <%= filter === 'all' ? 'selected' : '' %>><%= t('全部') %></option>
+    <% for (const s of C.STAGES) { %><option value="<%= s.key %>" <%= filter === s.key ? 'selected' : '' %>><%= t(s.label) %></option><% } %>
   </select>
-  <input name="q" value="<%= q || '' %>" placeholder="搜客户、电话、地点">
-  <label class="check"><input type="checkbox" name="mine" value="1" <%= mine ? 'checked' : '' %> onchange="this.form.submit()"> 只看我的</label>
-  <button>搜</button>
+  <input name="q" value="<%= q || '' %>" placeholder="<%= t('搜客户、电话、地点') %>">
+  <label class="check"><input type="checkbox" name="mine" value="1" <%= mine ? 'checked' : '' %> onchange="this.form.submit()"> <%= t('只看我的') %></label>
+  <button><%= t('搜') %></button>
   <span class="spacer"></span>
-  <a href="?view=board&f=<%= filter %>" class="<%= view === 'board' ? 'active' : '' %>">看板</a> | <a href="?view=list&f=<%= filter %>" class="<%= view === 'list' ? 'active' : '' %>">列表</a>
+  <a href="?view=board&f=<%= filter %>" class="<%= view === 'board' ? 'active' : '' %>"><%= t('看板') %></a> | <a href="?view=list&f=<%= filter %>" class="<%= view === 'list' ? 'active' : '' %>"><%= t('列表') %></a>
 </form>
 
-<% const when = (r) => r.event_date ? d(r.event_date) : (r.event_date_text || '日期未定'); %>
+<% const when = (r) => r.event_date ? d(r.event_date) : (r.event_date_text || t('日期未定')); %>
 <% if (view === 'board') { const cols = filter === 'open' ? C.PIPELINE_STAGES : C.STAGES.map((s) => s.key).filter((k) => rows.some((r) => r.stage === k)); %>
 <div class="board">
   <% for (const st of cols) { const list = rows.filter((r) => r.stage === st); %>
     <div class="col">
-      <h3><%= C.STAGE_LABEL[st] %> <span class="muted"><%= list.length %></span></h3>
+      <h3><%= t(C.STAGE_LABEL[st]) %> <span class="muted"><%= list.length %></span></h3>
       <% for (const r of list) { %>
         <a class="dealcard" href="/deals/<%= r.id %>">
           <b><%= r.company || r.title %></b>
@@ -36,15 +36,15 @@
 </div>
 <% } else { %>
 <table class="data">
-  <thead><tr><th>活动日期</th><th>询问</th><th>联络人</th><th>Pax</th><th>场景</th><th>阶段</th><th class="num">金额</th><th>负责人</th></tr></thead>
+  <thead><tr><th><%= t('活动日期') %></th><th><%= t('询问') %></th><th><%= t('联络人') %></th><th>Pax</th><th><%= t('场景') %></th><th><%= t('阶段') %></th><th class="num"><%= t('金额') %></th><th><%= t('负责人') %></th></tr></thead>
   <tbody>
   <% for (const r of rows) { %>
     <tr><td><%= when(r) %></td><td><a href="/deals/<%= r.id %>"><%= r.title %></a></td><td><%= r.contact || '' %> <span class="muted"><%= r.phone || '' %></span></td>
       <td><%= r.pax || '' %></td><td><%= r.setting === 'instore' ? 'In-Store' : r.setting === 'onsite' ? 'On-Site' : '' %></td>
-      <td><%- include('partials/stage', { stage: r.stage }) %><% if (r.stage === 'next_time' && r.recall_date) { %> <span class="muted">回访 <%= d(r.recall_date) %></span><% } %></td>
+      <td><%- include('partials/stage', { stage: r.stage }) %><% if (r.stage === 'next_time' && r.recall_date) { %> <span class="muted"><%= t('回访') %> <%= d(r.recall_date) %></span><% } %></td>
       <td class="num"><%= r.amount ? fmt(r.amount) : '' %></td><td><%= r.owner || '' %></td></tr>
   <% } %>
-  <% if (!rows.length) { %><tr><td colspan="8" class="muted">没有资料。</td></tr><% } %>
+  <% if (!rows.length) { %><tr><td colspan="8" class="muted"><%= t('没有资料。') %></td></tr><% } %>
   </tbody>
 </table>
 <% } %>

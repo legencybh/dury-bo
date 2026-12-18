@@ -1,8 +1,8 @@
 <%- include('partials/header') %>
-<h1>员工 Staff</h1>
-<p class="muted">活动现场的人（刀手、Service Crew、PIC）。他们不需要登入账号。登入账号在「设定」里开。</p>
+<h1><%= t('员工 Staff') %></h1>
+<p class="muted"><%= t('活动现场的人（刀手、Service Crew、PIC）。他们不需要登入账号。登入账号在「设定」里开。') %></p>
 <table class="data">
-  <thead><tr><th>名字</th><th>电话</th><th>刀手</th><th>Crew</th><th>PIC</th><th>在职</th><th>未来活动</th><th></th></tr></thead>
+  <thead><tr><th><%= t('名字') %></th><th><%= t('电话') %></th><th><%= t('刀手') %></th><th>Crew</th><th>PIC</th><th><%= t('在职') %></th><th><%= t('未来活动') %></th><th></th></tr></thead>
   <tbody>
   <% for (const s of rows) { %>
     <tr><% const f = 'st' + s.id; %>
@@ -12,20 +12,20 @@
       <td><input form="<%= f %>" type="checkbox" name="can_pic" value="1" <%= s.can_pic ? 'checked' : '' %>></td>
       <td><input form="<%= f %>" type="checkbox" name="active" value="1" <%= s.active ? 'checked' : '' %>></td>
       <td class="num"><%= s.upcoming %></td>
-      <td><form method="post" action="/staff/<%= s.id %>" id="<%= f %>"><%- include('partials/csrf') %><% if (can('staff_edit')) { %><button class="small">保存</button><% } %></form></td>
+      <td><form method="post" action="/staff/<%= s.id %>" id="<%= f %>"><%- include('partials/csrf') %><% if (can('staff_edit')) { %><button class="small"><%= t('保存') %></button><% } %></form></td>
     </tr>
   <% } %>
   </tbody>
 </table>
 <% if (can('staff_edit')) { %>
-<h3>加员工</h3>
+<h3><%= t('加员工') %></h3>
 <form method="post" action="/staff" class="inline-form card">
   <%- include('partials/csrf') %>
-  <input name="name" placeholder="名字" required><input name="phone" placeholder="电话">
-  <label class="check"><input type="checkbox" name="can_cut" value="1"> 刀手</label>
+  <input name="name" placeholder="<%= t('名字') %>" required><input name="phone" placeholder="<%= t('电话') %>">
+  <label class="check"><input type="checkbox" name="can_cut" value="1"> <%= t('刀手') %></label>
   <label class="check"><input type="checkbox" name="can_crew" value="1" checked> Crew</label>
   <label class="check"><input type="checkbox" name="can_pic" value="1"> PIC</label>
-  <button class="primary small">加</button>
+  <button class="primary small"><%= t('加') %></button>
 </form>
 <% } %>
 <%- include('partials/footer') %>

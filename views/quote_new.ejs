@@ -1,19 +1,19 @@
 <%- include('partials/header') %>
-<h1>新报价：<%= deal.title %></h1>
+<h1><%= t('新报价：') %><%= deal.title %></h1>
 <form method="post" action="/deals/<%= deal.id %>/quotes" class="card grid-form">
   <%- include('partials/csrf') %>
-  <label>模板 <select name="template">
-    <% for (const t of C.TEMPLATES) { %><option value="<%= t.key %>" <%= (deal.setting || 'onsite') === t.key ? 'selected' : '' %>><%= t.label %></option><% } %></select></label>
-  <label>报价编号（自动） <input name="number" value="<%= number %>"></label>
-  <label>报价日期 <input type="date" name="quote_date" value="<%= date %>"></label>
-  <label>人数 (pax) <input type="number" name="pax" value="<%= deal.pax || '' %>"></label>
-  <label>方案名称（可空，例如 Pool Side / 1.5T） <input name="option_label"></label>
+  <label><%= t('模板') %> <select name="template">
+    <% for (const tp of C.TEMPLATES) { %><option value="<%= tp.key %>" <%= (deal.setting || 'onsite') === tp.key ? 'selected' : '' %>><%= t(tp.label) %></option><% } %></select></label>
+  <label><%= t('报价编号（自动）') %> <input name="number" value="<%= number %>"></label>
+  <label><%= t('报价日期') %> <input type="date" name="quote_date" value="<%= date %>"></label>
+  <label><%= t('人数 (pax)') %> <input type="number" name="pax" value="<%= deal.pax || '' %>"></label>
+  <label><%= t('方案名称（可空，例如 Pool Side / 1.5T）') %> <input name="option_label"></label>
   <% if (picked) { %>
-  <p class="wide note">询问里勾了 <b><%= picked %></b> 项，会直接变成报价单的每一行，只需改价钱。
-    <label class="check"><input type="checkbox" name="use_enquiry" value="0"> 不用，改用模板默认</label></p>
+  <p class="wide note"><%= t('询问里勾了') %> <b><%= picked %></b> <%= t('项，会直接变成报价单的每一行，只需改价钱。') %>
+    <label class="check"><input type="checkbox" name="use_enquiry" value="0"> <%= t('不用，改用模板默认') %></label></p>
   <% } %>
-  <p class="wide muted"><%= picked ? '（不用询问的勾选时）' : '' %>系统会按 <b><%= settings.default_kg_per_pax %> kg × pax</b> 先帮你带出榴莲（目前 <%= kg %> kg，偏好：<%= deal.durian_pref || 'Mix' %>），矿泉水 = pax，再加 Takeaway 盒。建立后每一行都可以改。</p>
-  <% if (!Object.keys(costs).length && can('see_cost')) { %><p class="wide flash warn">还没有记录进价，建议卖价算不出来。<a href="/costs">先记录今天进价</a></p><% } %>
-  <div class="wide"><button class="primary">建立报价</button></div>
+  <p class="wide muted"><%= picked ? t('（不用询问的勾选时）') : '' %><%= t('系统会按') %> <b><%= settings.default_kg_per_pax %> kg × pax</b> <%= t('先帮你带出榴莲（目前') %> <%= kg %> <%= t('kg，偏好：') %><%= deal.durian_pref || 'Mix' %><%= t('），矿泉水 = pax，再加 Takeaway 盒。建立后每一行都可以改。') %></p>
+  <% if (!Object.keys(costs).length && can('see_cost')) { %><p class="wide flash warn"><%= t('还没有记录进价，建议卖价算不出来。') %><a href="/costs"><%= t('先记录今天进价') %></a></p><% } %>
+  <div class="wide"><button class="primary"><%= t('建立报价') %></button></div>
 </form>
 <%- include('partials/footer') %>

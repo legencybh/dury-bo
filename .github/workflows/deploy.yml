@@ -1,0 +1,53 @@
+# Auto-deploy to the cPanel host after every change on main.
+# Needs three repository secrets (Settings › Secrets and variables › Actions):
+#   CPANEL_HOST  e.g. server.example.net (no https://, no port)
+#   CPANEL_USER  the cPanel username
+#   CPANEL_TOKEN a cPanel API token (cPanel › Security › Manage API Tokens)
+name: Deploy to cPanel
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      HOST: ${{ secrets.CPANEL_HOST }}
+      CP_USER: ${{ secrets.CPANEL_USER }}
+      TOKEN: ${{ secrets.CPANEL_TOKEN }}
+    steps:
+      - name: Check secrets
+        run: |
+          if [ -z "$HOST" ] || [ -z "$CP_USER" ] || [ -z "$TOKEN" ]; then
+            echo "::error::Set CPANEL_HOST, CPANEL_USER and CPANEL_TOKEN in the repository secrets."
+            exit 1
+          fi
+
+      - name: Pull the new version on the server
+        run: |
+          APP="/home/$CP_USER/dury-bo"
+          out=$(curl -sS --fail-with-body -G "https://$HOST:2083/execute/VersionControl/update" \
+            -H "Authorization: cpanel $CP_USER:$TOKEN" \
+            --data-urlencode "repository_root=$APP" --data-urlencode "branch=main")
+          echo "$out" | head -c 2000; echo
+          echo "$out" | grep -q '"status":1' || { echo "::error::cPanel could not pull the repository."; exit 1; }
+          # The pull runs in the background on the server; give it time to finish.
+          sleep 45
+
+      - name: Restart the Node.js app
+        run: |
+          APP="/home/$CP_USER/dury-bo"
+          out=$(curl -sS --fail-with-body "https://$HOST:2083/execute/Fileman/save_file_content" \
+            -H "Authorization: cpanel $CP_USER:$TOKEN" \
+            --data-urlencode "dir=$APP/tmp" --data-urlencode "file=restart.txt" \
+            --data-urlencode "content=deploy ${GITHUB_SHA} $(date -u +%FT%TZ)")
+          echo "$out" | head -c 1000; echo
+          echo "$out" | grep -q '"status":1' || { echo "::error::Could not write tmp/restart.txt."; exit 1; }
+          echo "Restart requested. LiteSpeed switches to the new version once the app has been idle for about 5 minutes."

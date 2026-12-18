@@ -1,14 +1,14 @@
 <%- include('partials/header') %>
-<h1><%= title %></h1>
+<h1><%= t(title) %></h1>
 <form method="post" action="<%= c.id ? '/companies/' + c.id : '/companies' %>" class="card grid-form">
   <%- include('partials/csrf') %>
-  <label class="wide">公司 / 客户名 * <input name="name" value="<%= c.name || '' %>" required></label>
-  <label>行业 <input name="industry" value="<%= c.industry || '' %>"></label>
-  <label>地区 <select name="region"><option value=""></option><% for (const r of C.REGIONS) { %><option <%= c.region === r ? 'selected' : '' %>><%= r %></option><% } %></select></label>
-  <label>来源 <select name="source"><option value=""></option><% for (const s of C.SOURCES) { %><option <%= c.source === s ? 'selected' : '' %>><%= s %></option><% } %></select></label>
-  <label>标签（逗号分开：VIP, 回头客, Corporate, Wedding, Agency…） <input name="tags" value="<%= c.tags || '' %>"></label>
-  <label class="wide">地址 <textarea name="address" rows="2"><%= c.address || '' %></textarea></label>
-  <label class="wide">备注 <textarea name="notes" rows="3"><%= c.notes || '' %></textarea></label>
-  <div class="wide"><button class="primary">保存</button></div>
+  <label class="wide"><%= t('公司 / 客户名 *') %> <input name="name" value="<%= c.name || '' %>" required></label>
+  <label><%= t('行业') %> <input name="industry" value="<%= c.industry || '' %>"></label>
+  <label><%= t('地区') %> <select name="region"><option value=""></option><% for (const r of C.REGIONS) { %><option value="<%= r %>" <%= c.region === r ? 'selected' : '' %>><%= t(r) %></option><% } %></select></label>
+  <label><%= t('来源') %> <select name="source"><option value=""></option><% for (const s of C.SOURCES) { %><option value="<%= s %>" <%= c.source === s ? 'selected' : '' %>><%= t(s) %></option><% } %></select></label>
+  <label><%= t('标签（逗号分开：VIP, 回头客, Corporate, Wedding, Agency…）') %> <input name="tags" value="<%= c.tags || '' %>"></label>
+  <label class="wide"><%= t('地址') %> <textarea name="address" rows="2"><%= c.address || '' %></textarea></label>
+  <label class="wide"><%= t('备注') %> <textarea name="notes" rows="3"><%= c.notes || '' %></textarea></label>
+  <div class="wide"><button class="primary"><%= t('保存') %></button></div>
 </form>
 <%- include('partials/footer') %>

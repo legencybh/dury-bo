@@ -1,11 +1,11 @@
 <%- include('partials/header') %>
-<h1>设定 Settings</h1>
-<p><a href="#rules">规则与默认值</a> · <a href="#company">公司资料</a> · <a href="#products">产品与价格</a> · <a href="#users">登入账号</a> · <a href="/backup">下载备份（JSON）</a></p>
+<h1><%= t('设定 Settings') %></h1>
+<p><a href="#rules"><%= t('规则与默认值') %></a> · <a href="#company"><%= t('公司资料') %></a> · <a href="#products"><%= t('产品与价格') %></a> · <a href="#users"><%= t('登入账号') %></a> · <a href="/backup"><%= t('下载备份（JSON）') %></a></p>
 
 <form method="post" action="/settings">
   <%- include('partials/csrf') %>
   <section class="card grid-form" id="rules">
-    <h2 class="wide">规则与默认值</h2>
+    <h2 class="wide"><%= t('规则与默认值') %></h2>
     <% const f = (key, label, hint) => ({ key, label, hint }); %>
     <% for (const x of [
       f('default_kg_per_pax', '每人默认榴莲 kg'),
@@ -27,82 +27,82 @@
       f('auto_next_time_days', '报价后几天没回复，自动转「等下次」', '0 = 不自动'),
       f('recall_month', 'Next Time 默认回访月份（1-12）', '榴莲季 6–8 月，前一个月 = 5'),
     ]) { %>
-      <label><%= x.label %> <input name="<%= x.key %>" value="<%= settings[x.key] %>"><% if (x.hint) { %><span class="muted small"><%= x.hint %></span><% } %></label>
+      <label><%= t(x.label) %> <input name="<%= x.key %>" value="<%= settings[x.key] %>"><% if (x.hint) { %><span class="muted small"><%= t(x.hint) %></span><% } %></label>
     <% } %>
-    <label class="wide">报价条款 T&amp;C（一行一条；{valid_days} {deposit_pct} {balance_pct} {balance_days} 会自动换成上面的数字。只影响新报价）
+    <label class="wide"><%= t('报价条款 T&C（一行一条；{valid_days} {deposit_pct} {balance_pct} {balance_days} 会自动换成上面的数字。只影响新报价）') %>
       <textarea name="terms" rows="5"><%= settings.terms %></textarea></label>
   </section>
 
   <section class="card grid-form" id="company">
-    <h2 class="wide">公司资料（印在报价 PDF 上）</h2>
-    <label>公司名 <input name="company_name" value="<%= settings.company_name %>"></label>
-    <label>公司注册号 <input name="company_reg" value="<%= settings.company_reg %>"></label>
-    <label class="wide">地址 <input name="company_address" value="<%= settings.company_address %>"></label>
-    <label>电话 <input name="company_phone" value="<%= settings.company_phone %>"></label>
+    <h2 class="wide"><%= t('公司资料（印在报价 PDF 上）') %></h2>
+    <label><%= t('公司名') %> <input name="company_name" value="<%= settings.company_name %>"></label>
+    <label><%= t('公司注册号') %> <input name="company_reg" value="<%= settings.company_reg %>"></label>
+    <label class="wide"><%= t('地址') %> <input name="company_address" value="<%= settings.company_address %>"></label>
+    <label><%= t('电话') %> <input name="company_phone" value="<%= settings.company_phone %>"></label>
     <label>Email <input name="company_email" value="<%= settings.company_email %>"></label>
-    <label>网站 <input name="company_website" value="<%= settings.company_website %>"></label>
-    <label>付款方式 Payment Term <input name="payment_term" value="<%= settings.payment_term %>"></label>
-    <label class="wide">报价开头的话 <input name="quote_intro" value="<%= settings.quote_intro %>"></label>
+    <label><%= t('网站') %> <input name="company_website" value="<%= settings.company_website %>"></label>
+    <label><%= t('付款方式 Payment Term') %> <input name="payment_term" value="<%= settings.payment_term %>"></label>
+    <label class="wide"><%= t('报价开头的话') %> <input name="quote_intro" value="<%= settings.quote_intro %>"></label>
     <div class="wide logo-box">
-      <b>Logo（印在 PDF 左上角，PNG 或 JPG，1 MB 以内）</b><br>
-      <% if (settings.company_logo) { %><img src="<%= settings.company_logo %>" alt="logo" class="logo-preview"> <label class="check small"><input type="checkbox" name="company_logo" value=""> 删除 logo</label><br><% } %>
+      <b><%= t('Logo（印在 PDF 左上角，PNG 或 JPG，1 MB 以内）') %></b><br>
+      <% if (settings.company_logo) { %><img src="<%= settings.company_logo %>" alt="logo" class="logo-preview"> <label class="check small"><input type="checkbox" name="company_logo" value=""> <%= t('删除 logo') %></label><br><% } %>
       <input type="file" id="logoFile" accept="image/png,image/jpeg"> <input type="hidden" id="logoData">
       <span class="muted small" id="logoMsg"></span>
     </div>
-    <label class="wide">银行资料（印在 PDF） <textarea name="bank_details" rows="3"><%= settings.bank_details %></textarea></label>
-    <div class="wide"><button class="primary">保存设定</button></div>
+    <label class="wide"><%= t('银行资料（印在 PDF）') %> <textarea name="bank_details" rows="3"><%= settings.bank_details %></textarea></label>
+    <div class="wide"><button class="primary"><%= t('保存设定') %></button></div>
   </section>
 </form>
 
 <section class="card" id="products">
-  <h2>产品与价格</h2>
-  <p class="muted small">榴莲的「成本组」(MK / BT / BRANDED) 会自动用每日进价算成本。其他项目可以填固定成本（例如帐篷、冷风机外包价）。</p>
+  <h2><%= t('产品与价格') %></h2>
+  <p class="muted small"><%= t('榴莲的「成本组」(MK / BT / BRANDED) 会自动用每日进价算成本。其他项目可以填固定成本（例如帐篷、冷风机外包价）。') %></p>
   <table class="data">
-    <thead><tr><th>段</th><th>名称 / 报价上的说明</th><th>单位</th><th class="num">卖价</th><th class="num">成本</th><th>成本组</th><th>启用</th><th></th></tr></thead>
+    <thead><tr><th><%= t('段') %></th><th><%= t('名称 / 报价上的说明') %></th><th><%= t('单位') %></th><th class="num"><%= t('卖价') %></th><th class="num"><%= t('成本') %></th><th><%= t('成本组') %></th><th><%= t('启用') %></th><th></th></tr></thead>
     <% for (const p of products) { const fid = 'p' + p.id; %>
       <tr><td><%= p.section %></td>
         <td><input form="<%= fid %>" name="name" value="<%= p.name %>" class="grow">
-          <textarea form="<%= fid %>" name="details" rows="1" class="details grow" placeholder="印在报价项目下面的说明（可留空）"><%= p.details || '' %></textarea></td>
+          <textarea form="<%= fid %>" name="details" rows="1" class="details grow" placeholder="<%= t('印在报价项目下面的说明（可留空）') %>"><%= p.details || '' %></textarea></td>
         <td><input form="<%= fid %>" name="unit" value="<%= p.unit %>" size="5"></td>
         <td><input form="<%= fid %>" name="price" value="<%= p.price %>" size="7" class="num"></td>
         <td><input form="<%= fid %>" name="cost" value="<%= p.cost == null ? '' : p.cost %>" size="7" class="num"></td>
         <td><select form="<%= fid %>" name="cost_group"><option value=""></option><% for (const g of C.COST_GROUPS) { %><option value="<%= g.key %>" <%= p.cost_group === g.key ? 'selected' : '' %>><%= g.key %></option><% } %></select></td>
         <td><input form="<%= fid %>" type="checkbox" name="active" value="1" <%= p.active ? 'checked' : '' %>></td>
-        <td><form method="post" action="/products/<%= p.id %>" id="<%= fid %>"><%- include('partials/csrf') %><button class="small">保存</button></form></td></tr>
+        <td><form method="post" action="/products/<%= p.id %>" id="<%= fid %>"><%- include('partials/csrf') %><button class="small"><%= t('保存') %></button></form></td></tr>
     <% } %>
   </table>
-  <h3>加产品</h3>
+  <h3><%= t('加产品') %></h3>
   <form method="post" action="/products" class="inline-form">
     <%- include('partials/csrf') %>
-    <select name="section"><option value="A">A 食物</option><option value="B">B 服务</option><option value="C">C 免费</option></select>
-    <select name="category"><option value="durian">榴莲</option><option value="fruit">水果</option><option value="dessert">甜品饮料</option><option value="service">服务</option><option value="complimentary">免费</option></select>
-    <input name="name" placeholder="名称" required><input name="unit" placeholder="单位" size="5"><input name="price" placeholder="卖价" size="7"><input name="cost" placeholder="成本" size="7">
-    <select name="cost_group"><option value="">成本组</option><% for (const g of C.COST_GROUPS) { %><option value="<%= g.key %>"><%= g.key %></option><% } %></select>
-    <button class="small primary">加</button>
+    <select name="section"><option value="A"><%= t('A 食物') %></option><option value="B"><%= t('B 服务') %></option><option value="C"><%= t('C 免费') %></option></select>
+    <select name="category"><option value="durian"><%= t('榴莲') %></option><option value="fruit"><%= t('水果') %></option><option value="dessert"><%= t('甜品饮料') %></option><option value="service"><%= t('服务') %></option><option value="complimentary"><%= t('免费') %></option></select>
+    <input name="name" placeholder="<%= t('名称') %>" required><input name="unit" placeholder="<%= t('单位') %>" size="5"><input name="price" placeholder="<%= t('卖价') %>" size="7"><input name="cost" placeholder="<%= t('成本') %>" size="7">
+    <select name="cost_group"><option value=""><%= t('成本组') %></option><% for (const g of C.COST_GROUPS) { %><option value="<%= g.key %>"><%= g.key %></option><% } %></select>
+    <button class="small primary"><%= t('加') %></button>
   </form>
 </section>
 
 <section class="card" id="users">
-  <h2>登入账号</h2>
+  <h2><%= t('登入账号') %></h2>
   <table class="data">
-    <thead><tr><th>名字</th><th>登入名</th><th>角色</th><th>启用</th><th>重设密码</th><th></th></tr></thead>
+    <thead><tr><th><%= t('名字') %></th><th><%= t('登入名') %></th><th><%= t('角色') %></th><th><%= t('启用') %></th><th><%= t('重设密码') %></th><th></th></tr></thead>
     <% for (const u of users) { const fid = 'u' + u.id; %>
       <tr><td><input form="<%= fid %>" name="name" value="<%= u.name %>"></td><td><%= u.username %></td>
         <td><select form="<%= fid %>" name="role"><% for (const r of C.ROLES) { %><option value="<%= r.key %>" <%= u.role === r.key ? 'selected' : '' %>><%= r.key %></option><% } %></select></td>
         <td><input form="<%= fid %>" type="checkbox" name="active" value="1" <%= u.active ? 'checked' : '' %>></td>
-        <td><input form="<%= fid %>" name="password" type="password" placeholder="留空 = 不改" autocomplete="new-password"></td>
-        <td><form method="post" action="/users/<%= u.id %>" id="<%= fid %>"><%- include('partials/csrf') %><button class="small">保存</button></form></td></tr>
+        <td><input form="<%= fid %>" name="password" type="password" placeholder="<%= t('留空 = 不改') %>" autocomplete="new-password"></td>
+        <td><form method="post" action="/users/<%= u.id %>" id="<%= fid %>"><%- include('partials/csrf') %><button class="small"><%= t('保存') %></button></form></td></tr>
     <% } %>
   </table>
-  <h3>开新账号</h3>
+  <h3><%= t('开新账号') %></h3>
   <form method="post" action="/users" class="inline-form">
     <%- include('partials/csrf') %>
-    <input name="name" placeholder="名字" required><input name="username" placeholder="登入名" required>
-    <select name="role"><% for (const r of C.ROLES) { %><option value="<%= r.key %>"><%= r.label %></option><% } %></select>
-    <input name="password" type="password" placeholder="密码（至少 8 个字）" minlength="8" required autocomplete="new-password">
-    <button class="small primary">开账号</button>
+    <input name="name" placeholder="<%= t('名字') %>" required><input name="username" placeholder="<%= t('登入名') %>" required>
+    <select name="role"><% for (const r of C.ROLES) { %><option value="<%= r.key %>"><%= t(r.label) %></option><% } %></select>
+    <input name="password" type="password" placeholder="<%= t('密码（至少 8 个字）') %>" minlength="8" required autocomplete="new-password">
+    <button class="small primary"><%= t('开账号') %></button>
   </form>
-  <ul class="muted small"><% for (const r of C.ROLES) { %><li><%= r.label %></li><% } %></ul>
+  <ul class="muted small"><% for (const r of C.ROLES) { %><li><%= t(r.label) %></li><% } %></ul>
 </section>
 <script>
 (function () {
@@ -114,10 +114,10 @@
     var hidden = document.getElementById('logoData');
     hidden.removeAttribute('name');
     if (!file) return;
-    if (!/^image\/(png|jpeg)$/.test(file.type)) { msg.textContent = '只能用 PNG 或 JPG。'; return; }
-    if (file.size > 1024 * 1024) { msg.textContent = '图片太大，请用 1 MB 以内的。'; return; }
+    if (!/^image\/(png|jpeg)$/.test(file.type)) { msg.textContent = <%- JSON.stringify(t('只能用 PNG 或 JPG。')) %>; return; }
+    if (file.size > 1024 * 1024) { msg.textContent = <%- JSON.stringify(t('图片太大，请用 1 MB 以内的。')) %>; return; }
     var r = new FileReader();
-    r.onload = function () { hidden.value = r.result; hidden.name = 'company_logo'; msg.textContent = '按「保存设定」就会换上新 logo。'; };
+    r.onload = function () { hidden.value = r.result; hidden.name = 'company_logo'; msg.textContent = <%- JSON.stringify(t('按「保存设定」就会换上新 logo。')) %>; };
     r.readAsDataURL(file);
   });
 })();

@@ -135,7 +135,7 @@ router.get('/', async (req, res) => {
     e.short = shortDate(e.event_date);
     const mix = e.quotation_id ? await db.all(`SELECT cost_group, SUM(qty) kg FROM quotation_items WHERE quotation_id = ? AND cost_group IS NOT NULL AND unit = 'kg'
       GROUP BY cost_group ORDER BY cost_group`, e.quotation_id) : [];
-    e.mix = mix.map((m) => `${GROUP_SHORT[m.cost_group] || m.cost_group} ${Math.round(m.kg * 10) / 10}`).join(' / ');
+    e.mix = mix.map((m) => `${req.t(GROUP_SHORT[m.cost_group] || m.cost_group)} ${Math.round(m.kg * 10) / 10}`).join(' / ');
     const pays = await db.all('SELECT kind, amount_due, amount_paid FROM payments WHERE deal_id = ?', e.deal_id);
     const dep = pays.find((p) => p.kind === 'deposit');
     const owed = pays.reduce((s, p) => s + p.amount_due - p.amount_paid, 0);

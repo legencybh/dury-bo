@@ -1,5 +1,5 @@
 <%- include('partials/header') %>
-<h1><%= title %></h1>
-<p><%= message %></p>
-<p><a href="javascript:history.back()">← 返回</a></p>
+<h1><%= t(title) %></h1>
+<p><%= t(message) %></p>
+<p><a href="javascript:history.back()"><%= t('← 返回') %></a></p>
 <%- include('partials/footer') %>

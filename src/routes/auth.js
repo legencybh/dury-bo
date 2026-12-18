@@ -1,5 +1,6 @@
 'use strict';
 const express = require('express');
+const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const { str } = require('../util');
 
@@ -25,6 +26,54 @@ router.post('/setup', async (req, res) => {
   }
   const info = await req.db.run(`INSERT INTO users (name, username, password_hash, role) VALUES (?, ?, ?, 'owner')`, name, username, bcrypt.hashSync(password, 10));
   req.session.uid = Number(info.lastInsertRowid);
+  res.redirect('/');
+});
+
+// Owner recovery: scripts/owner-link.js (run on the server) stores a one-time token valid for 1 hour.
+async function recoveryValid(db, token) {
+  const row = await db.get(`SELECT value FROM settings WHERE key = 'owner_recovery'`);
+  if (!row || !token) return false;
+  let r;
+  try { r = JSON.parse(row.value); } catch (e) { return false; }
+  const hash = crypto.createHash('sha256').update(String(token)).digest('hex');
+  return !!r && Date.now() < r.expires && r.hash.length === hash.length
+    && crypto.timingSafeEqual(Buffer.from(r.hash), Buffer.from(hash));
+}
+
+router.get('/recover/:token', async (req, res) => {
+  if (!(await recoveryValid(req.db, req.params.token))) {
+    return res.status(404).render('message', { title: '链接无效', message: '这个链接已经过期或用过了。请在 cPanel 再跑一次 owner-link。' });
+  }
+  res.render('recover', { title: '找回 Owner 账号', token: req.params.token, error: null });
+});
+
+router.post('/recover/:token', async (req, res) => {
+  const db = req.db;
+  const token = req.params.token;
+  if (!(await recoveryValid(db, token))) {
+    return res.status(404).render('message', { title: '链接无效', message: '这个链接已经过期或用过了。请在 cPanel 再跑一次 owner-link。' });
+  }
+  const name = str(req.body.name);
+  const username = str(req.body.username);
+  const password = String(req.body.password || '');
+  if (!username || password.length < 8) {
+    return res.render('recover', { title: '找回 Owner 账号', token, error: '请填登入名，密码至少 8 个字。' });
+  }
+  const hash = bcrypt.hashSync(password, 10);
+  const existing = await db.get('SELECT id FROM users WHERE username = ?', username);
+  let id;
+  if (existing) {
+    await db.run(`UPDATE users SET password_hash = ?, role = 'owner', active = 1${name ? ', name = ?' : ''} WHERE id = ?`,
+      ...(name ? [hash, name, existing.id] : [hash, existing.id]));
+    id = existing.id;
+  } else {
+    if (!name) return res.render('recover', { title: '找回 Owner 账号', token, error: '新账号请填名字。' });
+    const info = await db.run(`INSERT INTO users (name, username, password_hash, role) VALUES (?, ?, ?, 'owner')`, name, username, hash);
+    id = Number(info.lastInsertRowid);
+  }
+  await db.run(`DELETE FROM settings WHERE key = 'owner_recovery'`);
+  req.session.uid = id;
+  req.flash('ok', existing ? '密码已更新，已登入。' : 'Owner 账号已建立，已登入。');
   res.redirect('/');
 });
 

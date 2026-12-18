@@ -1,0 +1,14 @@
+<%- include('partials/header') %>
+<div class="card narrow">
+  <h1>找回 Owner 账号</h1>
+  <p>填你记得的登入名，就会换成新密码。填一个新的登入名，就会开一个新的 Owner 账号（全部权限）。这个链接只能用一次。</p>
+  <% if (error) { %><div class="flash error"><%= error %></div><% } %>
+  <form method="post" action="/recover/<%= token %>" class="stack">
+    <%- include('partials/csrf') %>
+    <label>登入名 <input name="username" required autocomplete="username"></label>
+    <label>名字（新账号必填） <input name="name"></label>
+    <label>新密码（至少 8 个字） <input name="password" type="password" minlength="8" required autocomplete="new-password"></label>
+    <button class="primary">确定</button>
+  </form>
+</div>
+<%- include('partials/footer') %>

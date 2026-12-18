@@ -1,19 +1,19 @@
 <%- include('partials/header') %>
-<h1><%= t('提醒 Follow-up') %></h1>
-<p><a href="?" class="<%= !show ? 'active' : '' %>"><%= t('待办') %></a> | <a href="?show=done" class="<%= show ? 'active' : '' %>"><%= t('已完成') %></a> ·
-  <a href="?mine=<%= mine ? '' : '1' %><%= show ? '&show=done' : '' %>"><%= mine ? t('看全部人') : t('只看我的') %></a></p>
+<h1>提醒 Follow-up</h1>
+<p><a href="?" class="<%= !show ? 'active' : '' %>">待办</a> | <a href="?show=done" class="<%= show ? 'active' : '' %>">已完成</a> ·
+  <a href="?mine=<%= mine ? '' : '1' %><%= show ? '&show=done' : '' %>"><%= mine ? '看全部人' : '只看我的' %></a></p>
 <table class="data">
-  <thead><tr><th><%= t('日期') %></th><th><%= t('询问') %></th><th><%= t('要做什么') %></th><th><%= t('负责人') %></th><th></th></tr></thead>
+  <thead><tr><th>日期</th><th>询问</th><th>要做什么</th><th>负责人</th><th></th></tr></thead>
   <tbody>
   <% for (const r of rows) { %>
     <tr class="<%= !show && r.due_date < today ? 'overdue' : '' %>"><td><%= d(r.due_date) %></td>
-      <td><% if (r.deal_id) { %><a href="/deals/<%= r.deal_id %>"><%= r.deal %></a><% } %></td><td><%= t(r.title) %></td><td><%= r.owner || '' %></td>
+      <td><% if (r.deal_id) { %><a href="/deals/<%= r.deal_id %>"><%= r.deal %></a><% } %></td><td><%= r.title %></td><td><%= r.owner || '' %></td>
       <td><% if (!show) { %>
-        <form method="post" action="/reminders/<%= r.id %>/done" class="inline-form"><%- include('partials/csrf') %><input name="note" placeholder="<%= t('结果（可空）') %>" size="14"><button class="small"><%= t('完成') %></button></form>
-        <form method="post" action="/reminders/<%= r.id %>/snooze" class="inline"><%- include('partials/csrf') %><select name="days"><option value="1"><%= t('明天') %></option><option value="3"><%= t('3 天后') %></option><option value="7"><%= t('1 周后') %></option></select><button class="small"><%= t('延后') %></button></form>
+        <form method="post" action="/reminders/<%= r.id %>/done" class="inline-form"><%- include('partials/csrf') %><input name="note" placeholder="结果（可空）" size="14"><button class="small">完成</button></form>
+        <form method="post" action="/reminders/<%= r.id %>/snooze" class="inline"><%- include('partials/csrf') %><select name="days"><option value="1">明天</option><option value="3">3 天后</option><option value="7">1 周后</option></select><button class="small">延后</button></form>
       <% } else { %><%= dt(r.done_at) %><% } %></td></tr>
   <% } %>
-  <% if (!rows.length) { %><tr><td colspan="5" class="muted"><%= t('没有。') %></td></tr><% } %>
+  <% if (!rows.length) { %><tr><td colspan="5" class="muted">没有。</td></tr><% } %>
   </tbody>
 </table>
 <%- include('partials/footer') %>

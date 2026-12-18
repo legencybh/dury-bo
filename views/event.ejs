@@ -2,75 +2,75 @@
 <div class="row-between">
   <div>
     <h1><%= e.title %></h1>
-    <span class="tag"><%= t(C.EVENT_STATUS[e.status]) %></span> <%- include('partials/stage', { stage: e.stage }) %>
-    <a href="/deals/<%= e.deal_id %>"><%= t('询问资料 / 收款 →') %></a>
-    <% if (quote) { %> · <a href="/quotes/<%= quote.id %>"><%= t('报价') %> <%= quote.number %><%= quote.version > 1 ? '-V' + quote.version : '' %></a><% } %>
+    <span class="tag"><%= C.EVENT_STATUS[e.status] %></span> <%- include('partials/stage', { stage: e.stage }) %>
+    <a href="/deals/<%= e.deal_id %>">询问资料 / 收款 →</a>
+    <% if (quote) { %> · <a href="/quotes/<%= quote.id %>">报价 <%= quote.number %><%= quote.version > 1 ? '-V' + quote.version : '' %></a><% } %>
   </div>
   <% if (can('event_edit') && e.status !== 'cancelled') { %>
   <div class="actions">
-    <% if (e.status === 'confirmed') { %><form method="post" action="/events/<%= e.id %>/status" class="inline"><%- include('partials/csrf') %><input type="hidden" name="status" value="preparing"><button><%= t('开始准备') %></button></form><% } %>
-    <% if (['confirmed','preparing'].includes(e.status)) { %><form method="post" action="/events/<%= e.id %>/status" class="inline"><%- include('partials/csrf') %><input type="hidden" name="status" value="ready"><button class="primary"><%= t('人手齐，确认出车') %></button></form><% } %>
-    <% if (e.status !== 'done') { %><form method="post" action="/events/<%= e.id %>/status" class="inline" onsubmit="return confirm('<%= t('活动已经结束？') %>')"><%- include('partials/csrf') %><input type="hidden" name="status" value="done"><button class="good"><%= t('活动完成') %></button></form><% } %>
+    <% if (e.status === 'confirmed') { %><form method="post" action="/events/<%= e.id %>/status" class="inline"><%- include('partials/csrf') %><input type="hidden" name="status" value="preparing"><button>开始准备</button></form><% } %>
+    <% if (['confirmed','preparing'].includes(e.status)) { %><form method="post" action="/events/<%= e.id %>/status" class="inline"><%- include('partials/csrf') %><input type="hidden" name="status" value="ready"><button class="primary">人手齐，确认出车</button></form><% } %>
+    <% if (e.status !== 'done') { %><form method="post" action="/events/<%= e.id %>/status" class="inline" onsubmit="return confirm('活动已经结束？')"><%- include('partials/csrf') %><input type="hidden" name="status" value="done"><button class="good">活动完成</button></form><% } %>
   </div>
   <% } %>
 </div>
-<p><b><%= d(e.event_date) %><%= t('（') %><%= t(wd(e.event_date)) %><%= t('）') %></b> <%= e.event_time || '' %> · <%= e.company || '' %> · <%= e.contact || '' %> <%= e.phone || '' %></p>
-<% if (sameDay.length) { %><div class="flash warn"><%= t('同一天还有：') %><% for (const s of sameDay) { %><a href="/events/<%= s.id %>"><%= s.title %></a> <%= s.event_time || '' %><%= t('；') %><% } %><%= t('注意人手和车辆。') %></div><% } %>
+<p><b><%= d(e.event_date) %>（<%= wd(e.event_date) %>）</b> <%= e.event_time || '' %> · <%= e.company || '' %> · <%= e.contact || '' %> <%= e.phone || '' %></p>
+<% if (sameDay.length) { %><div class="flash warn">同一天还有：<% for (const s of sameDay) { %><a href="/events/<%= s.id %>"><%= s.title %></a> <%= s.event_time || '' %>；<% } %>注意人手和车辆。</div><% } %>
 
 <div class="grid2">
   <section class="card" id="staff">
-    <h2><%= t('人手') %> <% if (check.ok) { %><span class="tag ok"><%= t('齐了') %></span><% } else { %><span class="tag bad"><%= t('不够') %></span><% } %></h2>
+    <h2>人手 <% if (check.ok) { %><span class="tag ok">齐了</span><% } else { %><span class="tag bad">不够</span><% } %></h2>
     <table class="data">
-      <thead><tr><th><%= t('角色') %></th><th class="num"><%= t('需要') %></th><th class="num"><%= t('已排') %></th><th><%= t('谁') %></th></tr></thead>
+      <thead><tr><th>角色</th><th class="num">需要</th><th class="num">已排</th><th>谁</th></tr></thead>
       <% for (const role of ['cutter','crew','pic']) { const people = assigned.filter((a) => a.role === role); %>
         <tr class="<%= check.missing[role] ? 'bad' : '' %>">
-          <td><%= t(C.STAFF_ROLES[role]) %></td><td class="num"><%= check.required[role] %></td><td class="num"><%= check.assigned[role] %></td>
+          <td><%= C.STAFF_ROLES[role] %></td><td class="num"><%= check.required[role] %></td><td class="num"><%= check.assigned[role] %></td>
           <td><% for (const a of people) { %>
-            <span class="chip"><%= a.name %><% if (busy[a.staff_id]) { %> <span class="red" title="<%= t('同一天另一场：') %><%= busy[a.staff_id] %>"><%= t('⚠撞') %></span><% } %>
+            <span class="chip"><%= a.name %><% if (busy[a.staff_id]) { %> <span class="red" title="同一天另一场：<%= busy[a.staff_id] %>">⚠撞</span><% } %>
               <% if (can('event_edit')) { %><form method="post" action="/events/<%= e.id %>/staff/<%= a.id %>/remove" class="inline"><%- include('partials/csrf') %><button class="link">×</button></form><% } %></span>
           <% } %></td></tr>
       <% } %>
     </table>
-    <p class="muted small"><%= t('刀手 = 榴莲') %> <%= fmt(e.durian_kg || 0) %> kg ÷ <%= settings.cutter_max_kg %> <%= t('kg（进位）；Service Crew =') %> <%= e.pax || 0 %> pax ÷ <%= settings.crew_pax_per_person %><%= t('（至少 1）；PIC 每场 1 人。') %></p>
+    <p class="muted small">刀手 = 榴莲 <%= fmt(e.durian_kg || 0) %> kg ÷ <%= settings.cutter_max_kg %> kg（进位）；Service Crew = <%= e.pax || 0 %> pax ÷ <%= settings.crew_pax_per_person %>（至少 1）；PIC 每场 1 人。</p>
     <% if (can('event_edit')) { %>
     <form method="post" action="/events/<%= e.id %>/staff" class="inline-form">
       <%- include('partials/csrf') %>
-      <select name="role"><option value="cutter"><%= t('刀手') %></option><option value="crew">Service Crew</option><option value="pic"><%= t('客户对接 PIC') %></option></select>
-      <select name="staff_id" required><option value=""><%= t('选员工') %></option>
-        <% for (const s of staff) { %><option value="<%= s.id %>"><%= s.name %> (<%= [s.can_cut && t('刀手'), s.can_crew && 'Crew', s.can_pic && 'PIC'].filter(Boolean).join('/') %>)<%= busy[s.id] ? ' ⚠ ' + t('当天已排：') + busy[s.id] : '' %></option><% } %></select>
-      <button class="small primary"><%= t('排') %></button>
+      <select name="role"><option value="cutter">刀手</option><option value="crew">Service Crew</option><option value="pic">客户对接 PIC</option></select>
+      <select name="staff_id" required><option value="">选员工</option>
+        <% for (const s of staff) { %><option value="<%= s.id %>"><%= s.name %> (<%= [s.can_cut && '刀手', s.can_crew && 'Crew', s.can_pic && 'PIC'].filter(Boolean).join('/') %>)<%= busy[s.id] ? ' ⚠ 当天已排：' + busy[s.id] : '' %></option><% } %></select>
+      <button class="small primary">排</button>
     </form>
-    <% if (!staff.length) { %><p class="muted"><%= t('还没有员工名单，') %><a href="/staff"><%= t('先加员工') %></a><%= t('。') %></p><% } %>
+    <% if (!staff.length) { %><p class="muted">还没有员工名单，<a href="/staff">先加员工</a>。</p><% } %>
     <% } %>
   </section>
 
   <section class="card">
-    <h2><%= t('活动细节') %></h2>
+    <h2>活动细节</h2>
     <form method="post" action="/events/<%= e.id %>" class="grid-form">
       <%- include('partials/csrf') %>
       <% const ro = can('event_edit') ? '' : 'disabled'; %>
-      <label><%= t('活动时间') %> <input name="event_time" value="<%= e.event_time || '' %>" <%= ro %>></label>
-      <label><%= t('集合时间') %> <input name="assemble_time" value="<%= e.assemble_time || '' %>" <%= ro %>></label>
-      <label><%= t('车辆 / 司机') %> <input name="vehicle" value="<%= e.vehicle || '' %>" <%= ro %>></label>
+      <label>活动时间 <input name="event_time" value="<%= e.event_time || '' %>" <%= ro %>></label>
+      <label>集合时间 <input name="assemble_time" value="<%= e.assemble_time || '' %>" <%= ro %>></label>
+      <label>车辆 / 司机 <input name="vehicle" value="<%= e.vehicle || '' %>" <%= ro %>></label>
       <label>Pax <input name="pax" type="number" value="<%= e.pax || '' %>" <%= ro %>></label>
-      <label><%= t('榴莲 kg') %> <input name="durian_kg" value="<%= e.durian_kg || '' %>" <%= ro %>></label>
-      <label class="wide"><%= t('地点') %> <input name="venue" value="<%= e.venue || '' %>" <%= ro %>></label>
-      <label><%= t('现场联络人') %> <input name="site_contact" value="<%= e.site_contact || '' %>" <%= ro %>></label>
-      <label><%= t('现场电话') %> <input name="site_phone" value="<%= e.site_phone || '' %>" <%= ro %>></label>
-      <label class="wide"><%= t('场地条件（室内/户外、电源、货车能不能进、能不能有榴莲味）') %> <textarea name="site_notes" rows="2" <%= ro %>><%= e.site_notes || '' %></textarea></label>
-      <h3 class="wide"><%= t('活动后填') %></h3>
-      <label><%= t('实际用 kg') %> <input name="actual_kg" value="<%= e.actual_kg || '' %>" <%= ro %>></label>
-      <label><%= t('剩余 kg') %> <input name="leftover_kg" value="<%= e.leftover_kg || '' %>" <%= ro %>></label>
-      <label><%= t('实际杂费 RM') %> <input name="actual_expenses" value="<%= e.actual_expenses || '' %>" <%= ro %>></label>
-      <label class="wide"><%= t('客户反馈 / 照片链接') %> <textarea name="feedback" rows="2" <%= ro %>><%= e.feedback || '' %></textarea></label>
-      <% if (can('event_edit')) { %><div class="wide"><button class="primary"><%= t('保存') %></button></div><% } %>
+      <label>榴莲 kg <input name="durian_kg" value="<%= e.durian_kg || '' %>" <%= ro %>></label>
+      <label class="wide">地点 <input name="venue" value="<%= e.venue || '' %>" <%= ro %>></label>
+      <label>现场联络人 <input name="site_contact" value="<%= e.site_contact || '' %>" <%= ro %>></label>
+      <label>现场电话 <input name="site_phone" value="<%= e.site_phone || '' %>" <%= ro %>></label>
+      <label class="wide">场地条件（室内/户外、电源、货车能不能进、能不能有榴莲味） <textarea name="site_notes" rows="2" <%= ro %>><%= e.site_notes || '' %></textarea></label>
+      <h3 class="wide">活动后填</h3>
+      <label>实际用 kg <input name="actual_kg" value="<%= e.actual_kg || '' %>" <%= ro %>></label>
+      <label>剩余 kg <input name="leftover_kg" value="<%= e.leftover_kg || '' %>" <%= ro %>></label>
+      <label>实际杂费 RM <input name="actual_expenses" value="<%= e.actual_expenses || '' %>" <%= ro %>></label>
+      <label class="wide">客户反馈 / 照片链接 <textarea name="feedback" rows="2" <%= ro %>><%= e.feedback || '' %></textarea></label>
+      <% if (can('event_edit')) { %><div class="wide"><button class="primary">保存</button></div><% } %>
     </form>
   </section>
 </div>
 
 <section class="card">
-  <h2><%= t('物资清单（来自报价）') %></h2>
-  <% if (e.requirements) { %><p class="note"><%= t('特别要求：') %><%= e.requirements %></p><% } %>
+  <h2>物资清单（来自报价）</h2>
+  <% if (e.requirements) { %><p class="note">特别要求：<%= e.requirements %></p><% } %>
   <table class="data">
     <% for (const it of items) { %><tr><td><%= it.section %></td><td><%= it.description %></td><td class="num"><%= it.qty %></td><td><%= it.unit %></td></tr><% } %>
   </table>

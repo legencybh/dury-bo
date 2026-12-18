@@ -1,13 +1,12 @@
 <%- include('partials/header') %>
 <div class="card narrow">
-  <div class="right"><%- include('partials/lang') %></div>
-  <h1><%= t('🍈 Dury BO 登入') %></h1>
-  <% if (error) { %><div class="flash error"><%= t(error) %></div><% } %>
+  <h1>🍈 Dury BO 登入</h1>
+  <% if (error) { %><div class="flash error"><%= error %></div><% } %>
   <form method="post" action="/login" class="stack">
     <%- include('partials/csrf') %>
-    <label><%= t('登入名') %> <input name="username" required autofocus autocomplete="username"></label>
-    <label><%= t('密码') %> <input name="password" type="password" required autocomplete="current-password"></label>
-    <button class="primary"><%= t('登入') %></button>
+    <label>登入名 <input name="username" required autofocus autocomplete="username"></label>
+    <label>密码 <input name="password" type="password" required autocomplete="current-password"></label>
+    <button class="primary">登入</button>
   </form>
 </div>
 <%- include('partials/footer') %>

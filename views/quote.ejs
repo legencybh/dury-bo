@@ -108,7 +108,7 @@ window.QUOTE = {
   transport: { threshold: <%- JSON.stringify(Number(settings.transport_threshold) || 20000) %>, small: <%- JSON.stringify(Number(settings.transport_fee_small) || 150) %>, largeMin: <%- JSON.stringify(Number(settings.transport_fee_large_min) || 500) %>, largeMax: <%- JSON.stringify(Number(settings.transport_fee_large_max) || 800) %> },
 };
 </script>
-<script src="/static/words.js"></script>
-<script src="/static/quote.js"></script>
+<script src="/static/words.js?v=<%= v %>"></script>
+<script src="/static/quote.js?v=<%= v %>"></script>
 <% if (q.sent_at) { %><p class="muted small">发出日期：<%= d(q.sent_at) %><% if (q.share_token) { %> · 客户看的 PDF 链接：<a href="/q/<%= q.share_token %>" target="_blank">/q/<%= q.share_token %></a><% } %></p><% } %>
 <%- include('partials/footer') %>

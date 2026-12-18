@@ -1,17 +1,17 @@
 <%- include('partials/header') %>
 <div class="row-between">
-  <h1><%= t('客户 Customers') %></h1>
-  <% if (can('crm_edit')) { %><a class="btn primary" href="/companies/new"><%= t('+ 新客户') %></a><% } %>
+  <h1>客户 Customers</h1>
+  <% if (can('crm_edit')) { %><a class="btn primary" href="/companies/new">+ 新客户</a><% } %>
 </div>
-<form class="filters" method="get"><input name="q" value="<%= q || '' %>" placeholder="<%= t('搜公司、联络人、电话、标签') %>"><button><%= t('搜') %></button></form>
+<form class="filters" method="get"><input name="q" value="<%= q || '' %>" placeholder="搜公司、联络人、电话、标签"><button>搜</button></form>
 <table class="data">
-  <thead><tr><th><%= t('公司 / 客户') %></th><th><%= t('地区') %></th><th><%= t('标签') %></th><th><%= t('联络人') %></th><th class="num"><%= t('询问') %></th><th class="num"><%= t('成交') %></th><th><%= t('最近活动') %></th></tr></thead>
+  <thead><tr><th>公司 / 客户</th><th>地区</th><th>标签</th><th>联络人</th><th class="num">询问</th><th class="num">成交</th><th>最近活动</th></tr></thead>
   <tbody>
   <% for (const c of rows) { %>
     <tr><td><a href="/companies/<%= c.id %>"><%= c.name %></a></td><td><%= c.region || '' %></td><td><%= c.tags || '' %></td>
       <td class="muted"><%= c.contacts || '' %></td><td class="num"><%= c.deals %></td><td class="num"><%= c.won %></td><td><%= d(c.last_event) %></td></tr>
   <% } %>
-  <% if (!rows.length) { %><tr><td colspan="7" class="muted"><%= t('没有资料。') %></td></tr><% } %>
+  <% if (!rows.length) { %><tr><td colspan="7" class="muted">没有资料。</td></tr><% } %>
   </tbody>
 </table>
 <%- include('partials/footer') %>

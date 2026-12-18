@@ -204,14 +204,3 @@ a.pill:hover { text-decoration: none; opacity: .9; }
 .more { margin: 10px 0 0; font-size: 13px; }
 table.data.compact td, table.data.compact th { padding: 5px 6px; font-size: 13px; }
 .red { color: var(--red); }
-
-/* Language switch 中 / EN */
-.langswitch { display: inline-flex; border: 1px solid rgba(255,255,255,.6); border-radius: 999px; overflow: hidden; font-size: 13px; margin-right: 8px; }
-.langswitch a, .langswitch b { padding: 4px 11px; text-decoration: none; }
-.langswitch a { color: inherit; }
-.langswitch b { background: #fff; color: #1f4d2e; }
-.card .langswitch { border-color: #c9d6cc; }
-.card .langswitch b { background: #1f4d2e; color: #fff; }
-.right { text-align: right; }
-header.top nav .langswitch { align-self: center; }
-header.top nav .langswitch a { padding: 4px 11px; color: #e9f1ea; }

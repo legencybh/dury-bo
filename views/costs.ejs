@@ -1,31 +1,31 @@
 <%- include('partials/header') %>
-<h1><%= t('每日榴莲进价（只有 Owner 看得到）') %></h1>
+<h1>每日榴莲进价（只有 Owner 看得到）</h1>
 <div class="grid2">
   <section class="card">
-    <h2><%= t('记录进价 RM / kg') %></h2>
+    <h2>记录进价 RM / kg</h2>
     <form method="post" action="/costs" class="grid-form">
       <%- include('partials/csrf') %>
-      <label class="wide"><%= t('日期') %> <input type="date" name="date" value="<%= today %>"></label>
-      <% for (const g of C.COST_GROUPS) { %><label><%= t(g.label) %> <input name="<%= g.key %>" inputmode="decimal" placeholder="<%= t('例如 38') %>"></label><% } %>
-      <div class="wide"><button class="primary"><%= t('保存') %></button></div>
+      <label class="wide">日期 <input type="date" name="date" value="<%= today %>"></label>
+      <% for (const g of C.COST_GROUPS) { %><label><%= g.label %> <input name="<%= g.key %>" inputmode="decimal" placeholder="例如 38"></label><% } %>
+      <div class="wide"><button class="primary">保存</button></div>
     </form>
   </section>
   <section class="card">
-    <h2><%= t('今天建议卖价') %></h2>
+    <h2>今天建议卖价</h2>
     <table class="data">
-      <thead><tr><th><%= t('品种') %></th><th class="num"><%= t('进价') %></th><th class="num"><%= t('目标毛利') %></th><th class="num"><%= t('建议卖价 /kg') %></th></tr></thead>
+      <thead><tr><th>品种</th><th class="num">进价</th><th class="num">目标毛利</th><th class="num">建议卖价 /kg</th></tr></thead>
       <% for (const s of suggestions) { %>
-        <tr><td><%= t(s.label) %></td><td class="num"><%= s.cost ? fmt(s.cost) : '-' %> <span class="muted small"><%= s.date && s.date !== today ? '(' + d(s.date) + ')' : '' %></span></td>
+        <tr><td><%= s.label %></td><td class="num"><%= s.cost ? fmt(s.cost) : '-' %> <span class="muted small"><%= s.date && s.date !== today ? '(' + d(s.date) + ')' : '' %></span></td>
           <td class="num"><%= s.margin %>%</td><td class="num"><b><%= s.price ? 'RM ' + s.price : '-' %></b></td></tr>
       <% } %>
     </table>
-    <p class="muted small"><%= t('建议卖价 = 进价 ÷ (1 − 毛利率)，进位到整数。毛利率在「设定」里改。报价时 Sales 只看到建议卖价，看不到进价。') %></p>
+    <p class="muted small">建议卖价 = 进价 ÷ (1 − 毛利率)，进位到整数。毛利率在「设定」里改。报价时 Sales 只看到建议卖价，看不到进价。</p>
   </section>
 </div>
 <section class="card">
-  <h2><%= t('最近 60 天') %></h2>
+  <h2>最近 60 天</h2>
   <table class="data">
-    <thead><tr><th><%= t('日期') %></th><% for (const g of C.COST_GROUPS) { %><th class="num"><%= t(g.label) %></th><% } %></tr></thead>
+    <thead><tr><th>日期</th><% for (const g of C.COST_GROUPS) { %><th class="num"><%= g.label %></th><% } %></tr></thead>
     <% for (const h of history) { %><tr><td><%= d(h.date) %></td><% for (const g of C.COST_GROUPS) { %><td class="num"><%= h[g.key] != null ? fmt(h[g.key]) : '' %></td><% } %></tr><% } %>
   </table>
 </section>

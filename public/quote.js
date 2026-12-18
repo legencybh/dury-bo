@@ -1,8 +1,6 @@
 /* Live totals and row editing on the quotation page. */
 (function () {
   var Q = window.QUOTE;
-  var EN = document.documentElement.lang === 'en';
-  function L(zh, en) { return EN ? en : zh; }
   var table = document.querySelector('#items tbody');
   if (!table) return;
   var n = table.rows.length + 100;
@@ -42,8 +40,8 @@
     var hint = document.getElementById('transportHint');
     if (hint) {
       hint.textContent = foodServices > Q.transport.threshold
-        ? L('总价超过 RM', 'Total over RM') + Q.transport.threshold.toLocaleString() + L('：Transport & Workmanship 建议 RM', ': Transport & Workmanship suggested RM') + Q.transport.largeMin + '–' + Q.transport.largeMax
-        : L('总价 RM', 'Total under RM') + Q.transport.threshold.toLocaleString() + L(' 以下：Transport 默认 RM', ': Transport default RM') + Q.transport.small;
+        ? '总价超过 RM' + Q.transport.threshold.toLocaleString() + '：Transport & Workmanship 建议 RM' + Q.transport.largeMin + '–' + Q.transport.largeMax
+        : '总价 RM' + Q.transport.threshold.toLocaleString() + ' 以下：Transport 默认 RM' + Q.transport.small;
     }
     return foodServices;
   }
@@ -60,13 +58,13 @@
       '<td><input type="hidden" name="items[' + i + '][product_id]" value="' + esc(p.id || '') + '">' +
       '<select name="items[' + i + '][section]">' + ['A', 'B', 'C'].map(function (s) { return '<option' + (s === p.section ? ' selected' : '') + '>' + s + '</option>'; }).join('') + '</select></td>' +
       '<td><input name="items[' + i + '][description]" value="' + esc(p.name) + '" class="grow">' +
-      '<textarea name="items[' + i + '][details]" rows="1" class="details grow" placeholder="' + L('印在项目下面的说明（可留空）', 'Notes printed under the item (optional)') + '">' + esc(p.details || '') + '</textarea></td>' +
+      '<textarea name="items[' + i + '][details]" rows="1" class="details grow" placeholder="印在项目下面的说明（可留空）">' + esc(p.details || '') + '</textarea></td>' +
       '<td><input name="items[' + i + '][qty]" value="' + esc(qtyVal) + '" class="qty num" size="6"></td>' +
       '<td><input name="items[' + i + '][unit]" value="' + esc(p.unit || '') + '" size="5" class="unit"></td>' +
       '<td><input name="items[' + i + '][unit_price]" value="' + esc(price) + '" class="price num" size="8"></td>' +
       (Q.seeCost ? '<td class="owner"><input name="items[' + i + '][unit_cost]" value="' + esc(p.cost == null ? '' : p.cost) + '" class="cost num" size="7"></td>' : '') +
       '<td class="num amount"></td>' +
-      '<td class="rowact"><button type="button" class="small split" title="' + L('同一个项目分两行，各用不同价钱', 'Split this item into two lines with different prices') + '">' + L('拆行', 'Split') + '</button> <label class="check small"><input type="checkbox" name="items[' + i + '][remove]" value="1" class="rm"> ' + L('删', 'Delete') + '</label></td>';
+      '<td class="rowact"><button type="button" class="small split" title="同一个项目分两行，各用不同价钱">拆行</button> <label class="check small"><input type="checkbox" name="items[' + i + '][remove]" value="1" class="rm"> 删</label></td>';
     if (p.after) p.after.after(tr); else table.appendChild(tr);
     recalc();
     tr.querySelector('.qty').focus();

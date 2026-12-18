@@ -2,40 +2,40 @@
 <div class="row-between">
   <h1><%= c.name %></h1>
   <div>
-    <% if (can('crm_edit')) { %><a class="btn" href="/companies/<%= c.id %>/edit"><%= t('编辑') %></a> <a class="btn primary" href="/deals/new?company=<%= c.id %>"><%= t('+ 新询问') %></a><% } %>
+    <% if (can('crm_edit')) { %><a class="btn" href="/companies/<%= c.id %>/edit">编辑</a> <a class="btn primary" href="/deals/new?company=<%= c.id %>">+ 新询问</a><% } %>
   </div>
 </div>
-<p class="muted"><%= [c.industry, c.region, c.source && (t('来源') + ' ' + t(c.source)), c.tags].filter(Boolean).join(' · ') %></p>
+<p class="muted"><%= [c.industry, c.region, c.source && ('来源 ' + c.source), c.tags].filter(Boolean).join(' · ') %></p>
 <% if (c.address) { %><p><%= c.address %></p><% } %>
 <% if (c.notes) { %><p class="note"><%= c.notes %></p><% } %>
 
 <div class="grid2">
   <section class="card">
-    <h2><%= t('联络人') %></h2>
+    <h2>联络人</h2>
     <% for (const k of contacts) { %>
       <form method="post" action="/contacts/<%= k.id %>" class="inline-form">
         <%- include('partials/csrf') %>
-        <input name="name" value="<%= k.name %>" placeholder="<%= t('名字') %>">
-        <input name="phone" value="<%= k.phone || '' %>" placeholder="<%= t('电话') %>">
+        <input name="name" value="<%= k.name %>" placeholder="名字">
+        <input name="phone" value="<%= k.phone || '' %>" placeholder="电话">
         <input name="email" value="<%= k.email || '' %>" placeholder="Email">
-        <input name="position" value="<%= k.position || '' %>" placeholder="<%= t('职位') %>">
-        <% if (can('crm_edit')) { %><button class="small"><%= t('保存') %></button><% } %>
+        <input name="position" value="<%= k.position || '' %>" placeholder="职位">
+        <% if (can('crm_edit')) { %><button class="small">保存</button><% } %>
         <% if (k.phone) { %><a class="small btn" target="_blank" href="https://wa.me/<%= k.phone.replace(/\D/g, '').replace(/^0/, '60') %>">WhatsApp</a><% } %>
       </form>
     <% } %>
     <% if (can('crm_edit')) { %>
-    <h3><%= t('加联络人') %></h3>
+    <h3>加联络人</h3>
     <form method="post" action="/companies/<%= c.id %>/contacts" class="inline-form">
       <%- include('partials/csrf') %>
-      <input name="name" placeholder="<%= t('名字') %>" required><input name="phone" placeholder="<%= t('电话') %>"><input name="email" placeholder="Email"><input name="position" placeholder="<%= t('职位') %>">
-      <button class="small primary"><%= t('加') %></button>
+      <input name="name" placeholder="名字" required><input name="phone" placeholder="电话"><input name="email" placeholder="Email"><input name="position" placeholder="职位">
+      <button class="small primary">加</button>
     </form>
     <% } %>
   </section>
   <section class="card">
-    <h2><%= t('询问 / 活动记录') %></h2>
+    <h2>询问 / 活动记录</h2>
     <table class="data">
-      <thead><tr><th><%= t('活动日期') %></th><th><%= t('询问') %></th><th><%= t('阶段') %></th><th class="num"><%= t('金额') %></th></tr></thead>
+      <thead><tr><th>活动日期</th><th>询问</th><th>阶段</th><th class="num">金额</th></tr></thead>
       <% for (const dl of deals) { %>
         <tr><td><%= dl.event_date ? d(dl.event_date) : (dl.event_date_text || '-') %></td><td><a href="/deals/<%= dl.id %>"><%= dl.title %></a></td>
           <td><%- include('partials/stage', { stage: dl.stage }) %></td><td class="num"><%= dl.amount ? fmt(dl.amount) : '' %></td></tr>

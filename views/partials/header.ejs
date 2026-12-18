@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="<%= lang %>">
+<html lang="zh">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title><%= t(title) %> · Dury BO</title>
+<title><%= title %> · Dury BO</title>
 <link rel="stylesheet" href="/static/style.css?v=<%= v %>">
 </head>
 <body>
@@ -12,18 +12,17 @@
   <a class="brand" href="/">🍈 Dury BO</a>
   <input type="checkbox" id="navtoggle" class="navtoggle"><label for="navtoggle" class="burger">☰</label>
   <nav>
-    <% const nav = [['/', 'Dashboard', 'Dashboard'], ['/deals', '询问', 'Enquiries'], ['/companies', '客户', 'Customers'], ['/quotes', '报价', 'Quotes'], ['/events', '日历', 'Calendar'], ['/payments', '收款', 'Payments'], ['/reminders', '提醒', 'Reminders'], ['/staff', '员工', 'Staff']];
-       if (can('costs')) nav.push(['/costs', '进价', 'Daily cost']);
-       if (can('settings')) nav.push(['/settings', '设定', 'Settings']);
-       for (const [href, zh, en] of nav) { const label = lang === 'en' ? en : zh; const active = href === '/' ? path === '/' : path.startsWith(href); %>
+    <% const nav = [['/', 'Dashboard'], ['/deals', '询问'], ['/companies', '客户'], ['/quotes', '报价'], ['/events', '日历'], ['/payments', '收款'], ['/reminders', '提醒'], ['/staff', '员工']];
+       if (can('costs')) nav.push(['/costs', '进价']);
+       if (can('settings')) nav.push(['/settings', '设定']);
+       for (const [href, label] of nav) { const active = href === '/' ? path === '/' : path.startsWith(href); %>
       <a href="<%= href %>" class="<%= active ? 'active' : '' %>"><%= label %></a>
     <% } %>
     <span class="spacer"></span>
-    <%- include('lang') %>
     <a href="/account" class="who"><%= user.name %> · <%= user.role %></a>
-    <form method="post" action="/logout" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="link"><%= t('登出') %></button></form>
+    <form method="post" action="/logout" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="link">登出</button></form>
   </nav>
 </header>
 <% } %>
 <main>
-<% if (flash) { %><div class="flash <%= flash.type %>"><%= t(flash.msg) %></div><% } %>
+<% if (flash) { %><div class="flash <%= flash.type %>"><%= flash.msg %></div><% } %>

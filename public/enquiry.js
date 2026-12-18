@@ -2,6 +2,7 @@
 (function () {
   var form = document.getElementById('enquiryForm');
   if (!form) return;
+  var EN = document.documentElement.lang === 'en';
   var kgPerPax = Number(form.dataset.kgPerPax) || 2;
   var cutterMax = Number(form.dataset.cutterMax) || 150;
   var crewPax = Number(form.dataset.crewPax) || 50;
@@ -53,9 +54,11 @@
     var kg = round2(durianKg());
     var sug = pax() * kgPerPax;
     var kgNow = document.getElementById('kgNow');
-    if (kgNow) kgNow.textContent = pax() ? '建议 ' + sug + ' kg，现在勾了 ' + kg + ' kg。' : (kg ? '现在勾了 ' + kg + ' kg。' : '');
+    if (kgNow) kgNow.textContent = EN
+      ? (pax() ? 'Suggested ' + sug + ' kg, ticked now ' + kg + ' kg.' : (kg ? 'Ticked now ' + kg + ' kg.' : ''))
+      : (pax() ? '建议 ' + sug + ' kg，现在勾了 ' + kg + ' kg。' : (kg ? '现在勾了 ' + kg + ' kg。' : ''));
     var man = document.getElementById('manNow');
-    if (man) man.textContent = manpower() ? '现在建议 ' + manpower() + ' 人。' : '';
+    if (man) man.textContent = manpower() ? (EN ? 'Suggested now: ' + manpower() + ' people.' : '现在建议 ' + manpower() + ' 人。') : '';
   }
 
   rows.forEach(function (r) {

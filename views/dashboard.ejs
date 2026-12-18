@@ -1,116 +1,116 @@
 <%- include('partials/header') %>
 <div class="dash-head">
   <h1>Dashboard</h1>
-  <span class="muted"><%= countdown == null ? '榴莲季进行中（6–8 月）' : '榴莲季倒数：距离 6 月还有 ' + countdown + ' 天' %></span>
-  <% if (can('crm_edit')) { %><a class="btn primary" href="/deals/new">+ 新询问</a><% } %>
+  <span class="muted"><%= countdown == null ? t('榴莲季进行中（6–8 月）') : t('榴莲季倒数：距离 6 月还有 {n} 天', { n: countdown }) %></span>
+  <% if (can('crm_edit')) { %><a class="btn primary" href="/deals/new"><%= t('+ 新询问') %></a><% } %>
 </div>
 
 <% if (needCost || alerts.length) { %>
 <div class="alertbar">
-  <% if (needCost) { %><span>今天还没记录榴莲进价。<a href="/costs">去记录 →</a></span><% } %>
-  <% for (const a of alerts) { %><span><%= a %></span><% } %>
+  <% if (needCost) { %><span><%= t('今天还没记录榴莲进价。') %><a href="/costs"><%= t('去记录 →') %></a></span><% } %>
+  <% for (const a of alerts) { %><span><%= t(a) %></span><% } %>
 </div>
 <% } %>
 
 <div class="tiles">
-  <div class="tile"><div class="k">本月成交</div><div class="v">RM <%= fmt(wonMonth.amount) %></div>
-    <div class="s"><%= wonMonth.n %> 单<% if (Number(settings.monthly_target) > 0) { %> · 目标 RM <%= fmt(Number(settings.monthly_target)) %>（<%= Math.round(wonMonth.amount * 100 / Number(settings.monthly_target)) %>%）<% } %></div></div>
-  <div class="tile"><div class="k">还在谈的金额</div><div class="v">RM <%= fmt(talking.amount) %></div><div class="s">已报价 + 跟进中 <%= talking.n %> 单</div></div>
-  <div class="tile"><div class="k">成交率（12 个月）</div><div class="v"><%= (winRate.won || 0) + (winRate.lost || 0) ? Math.round((winRate.won || 0) * 100 / ((winRate.won || 0) + (winRate.lost || 0))) + '%' : '-' %></div><div class="s">成交 <%= winRate.won || 0 %> · 没成 <%= winRate.lost || 0 %></div></div>
-  <div class="tile <%= receivable.overdue > 0 ? 'warn' : '' %>"><div class="k">应收 / 逾期</div><div class="v">RM <%= fmt(receivable.total) %></div><div class="s <%= receivable.overdue > 0 ? 'red' : '' %>">逾期 RM <%= fmt(receivable.overdue) %></div></div>
-  <div class="tile"><div class="k">下 14 天活动</div><div class="v"><%= next14.n %> 场</div><div class="s"><%= next14.pax %> pax · <%= Math.round(next14.kg) %> kg 榴莲</div></div>
+  <div class="tile"><div class="k"><%= t('本月成交') %></div><div class="v">RM <%= fmt(wonMonth.amount) %></div>
+    <div class="s"><%= wonMonth.n %> <%= t('单') %><% if (Number(settings.monthly_target) > 0) { %> <%= t('· 目标 RM') %> <%= fmt(Number(settings.monthly_target)) %><%= t('（') %><%= Math.round(wonMonth.amount * 100 / Number(settings.monthly_target)) %><%= t('%）') %><% } %></div></div>
+  <div class="tile"><div class="k"><%= t('还在谈的金额') %></div><div class="v">RM <%= fmt(talking.amount) %></div><div class="s"><%= t('已报价 + 跟进中') %> <%= talking.n %> <%= t('单') %></div></div>
+  <div class="tile"><div class="k"><%= t('成交率（12 个月）') %></div><div class="v"><%= (winRate.won || 0) + (winRate.lost || 0) ? Math.round((winRate.won || 0) * 100 / ((winRate.won || 0) + (winRate.lost || 0))) + '%' : '-' %></div><div class="s"><%= t('成交') %> <%= winRate.won || 0 %> <%= t('· 没成') %> <%= winRate.lost || 0 %></div></div>
+  <div class="tile <%= receivable.overdue > 0 ? 'warn' : '' %>"><div class="k"><%= t('应收 / 逾期') %></div><div class="v">RM <%= fmt(receivable.total) %></div><div class="s <%= receivable.overdue > 0 ? 'red' : '' %>"><%= t('逾期 RM') %> <%= fmt(receivable.overdue) %></div></div>
+  <div class="tile"><div class="k"><%= t('下 14 天活动') %></div><div class="v"><%= next14.n %> <%= t('场') %></div><div class="s"><%= next14.pax %> pax · <%= Math.round(next14.kg) %> <%= t('kg 榴莲') %></div></div>
   <% if (money) { %>
-  <div class="tile owner"><div class="k">本月预计毛利（Owner）</div><div class="v">RM <%= fmt(money.revenue - money.cost) %></div><div class="s"><%= money.revenue ? '毛利率 ' + Math.round((money.revenue - money.cost) * 100 / money.revenue) + '%' : '本月还没有活动' %></div></div>
+  <div class="tile owner"><div class="k"><%= t('本月预计毛利（Owner）') %></div><div class="v">RM <%= fmt(money.revenue - money.cost) %></div><div class="s"><%= money.revenue ? t('毛利率') + ' ' + Math.round((money.revenue - money.cost) * 100 / money.revenue) + '%' : t('本月还没有活动') %></div></div>
   <% } %>
 </div>
 
 <div class="grid3">
   <section class="card">
-    <h2>今天要做</h2>
-    <% if (!todo.length) { %><p class="muted">今天没有要做的，做得好 👍</p><% } %>
-    <% for (const t of todo) { %>
+    <h2><%= t('今天要做') %></h2>
+    <% if (!todo.length) { %><p class="muted"><%= t('今天没有要做的，做得好 👍') %></p><% } %>
+    <% for (const td of todo) { %>
       <div class="drow">
-        <span class="pill <%= t.tone %>"><%= t.tag %></span>
-        <span class="grow"><% if (t.dealId) { %><a href="<%= t.quoteId ? '/quotes/' + t.quoteId : '/deals/' + t.dealId %>"><%= t.text %></a><% } else { %><%= t.text %><% } %>
-          <% if (t.late) { %><span class="red small">（<%= d(t.late) %> 到期）</span><% } %></span>
+        <span class="pill <%= td.tone %>"><%= t(td.tag) %></span>
+        <span class="grow"><% if (td.dealId) { %><a href="<%= td.quoteId ? '/quotes/' + td.quoteId : '/deals/' + td.dealId %>"><%= t(td.text) %></a><% } else { %><%= t(td.text) %><% } %>
+          <% if (t.late) { %><span class="red small"><%= t('（') %><%= d(t.late) %> <%= t('到期）') %></span><% } %></span>
         <% if (t.wa) { %><a class="obtn" href="<%= t.wa %>" target="_blank" rel="noopener">WhatsApp</a><% } %>
-        <% if (t.reminderId) { %><form method="post" action="/reminders/<%= t.reminderId %>/done" class="inline"><%- include('partials/csrf') %><input type="hidden" name="back" value="/"><button class="small">完成</button></form><% } %>
+        <% if (t.reminderId) { %><form method="post" action="/reminders/<%= t.reminderId %>/done" class="inline"><%- include('partials/csrf') %><input type="hidden" name="back" value="/"><button class="small"><%= t('完成') %></button></form><% } %>
       </div>
     <% } %>
-    <p class="more"><a href="/reminders">全部提醒 →</a><% if (upcomingReminders) { %> <span class="muted">（未来 7 天还有 <%= upcomingReminders %> 个）</span><% } %></p>
+    <p class="more"><a href="/reminders"><%= t('全部提醒 →') %></a><% if (upcomingReminders) { %> <span class="muted"><%= t('（未来 7 天还有') %> <%= upcomingReminders %> <%= t('个）') %></span><% } %></p>
   </section>
 
   <section class="card">
-    <h2>销售漏斗（数量 + 金额）</h2>
+    <h2><%= t('销售漏斗（数量 + 金额）') %></h2>
     <% for (const f of funnel) { %>
       <div class="drow">
-        <a class="flabel" href="/deals?f=<%= f.stage %>&view=list"><%= f.label %></a>
+        <a class="flabel" href="/deals?f=<%= f.stage %>&view=list"><%= t(f.label) %></a>
         <span class="track"><span style="width: <%= Math.round(f.n * 100 / maxN) %>%"></span></span>
         <span class="fnum"><%= f.n %></span><span class="famt"><%= f.amount ? 'RM ' + fmt(f.amount).replace(/\.00$/, '') : '—' %></span>
       </div>
     <% } %>
     <div class="pills">
-      <a class="pill orange" href="/deals?f=next_time&view=list">等下次 <%= closed.next_time || 0 %></a>
-      <a class="pill grey" href="/deals?f=lost&view=list">输单 <%= closed.lost || 0 %></a>
-      <a class="pill grey" href="/deals?f=cancelled&view=list">取消 <%= closed.cancelled || 0 %></a>
-      <% if (avgDays != null) { %><span class="muted small">平均从询问到确认：<%= avgDays %> 天</span><% } %>
+      <a class="pill orange" href="/deals?f=next_time&view=list"><%= t('等下次') %> <%= closed.next_time || 0 %></a>
+      <a class="pill grey" href="/deals?f=lost&view=list"><%= t('输单') %> <%= closed.lost || 0 %></a>
+      <a class="pill grey" href="/deals?f=cancelled&view=list"><%= t('取消') %> <%= closed.cancelled || 0 %></a>
+      <% if (avgDays != null) { %><span class="muted small"><%= t('平均从询问到确认：') %><%= avgDays %> <%= t('天') %></span><% } %>
     </div>
-    <p class="more"><a href="/deals">询问看板 →</a></p>
+    <p class="more"><a href="/deals"><%= t('询问看板 →') %></a></p>
   </section>
 
   <section class="card">
-    <h2>接下来的活动</h2>
-    <% if (!upcoming.length) { %><p class="muted">暂时没有。</p><% } %>
+    <h2><%= t('接下来的活动') %></h2>
+    <% if (!upcoming.length) { %><p class="muted"><%= t('暂时没有。') %></p><% } %>
     <% for (const e of upcoming) { %>
       <div class="drow">
         <span class="edate"><%= e.short %></span>
         <span class="grow"><a href="/events/<%= e.id %>"><%= e.company || e.title %></a> · <%= e.venue || '' %><%= e.venue ? ' · ' : '' %><%= e.pax || '?' %> pax
           <br><span class="muted small"><%= e.mix || (Math.round(e.durian_kg || 0) + ' kg') %><%= e.mix ? ' kg' : '' %></span></span>
-        <% if (e.pay) { %><span class="pill <%= e.pay.tone %>"><%= e.pay.label %></span><% } %>
+        <% if (e.pay) { %><span class="pill <%= e.pay.tone %>"><%= t(e.pay.label) %></span><% } %>
       </div>
     <% } %>
-    <p class="more"><a href="/events">日历 →</a></p>
+    <p class="more"><a href="/events"><%= t('日历 →') %></a></p>
   </section>
 
   <section class="card">
-    <h2>下 14 天要订多少榴莲</h2>
+    <h2><%= t('下 14 天要订多少榴莲') %></h2>
     <% for (const o of orderRows) { %>
-      <div class="drow"><span class="grow"><%= o.label %></span><b><%= o.kg %> kg</b>
-        <% if (seeCost) { %><span class="muted small cost">进价 RM <%= o.cost != null ? fmt(o.cost) : '—' %> /kg</span><% } %></div>
+      <div class="drow"><span class="grow"><%= t(o.label) %></span><b><%= o.kg %> kg</b>
+        <% if (seeCost) { %><span class="muted small cost"><%= t('进价 RM') %> <%= o.cost != null ? fmt(o.cost) : '—' %> /kg</span><% } %></div>
     <% } %>
-    <p class="muted small">下 14 天已确认活动加起来，给采购订货用。<%= seeCost && needCost ? '今天还没记录进价，毛利算不出来。' : '' %></p>
-    <% if (seeCost) { %><p class="more"><a href="/costs">记录进价 →</a></p><% } %>
+    <p class="muted small"><%= t('下 14 天已确认活动加起来，给采购订货用。') %><%= seeCost && needCost ? t('今天还没记录进价，毛利算不出来。') : '' %></p>
+    <% if (seeCost) { %><p class="more"><a href="/costs"><%= t('记录进价 →') %></a></p><% } %>
   </section>
 
   <section class="card">
-    <h2>哪个来源最好（12 个月）</h2>
-    <% if (!sources.length) { %><p class="muted">还没有询问。</p><% } else { %>
+    <h2><%= t('哪个来源最好（12 个月）') %></h2>
+    <% if (!sources.length) { %><p class="muted"><%= t('还没有询问。') %></p><% } else { %>
     <table class="data compact">
-      <thead><tr><th>来源</th><th class="num">询问</th><th class="num">成交</th><th class="num">成交率</th></tr></thead>
+      <thead><tr><th><%= t('来源') %></th><th class="num"><%= t('询问') %></th><th class="num"><%= t('成交') %></th><th class="num"><%= t('成交率') %></th></tr></thead>
       <% for (const s of sources) { %>
-        <tr><td><%= s.source %></td><td class="num"><%= s.n %></td><td class="num"><%= s.won %></td><td class="num"><b><%= s.n ? Math.round(s.won * 100 / s.n) : 0 %>%</b></td></tr>
+        <tr><td><%= t(s.source) %></td><td class="num"><%= s.n %></td><td class="num"><%= s.won %></td><td class="num"><b><%= s.n ? Math.round(s.won * 100 / s.n) : 0 %>%</b></td></tr>
       <% } %>
     </table>
     <% } %>
   </section>
 
   <section class="card">
-    <h2>输单 / 等下次原因（12 个月）</h2>
-    <% if (!lost.length) { %><p class="muted">还没有记录。</p><% } %>
+    <h2><%= t('输单 / 等下次原因（12 个月）') %></h2>
+    <% if (!lost.length) { %><p class="muted"><%= t('还没有记录。') %></p><% } %>
     <% for (const [reason, n] of lost) { %>
-      <div class="drow"><span class="flabel"><%= reason %></span><span class="track"><span class="warn" style="width: <%= Math.round(n * 100 / lostMax) %>%"></span></span><span class="fnum"><%= n %></span></div>
+      <div class="drow"><span class="flabel"><%= t(reason) %></span><span class="track"><span class="warn" style="width: <%= Math.round(n * 100 / lostMax) %>%"></span></span><span class="fnum"><%= n %></span></div>
     <% } %>
   </section>
 
   <section class="card">
-    <h2>等下次回访名单</h2>
-    <% if (!recall.length) { %><p class="muted">没有等下次的客户。</p><% } %>
+    <h2><%= t('等下次回访名单') %></h2>
+    <% if (!recall.length) { %><p class="muted"><%= t('没有等下次的客户。') %></p><% } %>
     <% for (const r of recall) { %>
       <div class="drow"><span class="edate muted"><%= r.month %></span><a class="grow" href="/deals/<%= r.id %>"><b><%= r.company || r.title %></b></a>
-        <span class="muted small"><%= r.reason %><%= r.pax ? (r.reason ? ' · ' : '') + r.pax + ' pax' : '' %></span></div>
+        <span class="muted small"><%= t(r.reason) %><%= r.pax ? (r.reason ? ' · ' : '') + r.pax + ' pax' : '' %></span></div>
     <% } %>
-    <p class="muted small">共 <%= recallTotal %> 个客户等下次，回访日期到了会自动出现在「今天要做」。</p>
-    <p class="more"><a href="/deals?f=next_time&view=list">全部名单 →</a></p>
+    <p class="muted small"><%= t('共') %> <%= recallTotal %> <%= t('个客户等下次，回访日期到了会自动出现在「今天要做」。') %></p>
+    <p class="more"><a href="/deals?f=next_time&view=list"><%= t('全部名单 →') %></a></p>
   </section>
 </div>
 <%- include('partials/footer') %>

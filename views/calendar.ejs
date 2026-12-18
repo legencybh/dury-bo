@@ -1,24 +1,24 @@
 <%- include('partials/header') %>
 <div class="row-between">
-  <h1>活动日历 <%= month %></h1>
-  <div><a class="btn" href="?month=<%= prev %>">← <%= prev %></a> <a class="btn" href="/events">本月</a> <a class="btn" href="?month=<%= next %>"><%= next %> →</a></div>
+  <h1><%= t('活动日历') %> <%= month %></h1>
+  <div><a class="btn" href="?month=<%= prev %>">← <%= prev %></a> <a class="btn" href="/events"><%= t('本月') %></a> <a class="btn" href="?month=<%= next %>"><%= next %> →</a></div>
 </div>
-<p class="muted">本月 <b><%= summary.count %></b> 场 · <b><%= summary.pax %></b> pax · 榴莲 <b><%= fmt(summary.kg) %></b> kg（方便提前订货）。
-  <span class="legend"><span class="ev ok">人手齐</span> <span class="ev bad">人手不够</span> <span class="ev tent">报价中（未确认）</span></span></p>
+<p class="muted"><%= t('本月') %> <b><%= summary.count %></b> <%= t('场 ·') %> <b><%= summary.pax %></b> <%= t('pax · 榴莲') %> <b><%= fmt(summary.kg) %></b> <%= t('kg（方便提前订货）。') %>
+  <span class="legend"><span class="ev ok"><%= t('人手齐') %></span> <span class="ev bad"><%= t('人手不够') %></span> <span class="ev tent"><%= t('报价中（未确认）') %></span></span></p>
 <table class="cal">
-  <thead><tr><% for (const w of ['一','二','三','四','五','六','日']) { %><th><%= w %></th><% } %></tr></thead>
+  <thead><tr><% for (const w of ['一','二','三','四','五','六','日']) { %><th><%= t('周' + w) %></th><% } %></tr></thead>
   <tbody>
   <% for (const week of weeks) { %><tr>
     <% for (const day of week) { const evs = events.filter((e) => e.event_date === day); const tents = tentative.filter((t) => t.event_date === day); %>
       <td class="<%= day.slice(0, 7) !== month ? 'other' : '' %> <%= day === today ? 'today' : '' %>">
         <div class="dnum"><%= Number(day.slice(8)) %></div>
-        <% if (clashDays[day]) { %><div class="clash" title="同一天被排两场">⚠ 撞人：<%= clashDays[day].join(', ') %></div><% } %>
+        <% if (clashDays[day]) { %><div class="clash" title="<%= t('同一天被排两场') %>"><%= t('⚠ 撞人：') %><%= clashDays[day].join(', ') %></div><% } %>
         <% for (const e of evs) { %>
           <a class="ev <%= e.staffOk ? 'ok' : 'bad' %> <%= e.status === 'done' ? 'done' : '' %>" href="/events/<%= e.id %>">
-            <%= e.event_time ? e.event_time + ' ' : '' %><b><%= e.company || e.title %></b><br><%= e.pax || '?' %> pax · <%= fmt(e.durian_kg || 0) %>kg · <%= e.setting === 'instore' ? '店内' : '外场' %>
+            <%= e.event_time ? e.event_time + ' ' : '' %><b><%= e.company || e.title %></b><br><%= e.pax || '?' %> pax · <%= fmt(e.durian_kg || 0) %>kg · <%= e.setting === 'instore' ? t('店内') : t('外场') %>
           </a>
         <% } %>
-        <% for (const t of tents) { %><a class="ev tent" href="/deals/<%= t.id %>"><%= t.company || t.title %> (<%= t.pax || '?' %>)</a><% } %>
+        <% for (const tn of tents) { %><a class="ev tent" href="/deals/<%= tn.id %>"><%= tn.company || tn.title %> (<%= tn.pax || '?' %>)</a><% } %>
       </td>
     <% } %>
   </tr><% } %>

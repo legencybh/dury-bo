@@ -1,19 +1,19 @@
 <%- include('partials/header') %>
-<h1>报价单 Quotations</h1>
+<h1><%= t('报价单 Quotations') %></h1>
 <form class="filters" method="get">
-  <select name="status" onchange="this.form.submit()"><option value="">全部状态</option>
+  <select name="status" onchange="this.form.submit()"><option value=""><%= t('全部状态') %></option>
     <% for (const s of ['draft','sent','accepted','rejected','superseded']) { %><option <%= status === s ? 'selected' : '' %>><%= s %></option><% } %></select>
-  <input name="q" value="<%= q || '' %>" placeholder="编号 / 客户"><button>搜</button>
+  <input name="q" value="<%= q || '' %>" placeholder="<%= t('编号 / 客户') %>"><button><%= t('搜') %></button>
 </form>
 <table class="data">
-  <thead><tr><th>编号</th><th>日期</th><th>客户</th><th>活动日期</th><th>状态</th><th class="num">总额 RM</th><th></th></tr></thead>
+  <thead><tr><th><%= t('编号') %></th><th><%= t('日期') %></th><th><%= t('客户') %></th><th><%= t('活动日期') %></th><th><%= t('状态') %></th><th class="num"><%= t('总额 RM') %></th><th></th></tr></thead>
   <tbody>
   <% for (const r of rows) { %>
     <tr><td><a href="/quotes/<%= r.id %>"><%= r.label %></a></td><td><%= d(r.quote_date) %></td><td><a href="/deals/<%= r.deal_id %>"><%= r.company || r.deal %></a></td>
       <td><%= d(r.event_date) %></td><td><span class="tag q-<%= r.status %>"><%= r.status %></span></td><td class="num"><%= fmt(r.total) %></td>
       <td><a href="/quotes/<%= r.id %>/pdf" target="_blank">PDF</a></td></tr>
   <% } %>
-  <% if (!rows.length) { %><tr><td colspan="7" class="muted">没有报价。去「询问」里开一张。</td></tr><% } %>
+  <% if (!rows.length) { %><tr><td colspan="7" class="muted"><%= t('没有报价。去「询问」里开一张。') %></td></tr><% } %>
   </tbody>
 </table>
 <%- include('partials/footer') %>

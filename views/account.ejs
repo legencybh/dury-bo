@@ -1,13 +1,13 @@
 <%- include('partials/header') %>
 <div class="card narrow">
-  <h1>我的账号</h1>
-  <p><%= user.name %>（<%= user.username %>），角色：<b><%= user.role %></b></p>
-  <h3>改密码</h3>
+  <h1><%= t('我的账号') %></h1>
+  <p><%= user.name %><%= t('（') %><%= user.username %><%= t('），角色：') %><b><%= user.role %></b></p>
+  <h3><%= t('改密码') %></h3>
   <form method="post" action="/account" class="stack">
     <%- include('partials/csrf') %>
-    <label>旧密码 <input name="old_password" type="password" required autocomplete="current-password"></label>
-    <label>新密码（至少 8 个字） <input name="new_password" type="password" minlength="8" required autocomplete="new-password"></label>
-    <button class="primary">更新密码</button>
+    <label><%= t('旧密码') %> <input name="old_password" type="password" required autocomplete="current-password"></label>
+    <label><%= t('新密码（至少 8 个字）') %> <input name="new_password" type="password" minlength="8" required autocomplete="new-password"></label>
+    <button class="primary"><%= t('更新密码') %></button>
   </form>
 </div>
 <%- include('partials/footer') %>

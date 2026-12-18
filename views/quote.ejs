@@ -1,67 +1,67 @@
 <%- include('partials/header') %>
 <div class="row-between">
   <div>
-    <h1>报价 <%= q.displayNumber %> <%= q.option_label ? '· ' + q.option_label : '' %></h1>
+    <h1><%= t('报价') %> <%= q.displayNumber %> <%= q.option_label ? '· ' + q.option_label : '' %></h1>
     <span class="tag q-<%= q.status %>"><%= q.status %></span>
     <a href="/deals/<%= q.deal_id %>"><%= q.deal.title %></a>
   </div>
   <div class="actions">
-    <a class="btn" href="/quotes/<%= q.id %>/pdf" target="_blank">看 PDF</a>
-    <a class="btn" href="/quotes/<%= q.id %>/pdf?download=1">下载 PDF</a>
+    <a class="btn" href="/quotes/<%= q.id %>/pdf" target="_blank"><%= t('看 PDF') %></a>
+    <a class="btn" href="/quotes/<%= q.id %>/pdf?download=1"><%= t('下载 PDF') %></a>
     <% if (can('quote_edit') && ['draft','sent'].includes(q.status)) { %>
-      <form method="post" action="/quotes/<%= q.id %>/whatsapp" class="inline" target="_blank" onsubmit="setTimeout(function () { location.reload(); }, 1500)"><%- include('partials/csrf') %><button class="whatsapp" title="开 WhatsApp，信息里有报价 PDF 链接；系统记下发出日期并开始跟进提醒">WhatsApp 发给客户<%= q.deal.phone ? '' : '（没电话）' %></button></form>
+      <form method="post" action="/quotes/<%= q.id %>/whatsapp" class="inline" target="_blank" onsubmit="setTimeout(function () { location.reload(); }, 1500)"><%- include('partials/csrf') %><button class="whatsapp" title="<%= t('开 WhatsApp，信息里有报价 PDF 链接；系统记下发出日期并开始跟进提醒') %>"><%= t('WhatsApp 发给客户') %><%= q.deal.phone ? '' : t('（没电话）') %></button></form>
     <% } %>
     <% if (can('quote_edit')) { %>
       <% if (q.status === 'draft') { %>
-        <form method="post" action="/quotes/<%= q.id %>/send" class="inline"><%- include('partials/csrf') %><button>已用别的方式发出</button></form>
+        <form method="post" action="/quotes/<%= q.id %>/send" class="inline"><%- include('partials/csrf') %><button><%= t('已用别的方式发出') %></button></form>
       <% } %>
       <% if (['draft','sent'].includes(q.status)) { %>
-        <form method="post" action="/quotes/<%= q.id %>/accept" class="inline" onsubmit="return confirm('客户接受这张报价？系统会建立活动、排订金和尾款。')"><%- include('partials/csrf') %><button class="good">客户接受 ✓</button></form>
+        <form method="post" action="/quotes/<%= q.id %>/accept" class="inline" onsubmit="return confirm('<%= t('客户接受这张报价？系统会建立活动、排订金和尾款。') %>')"><%- include('partials/csrf') %><button class="good"><%= t('客户接受 ✓') %></button></form>
       <% } %>
-      <form method="post" action="/quotes/<%= q.id %>/revise" class="inline"><%- include('partials/csrf') %><button>出新版本</button></form>
-      <form method="post" action="/quotes/<%= q.id %>/option" class="inline"><%- include('partials/csrf') %><input name="option_label" placeholder="另一个方案名" size="10"><button>复制成另一个方案</button></form>
+      <form method="post" action="/quotes/<%= q.id %>/revise" class="inline"><%- include('partials/csrf') %><button><%= t('出新版本') %></button></form>
+      <form method="post" action="/quotes/<%= q.id %>/option" class="inline"><%- include('partials/csrf') %><input name="option_label" placeholder="<%= t('另一个方案名') %>" size="10"><button><%= t('复制成另一个方案') %></button></form>
       <% if (q.status === 'sent') { %>
-        <form method="post" action="/quotes/<%= q.id %>/reject" class="inline"><%- include('partials/csrf') %><button class="link">客户不接受</button></form>
+        <form method="post" action="/quotes/<%= q.id %>/reject" class="inline"><%- include('partials/csrf') %><button class="link"><%= t('客户不接受') %></button></form>
       <% } %>
       <% if (q.status === 'draft') { %>
-        <form method="post" action="/quotes/<%= q.id %>/delete" class="inline" onsubmit="return confirm('删除这张草稿？')"><%- include('partials/csrf') %><button class="link danger">删除草稿</button></form>
+        <form method="post" action="/quotes/<%= q.id %>/delete" class="inline" onsubmit="return confirm('<%= t('删除这张草稿？') %>')"><%- include('partials/csrf') %><button class="link danger"><%= t('删除草稿') %></button></form>
       <% } %>
     <% } %>
   </div>
 </div>
 
-<% if (expired) { %><div class="flash warn">这张报价已过有效期（<%= d(q.valid_until) %>）。榴莲进价可能变了，建议「出新版本」用最新进价重新报价。</div><% } %>
+<% if (expired) { %><div class="flash warn"><%= t('这张报价已过有效期（') %><%= d(q.valid_until) %><%= t('）。榴莲进价可能变了，建议「出新版本」用最新进价重新报价。') %></div><% } %>
 <% if (versions.length > 1) { %>
-  <p class="muted">同一笔询问的报价：<% for (const v of versions) { %> <a href="/quotes/<%= v.id %>" class="<%= v.id === q.id ? 'active' : '' %>"><%= v.label %></a> (<%= v.status %>, RM <%= fmt(v.total) %>) <% } %></p>
+  <p class="muted"><%= t('同一笔询问的报价：') %><% for (const v of versions) { %> <a href="/quotes/<%= v.id %>" class="<%= v.id === q.id ? 'active' : '' %>"><%= v.label %></a> (<%= v.status %>, RM <%= fmt(v.total) %>) <% } %></p>
 <% } %>
 
 <form method="post" action="/quotes/<%= q.id %>" id="quoteForm">
   <%- include('partials/csrf') %>
   <div class="card grid-form">
-    <label>报价日期 <input type="date" name="quote_date" value="<%= q.quote_date %>" <%= editable ? '' : 'disabled' %>></label>
-    <label>有效到 <input type="date" name="valid_until" value="<%= q.valid_until %>" <%= editable ? '' : 'disabled' %>></label>
-    <label>人数 (pax) <input type="number" name="pax" id="pax" value="<%= q.pax || '' %>" <%= editable ? '' : 'disabled' %>></label>
-    <label>方案名称 <input name="option_label" value="<%= q.option_label || '' %>" <%= editable ? '' : 'disabled' %>></label>
-    <p class="wide muted">有效期 <%= settings.quote_valid_days %> 天 · 订金 <%= settings.deposit_percent %>% · 尾款活动前 <%= settings.balance_working_days %> 个工作日（在「设定」改）</p>
-    <p class="wide muted">榴莲：<b id="kgNow"><%= durianKg %></b> kg（按 <%= settings.default_kg_per_pax %> kg/pax 建议 <span id="kgSug"><%= kgSuggested %></span> kg）· 需要刀手 <b id="cutters"></b> 人（每人最多 <%= settings.cutter_max_kg %> kg）</p>
+    <label><%= t('报价日期') %> <input type="date" name="quote_date" value="<%= q.quote_date %>" <%= editable ? '' : 'disabled' %>></label>
+    <label><%= t('有效到') %> <input type="date" name="valid_until" value="<%= q.valid_until %>" <%= editable ? '' : 'disabled' %>></label>
+    <label><%= t('人数 (pax)') %> <input type="number" name="pax" id="pax" value="<%= q.pax || '' %>" <%= editable ? '' : 'disabled' %>></label>
+    <label><%= t('方案名称') %> <input name="option_label" value="<%= q.option_label || '' %>" <%= editable ? '' : 'disabled' %>></label>
+    <p class="wide muted"><%= t('有效期') %> <%= settings.quote_valid_days %> <%= t('天 · 订金') %> <%= settings.deposit_percent %><%= t('% · 尾款活动前') %> <%= settings.balance_working_days %> <%= t('个工作日（在「设定」改）') %></p>
+    <p class="wide muted"><%= t('榴莲：') %><b id="kgNow"><%= durianKg %></b> <%= t('kg（按') %> <%= settings.default_kg_per_pax %> <%= t('kg/pax 建议') %> <span id="kgSug"><%= kgSuggested %></span> <%= t('kg）· 需要刀手') %> <b id="cutters"></b> <%= t('人（每人最多') %> <%= settings.cutter_max_kg %> <%= t('kg）') %></p>
   </div>
 
   <table class="data items" id="items">
-    <thead><tr><th>段</th><th>项目</th><th class="num">数量</th><th>单位</th><th class="num">单价 RM</th>
-      <% if (seeCost) { %><th class="num owner">成本 RM</th><% } %><th class="num">金额 RM</th><% if (editable) { %><th></th><% } %></tr></thead>
+    <thead><tr><th><%= t('段') %></th><th><%= t('项目') %></th><th class="num"><%= t('数量') %></th><th><%= t('单位') %></th><th class="num"><%= t('单价 RM') %></th>
+      <% if (seeCost) { %><th class="num owner"><%= t('成本 RM') %></th><% } %><th class="num"><%= t('金额 RM') %></th><% if (editable) { %><th></th><% } %></tr></thead>
     <tbody>
     <% q.items.forEach((it, i) => { %>
       <tr data-group="<%= it.cost_group || '' %>">
         <td><input type="hidden" name="items[<%= i %>][id]" value="<%= it.id %>"><input type="hidden" name="items[<%= i %>][product_id]" value="<%= it.product_id || '' %>">
           <select name="items[<%= i %>][section]" <%= editable ? '' : 'disabled' %>><% for (const s of ['A','B','C']) { %><option <%= it.section === s ? 'selected' : '' %>><%= s %></option><% } %></select></td>
         <td><input name="items[<%= i %>][description]" value="<%= it.description %>" class="grow" <%= editable ? '' : 'disabled' %>>
-          <textarea name="items[<%= i %>][details]" rows="<%= it.details ? 2 : 1 %>" class="details grow" placeholder="印在项目下面的说明（可留空）" <%= editable ? '' : 'disabled' %>><%= it.details || '' %></textarea></td>
+          <textarea name="items[<%= i %>][details]" rows="<%= it.details ? 2 : 1 %>" class="details grow" placeholder="<%= t('印在项目下面的说明（可留空）') %>" <%= editable ? '' : 'disabled' %>><%= it.details || '' %></textarea></td>
         <td><input name="items[<%= i %>][qty]" value="<%= it.qty %>" class="qty num" size="6" <%= editable ? '' : 'disabled' %>></td>
         <td><input name="items[<%= i %>][unit]" value="<%= it.unit || '' %>" size="5" class="unit" <%= editable ? '' : 'disabled' %>></td>
         <td><input name="items[<%= i %>][unit_price]" value="<%= it.unit_price %>" class="price num" size="8" <%= editable ? '' : 'disabled' %>></td>
         <% if (seeCost) { %><td class="owner"><input name="items[<%= i %>][unit_cost]" value="<%= it.unit_cost == null ? '' : it.unit_cost %>" class="cost num" size="7" <%= editable ? '' : 'disabled' %>></td><% } %>
         <td class="num amount"><%= fmt(it.amount) %></td>
-        <% if (editable) { %><td class="rowact"><button type="button" class="small split" title="同一个项目分两行，各用不同价钱">拆行</button> <label class="check small"><input type="checkbox" name="items[<%= i %>][remove]" value="1" class="rm"> 删</label></td><% } %>
+        <% if (editable) { %><td class="rowact"><button type="button" class="small split" title="<%= t('同一个项目分两行，各用不同价钱') %>"><%= t('拆行') %></button> <label class="check small"><input type="checkbox" name="items[<%= i %>][remove]" value="1" class="rm"> <%= t('删') %></label></td><% } %>
       </tr>
     <% }) %>
     </tbody>
@@ -69,32 +69,32 @@
 
   <% if (editable) { %>
   <div class="card addrow">
-    <select id="picker"><option value="">+ 加项目…</option>
+    <select id="picker"><option value=""><%= t('+ 加项目…') %></option>
       <% for (const sec of ['A','B','C']) { %><optgroup label="Section <%= sec %>">
-        <% for (const p of products.filter((x) => x.section === sec)) { %><option value="<%= p.id %>"><%= p.name %> (RM<%= p.price %>/<%= p.unit %><%= p.suggested ? '，建议 RM' + p.suggested : '' %>)</option><% } %>
+        <% for (const p of products.filter((x) => x.section === sec)) { %><option value="<%= p.id %>"><%= p.name %> (RM<%= p.price %>/<%= p.unit %><%= p.suggested ? t('，建议 RM') + p.suggested : '' %>)</option><% } %>
       </optgroup><% } %>
-      <option value="custom">自订项目…</option>
+      <option value="custom"><%= t('自订项目…') %></option>
     </select>
-    <span class="muted" id="transportHint"><%= transport.hint %><%= hasTransport ? '' : '（还没加交通费）' %></span>
-    <% if (!hasTransport) { %><button type="button" id="addTransport" class="small">加 <%= transport.name %> RM<%= transport.amount %></button><% } %>
+    <span class="muted" id="transportHint"><%= t(transport.hint) %><%= hasTransport ? '' : t('（还没加交通费）') %></span>
+    <% if (!hasTransport) { %><button type="button" id="addTransport" class="small"><%= t('加') %> <%= transport.name %> RM<%= transport.amount %></button><% } %>
   </div>
   <% } %>
 
   <div class="totals card">
     <div><span>Subtotal</span><b id="subtotal"><%= fmt(totals.subtotal) %></b></div>
-    <div><span>折扣 Discount</span><input name="discount" id="discount" value="<%= q.discount || 0 %>" class="num" size="8" <%= editable ? '' : 'disabled' %>></div>
+    <div><span><%= t('折扣 Discount') %></span><input name="discount" id="discount" value="<%= q.discount || 0 %>" class="num" size="8" <%= editable ? '' : 'disabled' %>></div>
     <div class="big"><span>TOTAL RM</span><b id="total"><%= fmt(totals.total) %></b></div>
     <div class="words" id="words"><%= totals.words %></div>
     <% if (seeCost) { %>
-      <div class="owner"><span>成本（Owner 才看到）</span><b id="tcost"><%= fmt(totals.totalCost) %></b></div>
-      <div class="owner"><span>预计毛利</span><b id="margin"><%= fmt(totals.margin) %> (<%= totals.marginPct %>%)</b></div>
+      <div class="owner"><span><%= t('成本（Owner 才看到）') %></span><b id="tcost"><%= fmt(totals.totalCost) %></b></div>
+      <div class="owner"><span><%= t('预计毛利') %></span><b id="margin"><%= fmt(totals.margin) %> (<%= totals.marginPct %>%)</b></div>
     <% } %>
   </div>
 
   <div class="card grid-form">
-    <label class="wide">备注 Remarks（会印在 PDF） <textarea name="notes" rows="3" <%= editable ? '' : 'disabled' %>><%= q.notes || '' %></textarea></label>
-    <label class="wide">条款 T&amp;C（一行一条） <textarea name="terms" rows="5" <%= editable ? '' : 'disabled' %>><%= q.terms || '' %></textarea></label>
-    <% if (editable) { %><div class="wide"><button class="primary">保存报价</button></div><% } else { %><p class="wide muted">这张报价已锁定。要改请按「出新版本」。</p><% } %>
+    <label class="wide"><%= t('备注 Remarks（会印在 PDF）') %> <textarea name="notes" rows="3" <%= editable ? '' : 'disabled' %>><%= q.notes || '' %></textarea></label>
+    <label class="wide"><%= t('条款 T&C（一行一条）') %> <textarea name="terms" rows="5" <%= editable ? '' : 'disabled' %>><%= q.terms || '' %></textarea></label>
+    <% if (editable) { %><div class="wide"><button class="primary"><%= t('保存报价') %></button></div><% } else { %><p class="wide muted"><%= t('这张报价已锁定。要改请按「出新版本」。') %></p><% } %>
   </div>
 </form>
 
@@ -110,5 +110,5 @@ window.QUOTE = {
 </script>
 <script src="/static/words.js?v=<%= v %>"></script>
 <script src="/static/quote.js?v=<%= v %>"></script>
-<% if (q.sent_at) { %><p class="muted small">发出日期：<%= d(q.sent_at) %><% if (q.share_token) { %> · 客户看的 PDF 链接：<a href="/q/<%= q.share_token %>" target="_blank">/q/<%= q.share_token %></a><% } %></p><% } %>
+<% if (q.sent_at) { %><p class="muted small"><%= t('发出日期：') %><%= d(q.sent_at) %><% if (q.share_token) { %> <%= t('· 客户看的 PDF 链接：') %><a href="/q/<%= q.share_token %>" target="_blank">/q/<%= q.share_token %></a><% } %></p><% } %>
 <%- include('partials/footer') %>

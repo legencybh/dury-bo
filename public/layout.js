@@ -37,3 +37,64 @@
     });
   });
 })();
+
+/* Desktop notifications (Web Push) from the bell. */
+(function () {
+  var btn = document.getElementById('pushBtn');
+  if (!btn || !('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return;
+  var csrf = btn.dataset.csrf;
+  function post(url, data) {
+    data._csrf = csrf;
+    return fetch(url, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
+      .then(function (r) { return r.json(); });
+  }
+  function keyBytes(b64) {
+    var s = atob(b64.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((b64.length + 3) % 4));
+    var a = new Uint8Array(s.length);
+    for (var i = 0; i < s.length; i++) a[i] = s.charCodeAt(i);
+    return a;
+  }
+  var reg = null, sub = null;
+  function show() {
+    btn.hidden = false;
+    if (Notification.permission === 'denied') { btn.textContent = btn.dataset.denied; btn.disabled = true; return; }
+    btn.textContent = sub ? btn.dataset.on : btn.dataset.off;
+  }
+  navigator.serviceWorker.register('/sw.js', { scope: '/' }).then(function (r) {
+    reg = r;
+    return r.pushManager.getSubscription();
+  }).then(function (s) {
+    sub = s;
+    // Keep the server's copy fresh (also links this browser to whoever is logged in now).
+    if (sub) post('/push/subscribe', { subscription: sub.toJSON() });
+    show();
+  }).catch(function () {});
+
+  btn.addEventListener('click', function (e) {
+    e.preventDefault();
+    if (sub) {
+      post('/push/test', { endpoint: sub.endpoint }).then(function () { btn.textContent = btn.dataset.sent; setTimeout(show, 2500); });
+      return;
+    }
+    Notification.requestPermission().then(function (p) {
+      if (p !== 'granted') { show(); return null; }
+      return fetch('/push/key', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (k) {
+        return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(k.key) });
+      }).then(function (s) {
+        sub = s;
+        return post('/push/subscribe', { subscription: s.toJSON() });
+      }).then(function () { return post('/push/test', { endpoint: sub.endpoint }); }).then(show);
+    }).catch(function () { btn.textContent = btn.dataset.fail; });
+  });
+
+  // Logging out stops this browser's notifications for that person.
+  document.querySelectorAll('form[action="/logout"]').forEach(function (f) {
+    f.addEventListener('submit', function (e) {
+      if (!sub || f.dataset.done) return;
+      e.preventDefault();
+      var go = function () { f.dataset.done = '1'; f.submit(); };
+      var s = sub;
+      post('/push/unsubscribe', { endpoint: s.endpoint }).then(function () { return s.unsubscribe(); }).then(go, go);
+    });
+  });
+})();

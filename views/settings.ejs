@@ -105,6 +105,14 @@
   </form>
   <ul class="muted small"><% for (const r of C.ROLES) { %><li><%= t(r.label) %></li><% } %></ul>
 </section>
+
+<section class="card" id="push">
+  <h2><%= t('电脑通知') %></h2>
+  <p class="muted small"><%= t('每个人在铃铛里按「开启电脑通知」，就会收到自己角色的提醒，关掉网页也会弹出（浏览器要在背景运行）。早上 8 点到晚上 9 点才会发。') %></p>
+  <p><%= t('已开启的电脑：{n} 台', { n: pushDevices }) %></p>
+  <p class="small"><%= t('在 cPanel › Cron Jobs 加一个「每 15 分钟」的定时任务，命令是：') %></p>
+  <input class="wide" readonly value="<%= cronCmd %>" onclick="this.select()" style="width:100%;font-family:monospace">
+</section>
 <script>
 (function () {
   var f = document.getElementById('logoFile');

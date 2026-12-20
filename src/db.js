@@ -180,6 +180,23 @@ CREATE TABLE IF NOT EXISTS deal_items (
   UNIQUE (deal_id, product_id)
 );
 
+CREATE TABLE IF NOT EXISTS push_subs (
+  id INTEGER PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  endpoint TEXT NOT NULL UNIQUE,
+  p256dh TEXT NOT NULL,
+  auth TEXT NOT NULL,
+  lang TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS push_log (
+  user_id INTEGER NOT NULL,
+  reminder_id INTEGER NOT NULL,
+  sent_at TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (user_id, reminder_id)
+);
+
 CREATE INDEX IF NOT EXISTS idx_deals_stage ON deals(stage);
 CREATE INDEX IF NOT EXISTS idx_quotes_deal ON quotations(deal_id);
 CREATE INDEX IF NOT EXISTS idx_rem_due ON reminders(done, due_date);

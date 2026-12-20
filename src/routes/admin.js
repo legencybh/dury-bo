@@ -11,7 +11,9 @@ const router = express.Router();
 router.get('/settings', requirePerm('settings'), async (req, res) => {
   const products = await req.db.all('SELECT * FROM products ORDER BY section, sort, id');
   const users = await req.db.all('SELECT id, name, username, role, active FROM users ORDER BY active DESC, name');
-  res.render('settings', { title: '设定 Settings', products, users });
+  const pushDevices = (await req.db.get('SELECT COUNT(*) c FROM push_subs')).c;
+  const cronUrl = `${req.protocol}://${req.get('host')}/cron/push?key=${await require('../lib/push').cronKey(req.db)}`;
+  res.render('settings', { title: '设定 Settings', products, users, pushDevices, cronCmd: `curl -s "${cronUrl}" > /dev/null` });
 });
 
 router.post('/settings', requirePerm('settings'), async (req, res) => {

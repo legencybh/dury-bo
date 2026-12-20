@@ -11,6 +11,7 @@ const { autoNextTime } = require('./services');
 const i18n = require('./lib/i18n');
 const { icon } = require('./lib/icons');
 const { bellFor } = require('./lib/reminders');
+const push = require('./lib/push');
 
 function cookieLang(req) {
   const m = /(?:^|;\s*)lang=(\w+)/.exec(req.headers.cookie || '');
@@ -70,6 +71,7 @@ async function createApp(db) {
   app.get('/static/words.js', (req, res) => res.type('application/javascript').send(wordsJs));
   app.use('/static', express.static(path.join(__dirname, '..', 'public'), { maxAge: '1h' }));
   app.use(express.urlencoded({ extended: true, parameterLimit: 10000, limit: '2mb' }));
+  app.use('/push', express.json({ limit: '20kb' }));
   app.use(cookieSession({
     name: 'dury',
     keys: [await sessionSecret(db)],
@@ -139,6 +141,19 @@ async function createApp(db) {
   // Health check for the hosting platform.
   app.get('/healthz', (req, res) => res.send('ok'));
 
+  // Service worker for desktop notifications (must be served from the site root).
+  app.get('/sw.js', (req, res) => {
+    res.set({ 'Service-Worker-Allowed': '/', 'Cache-Control': 'no-cache' });
+    res.sendFile(path.join(__dirname, '..', 'public', 'sw.js'));
+  });
+  // cPanel cron calls this every 15 minutes to push due reminders to desktops.
+  app.get('/cron/push', async (req, res) => {
+    const want = Buffer.from(await push.cronKey(db));
+    const got = Buffer.from(String(req.query.key || ''));
+    if (got.length !== want.length || !crypto.timingSafeEqual(got, want)) return res.status(403).send('bad key');
+    res.json(await push.pushDue(db));
+  });
+
   app.use(require('./routes/auth'));
   // Quotation PDF link sent to customers (no login).
   app.get('/q/:token', require('./routes/quotes').publicPdf);
@@ -156,6 +171,7 @@ async function createApp(db) {
   app.use(require('./routes/events'));
   app.use(require('./routes/finance'));
   app.use(require('./routes/admin'));
+  app.use(require('./routes/push'));
 
   // Email and Chat are in the menu but not built yet.
   const soon = (title, message) => (req, res) => res.render('message', { title, message });

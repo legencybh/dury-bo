@@ -26,10 +26,13 @@ function client(base) {
   const jar = {};
   let csrf = null;
   const cookieHeader = () => Object.entries(jar).map(([k, v]) => `${k}=${v}`).join('; ');
-  async function req(method, path, form) {
+  async function req(method, path, form, json) {
     const headers = { cookie: cookieHeader() };
     let body;
-    if (form) {
+    if (json) {
+      headers['content-type'] = 'application/json';
+      body = JSON.stringify({ _csrf: csrf || '', ...json });
+    } else if (form) {
       headers['content-type'] = 'application/x-www-form-urlencoded';
       const params = new URLSearchParams();
       params.append('_csrf', csrf || '');
@@ -52,6 +55,7 @@ function client(base) {
   return {
     get: (p) => req('GET', p),
     post: async (p, form) => { if (!csrf) await req('GET', '/login'); return req('POST', p, form); },
+    json: async (p, data) => { if (!csrf) await req('GET', '/login'); return req('POST', p, null, data); },
   };
 }
 

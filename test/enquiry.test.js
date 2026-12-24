@@ -14,7 +14,7 @@ test('enquiry form: customer details, venue and checklist flow into the quote', 
 
   let r = await owner.get('/deals/new');
   assert.strictEqual(r.status, 200);
-  assert.match(r.text, /Step 1 · 客户资料/);
+  assert.match(r.text, /第 1 步 · 客户资料/);
   assert.match(r.text, /Dining Utensils &amp; Consumables/);
   assert.match(r.text, /Event Manpower/);
 

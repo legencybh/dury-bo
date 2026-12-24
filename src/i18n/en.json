@@ -610,5 +610,22 @@
  "电脑通知": "Desktop notifications",
  "每个人在铃铛里按「开启电脑通知」，就会收到自己角色的提醒，关掉网页也会弹出（浏览器要在背景运行）。早上 8 点到晚上 9 点才会发。": "Each person presses \"Turn on desktop notifications\" in the bell to get their role's reminders, even with the page closed (the browser must keep running in the background). Sent only between 8 am and 9 pm.",
  "已开启的电脑：{n} 台": "Computers with notifications on: {n}",
- "在 cPanel › Cron Jobs 加一个「每 15 分钟」的定时任务，命令是：": "In cPanel › Cron Jobs, add a job that runs every 15 minutes with this command:"
+ "在 cPanel › Cron Jobs 加一个「每 15 分钟」的定时任务，命令是：": "In cPanel › Cron Jobs, add a job that runs every 15 minutes with this command:",
+ "总览": "Dashboard",
+ "邮件": "Email",
+ "聊天": "Chat",
+ "草稿": "draft",
+ "已发出": "sent",
+ "已接受": "accepted",
+ "被拒绝": "rejected",
+ "已被新版取代": "superseded",
+ "小计": "Subtotal",
+ "总计 RM": "TOTAL RM",
+ "老板": "Owner",
+ "销售": "Sales",
+ "运营": "Ops",
+ "服务员": "Crew",
+ "客户对接": "PIC",
+ "主页": "Home",
+ "电邮": "Email"
 }

@@ -51,7 +51,7 @@
     <% if (!quotes.length) { %><p class="muted"><%= t('还没有报价。') %></p><% } %>
     <table class="data">
       <% for (const q of quotes) { %>
-        <tr><td><a href="/quotes/<%= q.id %>"><%= q.label %></a></td><td><%= d(q.quote_date) %></td><td><span class="tag q-<%= q.status %>"><%= q.status %></span></td><td class="num">RM <%= fmt(q.total) %></td>
+        <tr><td><a href="/quotes/<%= q.id %>"><%= q.label %></a></td><td><%= d(q.quote_date) %></td><td><span class="tag q-<%= q.status %>"><%= qs(q.status) %></span></td><td class="num">RM <%= fmt(q.total) %></td>
           <td><a href="/quotes/<%= q.id %>/pdf" target="_blank">PDF</a></td></tr>
       <% } %>
     </table>
@@ -121,13 +121,13 @@
   <h2><%= t('对话记录') %></h2>
   <form method="post" action="/deals/<%= deal.id %>/activities" class="inline-form">
     <%- include('partials/csrf') %>
-    <select name="kind"><option value="note"><%= t('备注') %></option><option value="whatsapp">WhatsApp</option><option value="email">Email</option><option value="call"><%= t('电话') %></option></select>
+    <select name="kind"><option value="note"><%= t('备注') %></option><option value="whatsapp">WhatsApp</option><option value="email"><%= t('邮件') %></option><option value="call"><%= t('电话') %></option></select>
     <input name="body" placeholder="<%= t('客户说了什么 / 我们回了什么') %>" class="grow" required>
     <button class="small primary"><%= t('记录') %></button>
   </form>
   <ul class="timeline">
     <% for (const a of activities) { %>
-      <li><span class="muted"><%= dt(a.created_at) %> · <%= a.user || t('系统') %> · <%= a.kind %></span><br><%= t(a.body) %></li>
+      <li><span class="muted"><%= dt(a.created_at) %> · <%= a.user || t('系统') %> · <%= kindLabel(a.kind) %></span><br><%= t(a.body) %></li>
     <% } %>
   </ul>
 </section>

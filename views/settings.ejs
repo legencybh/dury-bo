@@ -67,7 +67,7 @@
         <td><input form="<%= fid %>" name="unit" value="<%= p.unit %>" size="5"></td>
         <td><input form="<%= fid %>" name="price" value="<%= p.price %>" size="7" class="num"></td>
         <td><input form="<%= fid %>" name="cost" value="<%= p.cost == null ? '' : p.cost %>" size="7" class="num"></td>
-        <td><select form="<%= fid %>" name="cost_group"><option value=""></option><% for (const g of C.COST_GROUPS) { %><option value="<%= g.key %>" <%= p.cost_group === g.key ? 'selected' : '' %>><%= g.key %></option><% } %></select></td>
+        <td><select form="<%= fid %>" name="cost_group"><option value=""></option><% for (const g of C.COST_GROUPS) { %><option value="<%= g.key %>" <%= p.cost_group === g.key ? 'selected' : '' %>><%= groupLabel(g.key) %></option><% } %></select></td>
         <td><input form="<%= fid %>" type="checkbox" name="active" value="1" <%= p.active ? 'checked' : '' %>></td>
         <td><form method="post" action="/products/<%= p.id %>" id="<%= fid %>"><%- include('partials/csrf') %><button class="small"><%= t('保存') %></button></form></td></tr>
     <% } %>
@@ -78,7 +78,7 @@
     <select name="section"><option value="A"><%= t('A 食物') %></option><option value="B"><%= t('B 服务') %></option><option value="C"><%= t('C 免费') %></option></select>
     <select name="category"><option value="durian"><%= t('榴莲') %></option><option value="fruit"><%= t('水果') %></option><option value="dessert"><%= t('甜品饮料') %></option><option value="service"><%= t('服务') %></option><option value="complimentary"><%= t('免费') %></option></select>
     <input name="name" placeholder="<%= t('名称') %>" required><input name="unit" placeholder="<%= t('单位') %>" size="5"><input name="price" placeholder="<%= t('卖价') %>" size="7"><input name="cost" placeholder="<%= t('成本') %>" size="7">
-    <select name="cost_group"><option value=""><%= t('成本组') %></option><% for (const g of C.COST_GROUPS) { %><option value="<%= g.key %>"><%= g.key %></option><% } %></select>
+    <select name="cost_group"><option value=""><%= t('成本组') %></option><% for (const g of C.COST_GROUPS) { %><option value="<%= g.key %>"><%= groupLabel(g.key) %></option><% } %></select>
     <button class="small primary"><%= t('加') %></button>
   </form>
 </section>
@@ -89,7 +89,7 @@
     <thead><tr><th><%= t('名字') %></th><th><%= t('登入名') %></th><th><%= t('角色') %></th><th><%= t('启用') %></th><th><%= t('重设密码') %></th><th></th></tr></thead>
     <% for (const u of users) { const fid = 'u' + u.id; %>
       <tr><td><input form="<%= fid %>" name="name" value="<%= u.name %>"></td><td><%= u.username %></td>
-        <td><select form="<%= fid %>" name="role"><% for (const r of C.ROLES) { %><option value="<%= r.key %>" <%= u.role === r.key ? 'selected' : '' %>><%= r.key %></option><% } %></select></td>
+        <td><select form="<%= fid %>" name="role"><% for (const r of C.ROLES) { %><option value="<%= r.key %>" <%= u.role === r.key ? 'selected' : '' %>><%= roleLabel(r.key) %></option><% } %></select></td>
         <td><input form="<%= fid %>" type="checkbox" name="active" value="1" <%= u.active ? 'checked' : '' %>></td>
         <td><input form="<%= fid %>" name="password" type="password" placeholder="<%= t('留空 = 不改') %>" autocomplete="new-password"></td>
         <td><form method="post" action="/users/<%= u.id %>" id="<%= fid %>"><%- include('partials/csrf') %><button class="small"><%= t('保存') %></button></form></td></tr>

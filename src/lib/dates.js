@@ -67,8 +67,14 @@ function display(d) {
   return `${dt.getUTCDate()} ${months[dt.getUTCMonth()]} ${dt.getUTCFullYear()}`;
 }
 
+function displayZh(d) {
+  if (!d) return '';
+  const dt = parse(d);
+  return `${dt.getUTCFullYear()}年${dt.getUTCMonth() + 1}月${dt.getUTCDate()}日`;
+}
+
 function weekday(d) {
   return ['日', '一', '二', '三', '四', '五', '六'][parse(d).getUTCDay()];
 }
 
-module.exports = { today, parse, iso, addDays, addWorkingDays, addYears, addMonths, nextMonthStart, isValidDate, display, weekday };
+module.exports = { today, parse, iso, addDays, addWorkingDays, addYears, addMonths, nextMonthStart, isValidDate, display, displayZh, weekday };

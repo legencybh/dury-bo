@@ -16,11 +16,11 @@
 <body class="<%= user ? 'app' : 'plain' %>">
 <% if (user) {
   const L = (zh, en) => (lang === 'en' ? en : zh);
-  const roleName = user ? ({ owner: 'Owner', sales: 'Sales', ops: 'Ops' }[user.role] || user.role) : '';
+  const roleName = user ? roleLabel(user.role) : '';
   const on = (href) => (href === '/' ? path === '/' : path === href || path.startsWith(href + '/') || path.startsWith(href + '?'));
   const groups = [
     [L('主要', 'Main'), [
-      ['/', 'home', 'Dashboard', 'Dashboard'],
+      ['/', 'home', '总览', 'Dashboard'],
       ['/deals', 'inbox', '询问', 'Enquiries'],
       ['/companies', 'users', '客户', 'Customers'],
       ['/quotes', 'file', '报价', 'Quotes'],
@@ -31,8 +31,8 @@
       ['/staff', 'staff', '员工', 'Staff'],
     ]],
     [L('沟通', 'Communication'), [
-      ['/email', 'mail', 'Email', 'Email', [['/email', '收件箱', 'Inbox'], ['/email/compose', '写邮件', 'Compose']]],
-      ['/chat', 'chat', 'Chat', 'Chat'],
+      ['/email', 'mail', '邮件', 'Email', [['/email', '收件箱', 'Inbox'], ['/email/compose', '写邮件', 'Compose']]],
+      ['/chat', 'chat', '聊天', 'Chat'],
     ]],
   ];
   const admin = [];
@@ -41,7 +41,7 @@
   if (admin.length) groups.push([L('管理', 'Admin'), admin]);
 %>
 <aside class="sb" id="sidebar">
-  <a class="sb-logo" href="/"><img src="/static/logo.png?v=<%= v %>" alt="Dury Dury"><span class="sb-name"><b>Back Office</b><small>Durian Buffet</small></span></a>
+  <a class="sb-logo" href="/"><img src="/static/logo.png?v=<%= v %>" alt="Dury Dury"><span class="sb-name"><b><%= L('后台管理', 'Back Office') %></b><small><%= L('榴莲自助餐活动', 'Durian Buffet') %></small></span></a>
   <nav class="sb-nav">
     <% for (const [head, items] of groups) { %>
       <div class="sb-head"><%= head %></div>

@@ -1,7 +1,7 @@
 <%- include('partials/header') %>
 <div class="card narrow">
   <h1><%= t('我的账号') %></h1>
-  <p><%= user.name %><%= t('（') %><%= user.username %><%= t('），角色：') %><b><%= user.role %></b></p>
+  <p><%= user.name %><%= t('（') %><%= user.username %><%= t('），角色：') %><b><%= roleLabel(user.role) %></b></p>
   <h3><%= t('改密码') %></h3>
   <form method="post" action="/account" class="stack">
     <%- include('partials/csrf') %>

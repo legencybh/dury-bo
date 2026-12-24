@@ -110,7 +110,7 @@ router.post('/events/:id/status', requirePerm('event_edit'), async (req, res) =>
     const assigned = await db.all('SELECT role FROM event_staff WHERE event_id = ?', e.id);
     const check = staffingCheck(req.settings, e, assigned);
     if (!check.ok) {
-      req.flash('error', '人手还不够，不能确认出车：' + Object.entries(check.missing).map(([k, n]) => `${{ cutter: '刀手', crew: 'Service Crew', pic: 'PIC' }[k]} 缺 ${n} 人`).join('，'));
+      req.flash('error', '人手还不够，不能确认出车：' + Object.entries(check.missing).map(([k, n]) => `${{ cutter: '刀手', crew: '服务员', pic: '客户对接' }[k]} 缺 ${n} 人`).join('，'));
       return res.redirect('/events/' + e.id + '#staff');
     }
   }

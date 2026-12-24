@@ -9,8 +9,15 @@ const router = express.Router();
 
 const DAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const shortDate = (d) => { const t = dates.parse(d); return `${DAY[t.getUTCDay()]} ${t.getUTCDate()} ${MON[t.getUTCMonth()]}`; };
-const monthLabel = (d) => { const t = dates.parse(d); return `${MON[t.getUTCMonth()]} ${t.getUTCFullYear()}`; };
+const shortDate = (d, lang) => {
+  const t = dates.parse(d);
+  if (lang !== 'en') return `${t.getUTCMonth() + 1}月${t.getUTCDate()}日（${dates.weekday(d)}）`;
+  return `${DAY[t.getUTCDay()]} ${t.getUTCDate()} ${MON[t.getUTCMonth()]}`;
+};
+const monthLabel = (d, lang) => {
+  const t = dates.parse(d);
+  return lang !== 'en' ? `${t.getUTCFullYear()}年${t.getUTCMonth() + 1}月` : `${MON[t.getUTCMonth()]} ${t.getUTCFullYear()}`;
+};
 const GROUP_LABEL = { MK: 'Musang King D197', BT: 'Black Thorn D200', BRANDED: '名种' };
 const GROUP_SHORT = { MK: 'MK', BT: 'BT', BRANDED: '名种' };
 
@@ -132,7 +139,7 @@ router.get('/', async (req, res) => {
     LEFT JOIN companies c ON c.id = d.company_id WHERE e.event_date >= ? AND e.status NOT IN ('cancelled','done')
     ORDER BY e.event_date LIMIT 8`, today);
   for (const e of upcoming) {
-    e.short = shortDate(e.event_date);
+    e.short = shortDate(e.event_date, req.lang);
     const mix = e.quotation_id ? await db.all(`SELECT cost_group, SUM(qty) kg FROM quotation_items WHERE quotation_id = ? AND cost_group IS NOT NULL AND unit = 'kg'
       GROUP BY cost_group ORDER BY cost_group`, e.quotation_id) : [];
     e.mix = mix.map((m) => `${req.t(GROUP_SHORT[m.cost_group] || m.cost_group)} ${Math.round(m.kg * 10) / 10}`).join(' / ');
@@ -175,11 +182,11 @@ router.get('/', async (req, res) => {
   // ---- 7. Next-time recall list
   const recall = await db.all(`SELECT d.id, d.title, d.recall_date, d.lost_reasons, d.pax, c.name company FROM deals d
     LEFT JOIN companies c ON c.id = d.company_id WHERE d.stage = 'next_time' ORDER BY d.recall_date IS NULL, d.recall_date, d.id LIMIT 8`);
-  recall.forEach((r) => { r.month = r.recall_date ? monthLabel(r.recall_date) : '-'; r.reason = (r.lost_reasons || '').split('|').filter(Boolean)[0] || ''; });
+  recall.forEach((r) => { r.month = r.recall_date ? monthLabel(r.recall_date, req.lang) : '-'; r.reason = (r.lost_reasons || '').split('|').filter(Boolean)[0] || ''; });
   const recallTotal = closed.next_time || 0;
 
   res.render('dashboard', {
-    title: 'Dashboard', countdown: seasonCountdown(today), needCost, alerts, todo, upcomingReminders,
+    title: '总览', countdown: seasonCountdown(today), needCost, alerts, todo, upcomingReminders,
     funnel, maxN, closed, avgDays, wonMonth, talking, winRate, receivable, next14, money, month,
     upcoming, orderRows, seeCost, sources, lost, lostMax, recall, recallTotal,
   });

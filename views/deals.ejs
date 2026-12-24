@@ -36,11 +36,11 @@
 </div>
 <% } else { %>
 <table class="data">
-  <thead><tr><th><%= t('活动日期') %></th><th><%= t('询问') %></th><th><%= t('联络人') %></th><th>Pax</th><th><%= t('场景') %></th><th><%= t('阶段') %></th><th class="num"><%= t('金额') %></th><th><%= t('负责人') %></th></tr></thead>
+  <thead><tr><th><%= t('活动日期') %></th><th><%= t('询问') %></th><th><%= t('联络人') %></th><th><%= t('人数') %></th><th><%= t('场景') %></th><th><%= t('阶段') %></th><th class="num"><%= t('金额') %></th><th><%= t('负责人') %></th></tr></thead>
   <tbody>
   <% for (const r of rows) { %>
     <tr><td><%= when(r) %></td><td><a href="/deals/<%= r.id %>"><%= r.title %></a></td><td><%= r.contact || '' %> <span class="muted"><%= r.phone || '' %></span></td>
-      <td><%= r.pax || '' %></td><td><%= r.setting === 'instore' ? 'In-Store' : r.setting === 'onsite' ? 'On-Site' : '' %></td>
+      <td><%= r.pax || '' %></td><td><%= r.setting === 'instore' ? t('店内') : r.setting === 'onsite' ? t('外场') : '' %></td>
       <td><%- include('partials/stage', { stage: r.stage }) %><% if (r.stage === 'next_time' && r.recall_date) { %> <span class="muted"><%= t('回访') %> <%= d(r.recall_date) %></span><% } %></td>
       <td class="num"><%= r.amount ? fmt(r.amount) : '' %></td><td><%= r.owner || '' %></td></tr>
   <% } %>

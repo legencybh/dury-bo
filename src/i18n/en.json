@@ -628,5 +628,12 @@
  "客户对接": "PIC",
  "主页": "Home",
  "电邮": "Email",
- "所有客户询问都在这里：从第一次联络、报价、跟进，到确认活动。": "Every customer enquiry in one place: first contact, quote, follow-up, through to the confirmed event."
+ "所有客户询问都在这里：从第一次联络、报价、跟进，到确认活动。": "Every customer enquiry in one place: first contact, quote, follow-up, through to the confirmed event.",
+ "销售中": "In sales",
+ "已确认活动": "Confirmed events",
+ "已结束": "Closed",
+ "全部场景": "All settings",
+ "有到期的跟进": "Follow-up due",
+ "还没报价": "No quote yet",
+ "没有询问": "No enquiries"
 }

@@ -80,22 +80,38 @@ router.post('/contacts/:id', requirePerm('crm_edit'), async (req, res) => {
 });
 
 // ---------- Deals (Enquiries) ----------
+// Tabs on the Enquiries page: each one is a group of stages.
+const DEAL_TABS = [
+  { key: 'sales', label: '销售中', stages: ['new', 'qualifying', 'quoted', 'negotiating'] },
+  { key: 'events', label: '已确认活动', stages: ['confirmed', 'preparing', 'done'] },
+  { key: 'next_time', label: '等下次', stages: ['next_time'] },
+  { key: 'closed', label: '已结束', stages: ['paid', 'lost', 'cancelled'] },
+  { key: 'all', label: '全部', stages: C.STAGES.map((x) => x.key) },
+];
+
 router.get('/deals', async (req, res) => {
   const view = req.query.view === 'list' ? 'list' : 'board';
-  const filter = req.query.f || 'open';
+  let filter = req.query.f || 'sales';
+  if (filter === 'open') filter = 'sales';
+  const tab = DEAL_TABS.find((x) => x.key === filter);
+  const stages = tab ? tab.stages : (C.STAGE_LABEL[filter] ? [filter] : DEAL_TABS[0].stages);
   const q = str(req.query.q);
   const mine = req.query.mine === '1';
-  let where = '1=1';
-  if (filter === 'open') where = `d.stage IN ('new','qualifying','quoted','negotiating','confirmed','preparing','done')`;
-  else if (C.STAGE_LABEL[filter]) where = `d.stage = '${filter}'`;
+  const setting = ['onsite', 'instore'].includes(req.query.setting) ? req.query.setting : '';
+  const today = dates.today();
   const rows = await req.db.all(`SELECT d.*, c.name company, k.name contact, k.phone, u.name owner,
-      (SELECT total FROM quotations q WHERE q.deal_id = d.id AND q.status != 'superseded' ORDER BY q.id DESC LIMIT 1) amount
+      (SELECT total FROM quotations q WHERE q.deal_id = d.id AND q.status != 'superseded' ORDER BY q.id DESC LIMIT 1) amount,
+      (SELECT COUNT(*) FROM reminders r WHERE r.deal_id = d.id AND r.done = 0 AND r.due_date <= ?) due
     FROM deals d LEFT JOIN companies c ON c.id = d.company_id LEFT JOIN contacts k ON k.id = d.contact_id
     LEFT JOIN users u ON u.id = d.owner_id
-    WHERE ${where} AND (? IS NULL OR d.title LIKE '%'||?||'%' OR c.name LIKE '%'||?||'%' OR k.name LIKE '%'||?||'%' OR k.phone LIKE '%'||?||'%' OR d.venue LIKE '%'||?||'%')
-      AND (? = 0 OR d.owner_id = ?)
-    ORDER BY COALESCE(d.event_date, '9999') ASC, d.id DESC LIMIT 1000`, q, q, q, q, q, q, mine ? 1 : 0, req.user.id);
-  res.render('deals', { title: '询问 Enquiries', rows, view, filter, q, mine });
+    WHERE (? IS NULL OR d.title LIKE '%'||?||'%' OR c.name LIKE '%'||?||'%' OR k.name LIKE '%'||?||'%' OR k.phone LIKE '%'||?||'%' OR d.venue LIKE '%'||?||'%')
+      AND (? = 0 OR d.owner_id = ?) AND (? = '' OR d.setting = ?)
+    ORDER BY COALESCE(d.event_date, '9999') ASC, d.id DESC LIMIT 2000`, today, q, q, q, q, q, q, mine ? 1 : 0, req.user.id, setting, setting);
+  // Tab counts follow the search and filters; the board shows only the chosen tab.
+  const tabs = DEAL_TABS.map((x) => ({ ...x, n: rows.filter((r) => x.stages.includes(r.stage)).length }));
+  res.render('deals', {
+    title: '询问 Enquiries', rows: rows.filter((r) => stages.includes(r.stage)), stages, tabs, view, filter, q, mine, setting,
+  });
 });
 
 function dealForm(req) {

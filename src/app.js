@@ -13,6 +13,12 @@ const { icon } = require('./lib/icons');
 const { bellFor } = require('./lib/reminders');
 const push = require('./lib/push');
 
+// Display names (Chinese source text; English comes from en.json).
+const QUOTE_STATUS = { draft: '草稿', sent: '已发出', accepted: '已接受', rejected: '被拒绝', superseded: '已被新版取代' };
+const ROLE_NAME = { owner: '老板', sales: '销售', ops: '运营' };
+const GROUP_NAME = { MK: 'Musang King', BT: 'Black Thorn', BRANDED: '名种' };
+const KIND_NAME = { stage: '阶段', quote: '报价', note: '备注', call: '电话', whatsapp: 'WhatsApp', email: '邮件', payment: '收款', event: '活动' };
+
 function cookieLang(req) {
   const m = /(?:^|;\s*)lang=(\w+)/.exec(req.headers.cookie || '');
   if (m && i18n.LANGS.includes(m[1])) return m[1];
@@ -102,7 +108,9 @@ async function createApp(db) {
     Object.assign(res.locals, {
       lang: req.lang, t: req.t, originalUrl: req.originalUrl, icon, bell: { count: 0, items: [] },
       user: req.user, settings: req.settings, csrf: req.session.csrf, flash, path: req.path, query: req.query,
-      can: (perm) => can(req.user, perm), C, fmt, d: dates.display, wd: dates.weekday, today: dates.today(), dt: localTime,
+      can: (perm) => can(req.user, perm), C, fmt, d: req.lang === 'en' ? dates.display : dates.displayZh,
+      qs: (s) => req.t(QUOTE_STATUS[s] || s), roleLabel: (r) => req.t(ROLE_NAME[r] || r), groupLabel: (g) => req.t(GROUP_NAME[g] || g),
+      kindLabel: (k) => req.t(KIND_NAME[k] || k), wd: dates.weekday, today: dates.today(), dt: localTime,
     });
     if (req.user) {
       try { res.locals.bell = await bellFor(db, req.user.role, dates.today()); } catch (e) { console.error('bell', e); }
@@ -175,8 +183,8 @@ async function createApp(db) {
 
   // Email and Chat are in the menu but not built yet.
   const soon = (title, message) => (req, res) => res.render('message', { title, message });
-  app.get(['/email', '/email/compose'], soon('Email', '即将推出：在系统里收发客户邮件。'));
-  app.get('/chat', soon('Chat', '即将推出：在系统里和同事、客户聊天。'));
+  app.get(['/email', '/email/compose'], soon('邮件', '即将推出：在系统里收发客户邮件。'));
+  app.get('/chat', soon('聊天', '即将推出：在系统里和同事、客户聊天。'));
 
   app.use((req, res) => res.status(404).render('message', { title: '找不到', message: '这个页面不存在。' }));
   // eslint-disable-next-line no-unused-vars

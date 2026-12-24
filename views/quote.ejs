@@ -2,7 +2,7 @@
 <div class="row-between">
   <div>
     <h1><%= t('报价') %> <%= q.displayNumber %> <%= q.option_label ? '· ' + q.option_label : '' %></h1>
-    <span class="tag q-<%= q.status %>"><%= q.status %></span>
+    <span class="tag q-<%= q.status %>"><%= qs(q.status) %></span>
     <a href="/deals/<%= q.deal_id %>"><%= q.deal.title %></a>
   </div>
   <div class="actions">
@@ -81,9 +81,9 @@
   <% } %>
 
   <div class="totals card">
-    <div><span>Subtotal</span><b id="subtotal"><%= fmt(totals.subtotal) %></b></div>
+    <div><span><%= t('小计') %></span><b id="subtotal"><%= fmt(totals.subtotal) %></b></div>
     <div><span><%= t('折扣 Discount') %></span><input name="discount" id="discount" value="<%= q.discount || 0 %>" class="num" size="8" <%= editable ? '' : 'disabled' %>></div>
-    <div class="big"><span>TOTAL RM</span><b id="total"><%= fmt(totals.total) %></b></div>
+    <div class="big"><span><%= t('总计 RM') %></span><b id="total"><%= fmt(totals.total) %></b></div>
     <div class="words" id="words"><%= totals.words %></div>
     <% if (seeCost) { %>
       <div class="owner"><span><%= t('成本（Owner 才看到）') %></span><b id="tcost"><%= fmt(totals.totalCost) %></b></div>

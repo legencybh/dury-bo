@@ -17,7 +17,7 @@
         <%- include('partials/csrf') %>
         <input name="name" value="<%= k.name %>" placeholder="<%= t('名字') %>">
         <input name="phone" value="<%= k.phone || '' %>" placeholder="<%= t('电话') %>">
-        <input name="email" value="<%= k.email || '' %>" placeholder="Email">
+        <input name="email" value="<%= k.email || '' %>" placeholder="<%= t('电邮') %>">
         <input name="position" value="<%= k.position || '' %>" placeholder="<%= t('职位') %>">
         <% if (can('crm_edit')) { %><button class="small"><%= t('保存') %></button><% } %>
         <% if (k.phone) { %><a class="small btn" target="_blank" href="https://wa.me/<%= k.phone.replace(/\D/g, '').replace(/^0/, '60') %>">WhatsApp</a><% } %>
@@ -27,7 +27,7 @@
     <h3><%= t('加联络人') %></h3>
     <form method="post" action="/companies/<%= c.id %>/contacts" class="inline-form">
       <%- include('partials/csrf') %>
-      <input name="name" placeholder="<%= t('名字') %>" required><input name="phone" placeholder="<%= t('电话') %>"><input name="email" placeholder="Email"><input name="position" placeholder="<%= t('职位') %>">
+      <input name="name" placeholder="<%= t('名字') %>" required><input name="phone" placeholder="<%= t('电话') %>"><input name="email" placeholder="<%= t('电邮') %>"><input name="position" placeholder="<%= t('职位') %>">
       <button class="small primary"><%= t('加') %></button>
     </form>
     <% } %>

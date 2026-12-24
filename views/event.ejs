@@ -35,9 +35,9 @@
     <% if (can('event_edit')) { %>
     <form method="post" action="/events/<%= e.id %>/staff" class="inline-form">
       <%- include('partials/csrf') %>
-      <select name="role"><option value="cutter"><%= t('刀手') %></option><option value="crew">Service Crew</option><option value="pic"><%= t('客户对接 PIC') %></option></select>
+      <select name="role"><option value="cutter"><%= t('刀手') %></option><option value="crew"><%= t('服务员') %></option><option value="pic"><%= t('客户对接 PIC') %></option></select>
       <select name="staff_id" required><option value=""><%= t('选员工') %></option>
-        <% for (const s of staff) { %><option value="<%= s.id %>"><%= s.name %> (<%= [s.can_cut && t('刀手'), s.can_crew && 'Crew', s.can_pic && 'PIC'].filter(Boolean).join('/') %>)<%= busy[s.id] ? ' ⚠ ' + t('当天已排：') + busy[s.id] : '' %></option><% } %></select>
+        <% for (const s of staff) { %><option value="<%= s.id %>"><%= s.name %> (<%= [s.can_cut && t('刀手'), s.can_crew && t('服务员'), s.can_pic && t('客户对接')].filter(Boolean).join('/') %>)<%= busy[s.id] ? ' ⚠ ' + t('当天已排：') + busy[s.id] : '' %></option><% } %></select>
       <button class="small primary"><%= t('排') %></button>
     </form>
     <% if (!staff.length) { %><p class="muted"><%= t('还没有员工名单，') %><a href="/staff"><%= t('先加员工') %></a><%= t('。') %></p><% } %>
@@ -52,7 +52,7 @@
       <label><%= t('活动时间') %> <input name="event_time" value="<%= e.event_time || '' %>" <%= ro %>></label>
       <label><%= t('集合时间') %> <input name="assemble_time" value="<%= e.assemble_time || '' %>" <%= ro %>></label>
       <label><%= t('车辆 / 司机') %> <input name="vehicle" value="<%= e.vehicle || '' %>" <%= ro %>></label>
-      <label>Pax <input name="pax" type="number" value="<%= e.pax || '' %>" <%= ro %>></label>
+      <label><%= t('人数') %> <input name="pax" type="number" value="<%= e.pax || '' %>" <%= ro %>></label>
       <label><%= t('榴莲 kg') %> <input name="durian_kg" value="<%= e.durian_kg || '' %>" <%= ro %>></label>
       <label class="wide"><%= t('地点') %> <input name="venue" value="<%= e.venue || '' %>" <%= ro %>></label>
       <label><%= t('现场联络人') %> <input name="site_contact" value="<%= e.site_contact || '' %>" <%= ro %>></label>

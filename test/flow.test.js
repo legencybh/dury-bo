@@ -18,7 +18,7 @@ test('full enquiry → quote → event → payment flow with roles', async (t) =
   assert.strictEqual(r.status, 302);
   r = await owner.get('/');
   assert.strictEqual(r.status, 200);
-  assert.match(r.text, /Dashboard/);
+  assert.match(r.text, /总览/);
 
   // Settings, a sales user and staff.
   await owner.get('/settings');

@@ -330,3 +330,15 @@ html[data-theme="dark"] table.data, html[data-theme="dark"] table.cal, html[data
 html[data-theme="dark"] tr.overdue td, html[data-theme="dark"] .overdue, html[data-theme="dark"] tr.bad td, html[data-theme="dark"] .tile.warn, html[data-theme="dark"] .note, html[data-theme="dark"] .owner { background: #2b2417; }
 @media (max-width: 600px) { .tiles { grid-template-columns: 1fr 1fr; } .tiles .tile .v { font-size: 17px; } }
 html[data-theme="dark"] .tile { background: var(--card); border-color: var(--line); }
+/* Page header: breadcrumbs, title, description */
+.pagehead { margin-bottom: 18px; }
+.crumbs { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+.crumbs a { color: var(--muted); display: inline-flex; align-items: center; }
+.crumbs a:hover { color: var(--text); text-decoration: none; }
+.crumbs .ico { width: 14px; height: 14px; }
+.crumbs .sep { opacity: .6; }
+.crumbs [aria-current] { color: var(--text); font-weight: 600; }
+.pagehead-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.pagehead h1 { margin: 0; }
+.pagehead-desc { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+.pagehead-actions { display: flex; gap: 8px; }

@@ -1,0 +1,17 @@
+<%# Page header: breadcrumbs, title, short description, buttons on the right.
+    locals: crumbs [[label, href]], heading, desc, actions (HTML) %>
+<div class="pagehead">
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <a href="/" aria-label="<%= t('主页') %>"><%- icon('home') %></a>
+    <% for (const [label, href] of (locals.crumbs || [])) { %>
+      <span class="sep">›</span><% if (href) { %><a href="<%= href %>"><%= label %></a><% } else { %><span aria-current="page"><%= label %></span><% } %>
+    <% } %>
+  </nav>
+  <div class="pagehead-row">
+    <div>
+      <h1><%= heading %></h1>
+      <% if (locals.desc) { %><p class="pagehead-desc"><%= desc %></p><% } %>
+    </div>
+    <% if (locals.actions) { %><div class="pagehead-actions"><%- actions %></div><% } %>
+  </div>
+</div>

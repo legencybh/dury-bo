@@ -19,7 +19,7 @@ a.active { font-weight: 700; color: var(--green); }
 h1 { font-size: 24px; margin: 4px 0 10px; letter-spacing: -.02em; }
 h2 { font-size: 15px; margin: 0 0 10px; }
 h3 { font-size: 14px; margin: 14px 0 6px; }
-main { padding: 22px 28px 60px; max-width: 1500px; }
+main { padding: 22px 28px 60px; width: 100%; box-sizing: border-box; }
 body.plain main { margin: 0 auto; }
 .ico { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 .ico.chev { width: 14px; height: 14px; opacity: .6; transition: transform .15s; }
@@ -204,7 +204,7 @@ table.cal td.today { outline: 2px solid var(--yellow); outline-offset: -2px; }
 }
 
 /* Enquiry form (询问) */
-.enquiry { max-width: 980px; }
+.enquiry { max-width: none; }
 .enquiry .steps { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 6px; position: sticky; top: 46px; z-index: 5; background: var(--bg); padding: 6px 0; }
 .enquiry .steps a { border: 1px solid var(--line); background: #fff; color: #555; border-radius: 999px; padding: 6px 12px; font-size: 13px; font-weight: 600; }
 .enquiry .step-title { font-size: 18px; margin: 18px 0 10px; scroll-margin-top: 100px; }

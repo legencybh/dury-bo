@@ -354,6 +354,12 @@ async function migrate(db) {
     }
     await db.run(`INSERT INTO settings (key, value) VALUES ('seed_quote_v3', '1')`);
   }
+  // Jimmy (2026-12-28): Fresh Coconut is the first option under Fruits & Desserts. One-time move.
+  if (!(await db.get(`SELECT 1 FROM settings WHERE key = 'coconut_first_v1'`))) {
+    const min = (await db.get(`SELECT COALESCE(MIN(sort), 0) m FROM products WHERE section = 'A'`)).m;
+    await db.run(`UPDATE products SET sort = ? WHERE name = 'Fresh Coconut' COLLATE NOCASE AND section = 'A'`, min - 1);
+    await db.run(`INSERT INTO settings (key, value) VALUES ('coconut_first_v1', '1')`);
+  }
 }
 
 // Turn positional args or one named-args object into what libsql expects.

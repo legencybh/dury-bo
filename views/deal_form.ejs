@@ -36,7 +36,7 @@
       <label class="wide"><%= t('公司地址') %> <textarea name="company_address" id="companyAddress" rows="3"><%= company ? (company.address || '') : '' %></textarea></label>
     </div>
     <div class="grid-form contact-row">
-      <label><%= t('称呼') %> <select name="contact_salutation"><option value=""></option>
+      <label><%= t('称呼') %> <select name="contact_salutation"><option value=""><%= t('请选择') %></option>
         <% for (const s of C.SALUTATIONS) { %><option <%= k.salutation === s ? 'selected' : '' %>><%= s %></option><% } %></select></label>
       <label><%= t('全名 Full Name') %> <input name="contact_name" value="<%= k.name || '' %>"></label>
       <label><%= t('电话号码') %> <input name="contact_phone" value="<%= k.phone || '' %>" placeholder="012-3456789" inputmode="tel"></label>
@@ -50,16 +50,16 @@
   <section class="card block">
     <div class="block-head"><span class="badge">1</span><b><%= t('活动（印在 Event Details）') %></b><span class="to">→ Event Details</span></div>
     <div class="grid-form">
-      <label><%= t('活动类型') %> <select name="event_type"><option value=""></option><% for (const s of C.EVENT_TYPES) { %><option value="<%= s %>" <%= deal.event_type === s ? 'selected' : '' %>><%= t(s) %></option><% } %></select></label>
-      <label><%= t('场景') %> <select name="setting"><option value=""></option><% for (const s of C.SETTINGS_TYPES) { %><option value="<%= s.key %>" <%= deal.setting === s.key ? 'selected' : '' %>><%= t(s.label) %></option><% } %></select></label>
+      <label><%= t('活动类型') %> <select name="event_type"><option value=""><%= t('请选择') %></option><% for (const s of C.EVENT_TYPES) { %><option value="<%= s %>" <%= deal.event_type === s ? 'selected' : '' %>><%= t(s) %></option><% } %></select></label>
+      <label><%= t('场景') %> <select name="setting"><option value=""><%= t('请选择') %></option><% for (const s of C.SETTINGS_TYPES) { %><option value="<%= s.key %>" <%= deal.setting === s.key ? 'selected' : '' %>><%= t(s.label) %></option><% } %></select></label>
       <label><%= t('日期') %> <input type="date" name="event_date" value="<%= deal.event_date || '' %>"></label>
       <label><%= t('日期还没定？写大概') %> <input name="event_date_text" value="<%= deal.event_date_text || '' %>" placeholder="Mid Aug / TBD"></label>
       <label><%= t('时间') %> <input name="event_time" value="<%= deal.event_time || '' %>" placeholder="8:30pm - 9:30pm"></label>
       <label><%= t('场地名称（印在 Venue）') %> <input name="venue" value="<%= deal.venue || '' %>" placeholder="Petaling Street 1 (No.91G)"></label>
       <label class="wide"><%= t('场地地址（给司机，不印）') %> <input name="venue_address" value="<%= deal.venue_address || '' %>"></label>
-      <label><%= t('地区') %> <select name="region"><option value=""></option><% for (const s of C.REGIONS) { %><option value="<%= s %>" <%= deal.region === s ? 'selected' : '' %>><%= t(s) %></option><% } %></select></label>
+      <label><%= t('地区') %> <select name="region"><option value=""><%= t('请选择') %></option><% for (const s of C.REGIONS) { %><option value="<%= s %>" <%= deal.region === s ? 'selected' : '' %>><%= t(s) %></option><% } %></select></label>
       <label><%= t('人数 (pax)') %> <input type="number" name="pax" id="pax" min="0" value="<%= pax %>"></label>
-      <label><%= t('客群') %> <select name="guest_type"><option value=""></option><% for (const s of C.GUEST_TYPES) { %><option value="<%= s %>" <%= deal.guest_type === s ? 'selected' : '' %>><%= t(s) %></option><% } %></select></label>
+      <label><%= t('客群') %> <select name="guest_type"><option value=""><%= t('请选择') %></option><% for (const s of C.GUEST_TYPES) { %><option value="<%= s %>" <%= deal.guest_type === s ? 'selected' : '' %>><%= t(s) %></option><% } %></select></label>
       <label><%= t('场地可以吃榴莲吗？') %> <select name="durian_allowed"><% for (const s of C.DURIAN_ALLOWED) { %><option value="<%= s %>" <%= (deal.durian_allowed || '还没问') === s ? 'selected' : '' %>><%= t(s) %></option><% } %></select>
         <span class="hint"><%= t('On-Site 一定要问，最常输在这里') %></span></label>
       <label><%= t('预算 RM（如有）') %> <input name="budget" inputmode="decimal" value="<%= deal.budget || '' %>"></label>
@@ -113,7 +113,7 @@
   <section class="card block">
     <div class="block-head"><span class="badge">1</span><b><%= t('询问来源') %></b></div>
     <div class="grid-form">
-      <label><%= t('来源') %> <select name="source"><option value=""></option><% for (const s of C.SOURCES) { %><option value="<%= s %>" <%= deal.source === s ? 'selected' : '' %>><%= t(s) %></option><% } %></select></label>
+      <label><%= t('来源') %> <select name="source"><option value=""><%= t('请选择') %></option><% for (const s of C.SOURCES) { %><option value="<%= s %>" <%= deal.source === s ? 'selected' : '' %>><%= t(s) %></option><% } %></select></label>
       <label><%= t('询问日期') %> <input type="date" name="enquiry_date" value="<%= deal.enquiry_date || '' %>"></label>
       <label><%= t('负责人') %> <select name="owner_id"><% for (const u of users) { %><option value="<%= u.id %>" <%= deal.owner_id === u.id ? 'selected' : '' %>><%= u.name %></option><% } %></select></label>
       <label class="wide"><%= t('标题（不填会自动用 客户名 + 日期）') %> <input name="title" value="<%= deal.title || '' %>"></label>

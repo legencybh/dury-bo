@@ -411,3 +411,28 @@ tr.clickable { cursor: pointer; }
 .pager-links { display: flex; gap: 4px; align-items: center; }
 .pager-links .btn { padding: 4px 10px; min-width: 32px; text-align: center; }
 html[data-theme="dark"] .due-pill { background: #3a1d17; }
+/* Enquiries table: header, stripes, ticks, actions */
+.actionbar { display: flex; gap: 8px; align-items: center; margin: 0 0 12px; }
+.btn.danger { background: #fff; color: var(--red); border: 1px solid #f1c7b4; }
+.btn.danger:not(:disabled):hover { background: var(--red); color: #fff; border-color: var(--red); }
+.btn.danger:disabled { opacity: .45; cursor: not-allowed; }
+.deals-table thead th { background: var(--green); color: #fff; border-bottom: 0; }
+.deals-table thead th a, .deals-table thead th a:hover { color: #fff; }
+.deals-table tbody tr:nth-child(even) td { background: #faf8f3; }
+.deals-table tbody tr:hover td { background: var(--tint); }
+.deals-table tbody tr.sel td { background: #fff4e0; }
+.deals-table th.chk, .deals-table td.chk { width: 36px; text-align: center; padding-right: 0; }
+.deals-table input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--orange); cursor: pointer; }
+.deals-table th.act, .deals-table td.act { width: 84px; text-align: center; white-space: nowrap; }
+.icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--muted); cursor: pointer; padding: 0; vertical-align: middle; }
+.icon-btn .ico { width: 15px; height: 15px; }
+.icon-btn:hover { color: var(--green); border-color: var(--green); text-decoration: none; }
+.icon-btn.del:hover { color: #fff; background: var(--red); border-color: var(--red); }
+.toolbar .datef { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); white-space: nowrap; }
+.toolbar .datef input { width: 150px; }
+.toolbar .datef.off input { opacity: .5; }
+.btn.ghost { background: transparent; border: 1px dashed var(--inputline); color: var(--muted); }
+html[data-theme="dark"] .deals-table tbody tr:nth-child(even) td { background: #25221d; }
+html[data-theme="dark"] .deals-table tbody tr.sel td { background: #3a2f1c; }
+html[data-theme="dark"] .btn.danger { background: transparent; border-color: #6b3a26; }
+.deals-table tbody tr.sel:hover td { background: #ffecc7; }

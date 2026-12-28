@@ -82,7 +82,7 @@ router.post('/contacts/:id', requirePerm('crm_edit'), async (req, res) => {
 // ---------- Deals (Enquiries) ----------
 // Enquiry sub pages (left menu under 询问): each one is a group of stages.
 const { DEAL_TABS } = C;
-const PAGE_SIZE = 20;
+const PAGE_SIZE = 10;
 const SORTS = {
   date: 'COALESCE(d.event_date, \'9999\')', created: 'd.id', amount: 'COALESCE(amount, 0)', company: 'COALESCE(d.company, d.title) COLLATE NOCASE',
   recall: 'COALESCE(d.recall_date, \'9999\')', due: 'due',
@@ -97,7 +97,9 @@ async function dealsPage(req, res, tab, extra = {}) {
   const q = str(query.q);
   const setting = ['onsite', 'instore'].includes(query.setting) ? query.setting : '';
   const owner = query.owner === 'me' ? String(req.user.id) : (/^\d+$/.test(query.owner || '') ? query.owner : '');
-  const month = /^\d{4}-\d{2}$/.test(query.month || '') ? query.month : '';
+  // Event date "from": All / In Sales / Confirmed Events start at today (plus enquiries with no date yet).
+  // An empty value or "all" shows every date. A text search always looks at every date.
+  const from = query.from === undefined ? (tab.fromToday ? dates.today() : '') : (dates.isValidDate(query.from) ? query.from : '');
   const sort = SORTS[query.sort] ? query.sort : (tab.key === 'next_time' ? 'recall' : tab.key === 'closed' ? 'created' : 'date');
   const dir = query.dir === 'desc' || (!query.dir && (sort === 'created' || sort === 'amount' || sort === 'due')) ? 'DESC' : 'ASC';
   const today = dates.today();
@@ -109,8 +111,8 @@ async function dealsPage(req, res, tab, extra = {}) {
       LEFT JOIN users u ON u.id = d.owner_id) d
     WHERE d.stage IN (${stages.map(() => '?').join(',')})
       AND (? IS NULL OR d.title LIKE '%'||?||'%' OR d.company LIKE '%'||?||'%' OR d.contact LIKE '%'||?||'%' OR d.phone LIKE '%'||?||'%' OR d.venue LIKE '%'||?||'%')
-      AND (? = '' OR d.setting = ?) AND (? = '' OR d.owner_id = CAST(? AS INTEGER)) AND (? = '' OR substr(d.event_date, 1, 7) = ?)`;
-  const args = [today, ...stages, q, q, q, q, q, q, setting, setting, owner, owner, month, month];
+      AND (? = '' OR d.setting = ?) AND (? = '' OR d.owner_id = CAST(? AS INTEGER)) AND (? = '' OR ? IS NOT NULL OR d.event_date IS NULL OR d.event_date = '' OR d.event_date >= ?)`;
+  const args = [today, ...stages, q, q, q, q, q, q, setting, setting, owner, owner, from, q, from];
   const stats = await db.get(`SELECT COUNT(*) n, COALESCE(SUM(amount), 0) amount, SUM(CASE WHEN due > 0 THEN 1 ELSE 0 END) due,
       SUM(CASE WHEN COALESCE(amount, 0) = 0 THEN 1 ELSE 0 END) noquote ${base}`, ...args);
   const pages = Math.max(1, Math.ceil(stats.n / PAGE_SIZE));
@@ -122,7 +124,7 @@ async function dealsPage(req, res, tab, extra = {}) {
   const users = await db.all('SELECT id, name FROM users WHERE active = 1 ORDER BY name');
   res.render('deals', {
     title: tab.label, tab, tabs: DEAL_TABS, rows, stats, page, pages, pageSize: PAGE_SIZE,
-    view, stage, q, setting, owner: query.owner === 'me' ? 'me' : owner, month, sort, dir: dir.toLowerCase(), users,
+    view, stage, q, setting, owner: query.owner === 'me' ? 'me' : owner, from, today, sort, dir: dir.toLowerCase(), users,
   });
 }
 
@@ -134,6 +136,23 @@ router.get('/deals', async (req, res) => {
   return dealsPage(req, res, tab || DEAL_TABS[0]);
 });
 for (const tab of DEAL_TABS) router.get(`/deals/${tab.path}`, (req, res) => dealsPage(req, res, tab));
+
+// Delete wrong enquiries (Owner only). Removes the enquiry with its quotes, event, reminders and notes.
+// An enquiry that has received money is kept: change it to Cancelled instead.
+router.post('/deals/delete', requirePerm('deal_delete'), async (req, res) => {
+  const ids = [].concat(req.body.ids || []).map((x) => parseInt(x, 10)).filter((x) => x > 0);
+  let done = 0, kept = 0;
+  for (const id of ids) {
+    const paid = await req.db.get('SELECT COALESCE(SUM(amount_paid), 0) n FROM payments WHERE deal_id = ?', id);
+    if (paid.n > 0) { kept++; continue; }
+    await req.db.run('DELETE FROM deals WHERE id = ?', id);
+    done++;
+  }
+  if (kept) req.flash('error', done ? `已删除 ${done} 笔询问。${kept} 笔已经收过款，不能删除，请改成「取消」。` : `${kept} 笔询问已经收过款，不能删除，请改成「取消」。`);
+  else req.flash('ok', `已删除 ${done} 笔询问。`);
+  const back = String(req.body.back || '');
+  res.redirect(/^\/deals(\/[a-z-]+)?(\?[^\s]*)?$/.test(back) ? back : '/deals');
+});
 
 function dealForm(req) {
   const b = req.body;

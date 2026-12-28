@@ -30,6 +30,13 @@ const SETTINGS_TYPES = [
 ];
 const GUEST_TYPES = ['VIP / 管理层', '一般员工', 'Worker / 工厂', '家庭亲友', '外国客户', '混合'];
 const SALUTATIONS = ['Mr', 'Ms', 'Mrs', 'Dr', "Dato'", 'Datin', "Dato' Sri", 'Tan Sri', 'Puan Sri'];
+// Supplier categories (Suppliers page). key is stored; label is Chinese source text.
+const SUPPLIER_CATS = [
+  { key: 'durian', label: '榴莲' }, { key: 'coconut', label: '椰子' }, { key: 'fruit', label: '水果' },
+  { key: 'dessert', label: '甜品 / Cendol' }, { key: 'canopy', label: '帐篷 Canopy' }, { key: 'aircooler', label: '冷风机' },
+  { key: 'tables', label: '桌椅' }, { key: 'transport', label: '罗里 / 运输' }, { key: 'photo', label: '摄影' }, { key: 'other', label: '其他' },
+];
+const PAY_TERMS = ['COD', '7 天', '30 天', '先付订金'];
 const DURIAN_ALLOWED = ['还没问', '可以 · 室内', '可以 · 户外', '不可以'];
 const DURIAN_PREFS = ['Musang King', 'Black Thorn', '名种', 'Mix'];
 const REGIONS = ['KL', 'Selangor', 'Putrajaya', 'Negeri Sembilan', 'Melaka', 'Johor', 'Penang', 'Perak', 'Pahang', '其他'];
@@ -67,5 +74,5 @@ const DEAL_TABS = [
 module.exports = {
   STAGES, STAGE_LABEL, PIPELINE_STAGES, DEAL_TABS, WON_STAGES, LOST_REASONS, SOURCES, EVENT_TYPES,
   SETTINGS_TYPES, GUEST_TYPES, SALUTATIONS, DURIAN_ALLOWED, DURIAN_PREFS, REGIONS, COST_GROUPS, TEMPLATES, ROLES,
-  STAFF_ROLES, EVENT_STATUS,
+  STAFF_ROLES, EVENT_STATUS, SUPPLIER_CATS, PAY_TERMS,
 };

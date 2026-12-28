@@ -60,10 +60,14 @@ test('every page can switch to English and back', async (t) => {
   const lostId = Number(lost.location.split('/').pop());
   await u.post(`/deals/${lostId}/stage`, { stage: 'lost', reasons: ['距离太远', '价格太高'] });
   await u.post('/staff', { name: 'Ah Meng', phone: '0123', can_cut: '1', can_crew: '1' });
+  await u.post('/suppliers', { name: 'Raub Durian', categories: ['durian', 'dessert'], is_default: '1', phone: '0123', lead_days: '2', payment_terms: '7 天' });
+  const sup = await db.get('SELECT id FROM suppliers');
+  await u.post(`/suppliers/${sup.id}/prices`, { item: 'Musang King', unit: 'kg', cost: '40', effective_date: '2026-12-01' });
+  await u.post(`/suppliers/${sup.id}/prices`, { item: 'Musang King', unit: 'kg', cost: '42' });
 
   const pages = ['/', '/deals', '/deals?view=list', '/deals/new', `/deals/${dealId}`, `/deals/${dealId}/edit`, `/deals/${lostId}`,
     '/companies', '/companies/new', '/quotes', `/quotes/${quoteId}`, `/deals/${dealId}/quotes/new`, '/events', `/events/${ev.id}`,
-    '/payments', '/reminders', '/staff', '/costs', '/settings', '/account', '/nope'];
+    '/payments', '/reminders', '/staff', '/costs', '/settings', '/account', '/suppliers', '/suppliers/new', `/suppliers/${sup.id}`, `/suppliers/${sup.id}/edit`, '/nope'];
   const report = {};
   for (const p of pages) {
     r = await u.get(p);

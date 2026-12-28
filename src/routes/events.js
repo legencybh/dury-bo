@@ -1,6 +1,7 @@
 'use strict';
 const express = require('express');
-const { requirePerm } = require('../app');
+const { requirePerm, can } = require('../app');
+const O = require('../lib/orders');
 const { str, num, int } = require('../util');
 const dates = require('../lib/dates');
 const R = require('../lib/reminders');
@@ -56,7 +57,7 @@ router.get('/events', async (req, res) => {
 });
 
 async function loadEvent(db, id) {
-  return await db.get(`SELECT e.*, d.title, d.stage, d.setting, d.event_type, d.guest_type, d.requirements, d.id deal_id,
+  return await db.get(`SELECT e.*, d.title, d.stage, d.setting, d.event_type, d.guest_type, d.requirements, d.venue_address, d.id deal_id,
       c.name company, k.name contact, k.phone FROM events e JOIN deals d ON d.id = e.deal_id
       LEFT JOIN companies c ON c.id = d.company_id LEFT JOIN contacts k ON k.id = d.contact_id WHERE e.id = ?`, id);
 }
@@ -75,7 +76,8 @@ router.get('/events/:id', async (req, res) => {
   const items = e.quotation_id ? await db.all('SELECT * FROM quotation_items WHERE quotation_id = ? ORDER BY section, sort', e.quotation_id) : [];
   const quote = e.quotation_id ? await db.get('SELECT * FROM quotations WHERE id = ?', e.quotation_id) : null;
   const sameDay = await db.all(`SELECT e2.id, d.title, e2.event_time FROM events e2 JOIN deals d ON d.id = e2.deal_id WHERE e2.event_date = ? AND e2.id != ? AND e2.status != 'cancelled'`, e.event_date, e.id);
-  res.render('event', { title: e.title, e, assigned, check, staff, busy, items, quote, sameDay });
+  const orders = await O.eventOrders(db, e, req.t);
+  res.render('event', { title: e.title, e, assigned, check, staff, busy, items, quote, sameDay, orders, seeCost: can(req.user, 'see_cost') });
 });
 
 router.post('/events/:id', requirePerm('event_edit'), async (req, res) => {
@@ -85,6 +87,22 @@ router.post('/events/:id', requirePerm('event_edit'), async (req, res) => {
       int(b.pax), num(b.durian_kg), num(b.actual_kg), num(b.leftover_kg), num(b.actual_expenses), str(b.feedback), req.params.id);
   req.flash('ok', '已保存。');
   res.redirect('/events/' + req.params.id);
+});
+
+// Supplier orders: change the supplier for this event, or the order status.
+router.post('/events/:id/orders/:cat', requirePerm('event_edit'), async (req, res) => {
+  const e = await req.db.get('SELECT id FROM events WHERE id = ?', req.params.id);
+  const cat = req.params.cat;
+  if (!e || !require('../lib/constants').SUPPLIER_CATS.some((c) => c.key === cat)) return res.redirect('/events');
+  const b = req.body;
+  if (b.supplier_id !== undefined) {
+    const sup = int(b.supplier_id) ? await req.db.get('SELECT id FROM suppliers WHERE id = ? AND active = 1', int(b.supplier_id)) : null;
+    await O.setOrder(req.db, e.id, cat, { supplier_id: sup ? sup.id : null, status: 'none' });
+  }
+  if (O.STATUSES.includes(b.status)) await O.setOrder(req.db, e.id, cat, { status: b.status });
+  // "Order on WhatsApp" opens WhatsApp with the order typed in, and marks the order as ordered.
+  if (b.go && /^https:\/\/wa\.me\//.test(b.go)) return res.redirect(b.go);
+  res.redirect(`/events/${e.id}#orders`);
 });
 
 router.post('/events/:id/staff', requirePerm('event_edit'), async (req, res) => {

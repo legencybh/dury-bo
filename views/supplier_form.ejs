@@ -1,0 +1,46 @@
+<%- include('partials/header') %>
+<%
+  const cats = String(s.categories || '').split(',');
+  const isDefault = !!s.default_for;
+  const star = ' <b class="req">*</b>';
+%>
+<%- include('partials/pagehead', {
+  crumbs: s.id ? [[t('供应商'), '/suppliers'], [s.name, '/suppliers/' + s.id], [t(title)]] : [[t('供应商'), '/suppliers'], [t(title)]],
+  heading: t(title),
+}) %>
+<form method="post" action="<%= s.id ? '/suppliers/' + s.id : '/suppliers' %>" class="enquiry">
+  <%- include('partials/csrf') %>
+  <h2 class="step-title"><%= t('基本资料') %></h2>
+  <section class="card block">
+    <div class="grid-form">
+      <label class="wide"><span><%= t('供应商名字') %><%- star %></span> <input name="name" required value="<%= s.name || '' %>" placeholder="Durian Supplier A"></label>
+    </div>
+    <div class="grid-form" style="margin-top:10px">
+      <div class="wide"><div class="field-label"><%= t('类别（可以选多过一个）') %></div>
+        <div class="cat-picks"><% for (const c of C.SUPPLIER_CATS) { %><label class="check cat-pick"><input type="checkbox" name="categories" value="<%= c.key %>" <%= cats.includes(c.key) ? 'checked' : '' %>> <%= t(c.label) %></label><% } %></div>
+        <label class="check" style="margin-top:8px"><input type="checkbox" name="is_default" value="1" <%= isDefault ? 'checked' : '' %>> <%= t('设为这些类别的默认供应商（活动订货会自动选它）') %></label>
+      </div>
+    </div>
+    <div class="grid-form cols-2" style="margin-top:10px">
+      <label><%= t('联系人') %> <input name="contact" value="<%= s.contact || '' %>" placeholder="Ah Meng"></label>
+      <label><%= t('电话 / WhatsApp') %> <input name="phone" value="<%= s.phone || '' %>" placeholder="012-3456789" inputmode="tel"></label>
+      <label class="wide"><%= t('地区 / 送货范围') %> <input name="area" value="<%= s.area || '' %>" placeholder="Raub, Pahang · delivers KL, Selangor"></label>
+      <label class="wide"><%= t('供应') %> <input name="supplies" value="<%= s.supplies || '' %>" placeholder="Musang King, Black Thorn"></label>
+    </div>
+    <div class="grid-form cols-3" style="margin-top:10px">
+      <label><%= t('要提前几天订') %> <input type="number" min="0" name="lead_days" value="<%= s.lead_days != null ? s.lead_days : '' %>" placeholder="2"></label>
+      <label><%= t('最少订量') %> <input name="min_order" value="<%= s.min_order || '' %>" placeholder="20 pcs"></label>
+      <label><%= t('付款方式') %> <input name="payment_terms" list="payTerms" value="<%= s.payment_terms || '' %>" placeholder="COD">
+        <datalist id="payTerms"><% for (const p of C.PAY_TERMS) { %><option value="<%= p %>"><% } %></datalist></label>
+    </div>
+    <div class="grid-form" style="margin-top:10px">
+      <% if (can('see_cost')) { %><label class="wide"><%= t('银行资料（只有 Owner 看得到）') %> <input name="bank" value="<%= s.bank || '' %>" placeholder="Maybank 1234 5678 9012"></label><% } %>
+      <label class="wide"><%= t('备注') %> <textarea name="notes" rows="3"><%= s.notes || '' %></textarea></label>
+    </div>
+  </section>
+  <div class="formbar">
+    <span class="hint"><%= can('see_cost') ? t('保存后可以在供应商页面加价格表。') : '' %></span>
+    <span class="formbar-btns"><a class="btn" href="<%= s.id ? '/suppliers/' + s.id : '/suppliers' %>"><%= t('取消 Cancel') %></a><button class="primary"><%= t('保存') %></button></span>
+  </div>
+</form>
+<%- include('partials/footer') %>

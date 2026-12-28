@@ -37,6 +37,7 @@ const PERMS = {
   event_edit: ['owner', 'sales', 'ops'],
   staff_edit: ['owner', 'ops'],
   payments: ['owner', 'sales', 'ops'],
+  supplier_edit: ['owner', 'ops'],
 };
 
 function can(user, perm) {
@@ -190,6 +191,7 @@ async function createApp(db) {
   app.use(require('./routes/admin'));
   app.use(require('./routes/push'));
   app.use(require('./routes/mail'));
+  app.use(require('./routes/suppliers'));
 
   // Email and Chat are in the menu but not built yet.
   const soon = (title, message) => (req, res) => res.render('message', { title, message });

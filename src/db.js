@@ -197,6 +197,39 @@ CREATE TABLE IF NOT EXISTS push_log (
   PRIMARY KEY (user_id, reminder_id)
 );
 
+-- Suppliers. categories / default_for are comma lists of SUPPLIER_CATS keys;
+-- default_for = the categories this supplier is the default for (one default per category).
+CREATE TABLE IF NOT EXISTS suppliers (
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL,
+  categories TEXT NOT NULL DEFAULT '',
+  default_for TEXT NOT NULL DEFAULT '',
+  contact TEXT, phone TEXT, area TEXT, supplies TEXT,
+  lead_days INTEGER, min_order TEXT, payment_terms TEXT, bank TEXT, notes TEXT,
+  active INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+-- Supplier cost prices. A new price is a new row, so older prices stay for comparison.
+CREATE TABLE IF NOT EXISTS supplier_prices (
+  id INTEGER PRIMARY KEY,
+  supplier_id INTEGER NOT NULL REFERENCES suppliers(id) ON DELETE CASCADE,
+  product_id INTEGER REFERENCES products(id) ON DELETE SET NULL,
+  item TEXT NOT NULL,
+  unit TEXT,
+  cost REAL,
+  effective_date TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+-- What we order from suppliers for an event, one row per supplier category. Lines come from the event's quote.
+CREATE TABLE IF NOT EXISTS event_orders (
+  id INTEGER PRIMARY KEY,
+  event_id INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+  cat TEXT NOT NULL,
+  supplier_id INTEGER REFERENCES suppliers(id) ON DELETE SET NULL,
+  status TEXT NOT NULL DEFAULT 'none',
+  ordered_at TEXT, delivered_at TEXT,
+  UNIQUE (event_id, cat)
+);
 -- Customer emails / WhatsApp messages pulled in automatically. addr = the customer's email (lower case)
 -- or phone digits; a message shows on every enquiry whose contact has that email or phone.
 CREATE TABLE IF NOT EXISTS messages (

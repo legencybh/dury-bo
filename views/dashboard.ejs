@@ -27,10 +27,10 @@
     <% for (const td of todo) { %>
       <div class="drow">
         <span class="pill <%= td.tone %>"><%= t(td.tag) %></span>
-        <span class="grow"><% if (td.dealId) { %><a href="<%= td.quoteId ? '/quotes/' + td.quoteId : '/deals/' + td.dealId %>"><%= t(td.text) %></a><% } else { %><%= t(td.text) %><% } %>
-          <% if (t.late) { %><span class="red small"><%= t('（') %><%= d(t.late) %> <%= t('到期）') %></span><% } %></span>
-        <% if (t.wa) { %><a class="obtn" href="<%= t.wa %>" target="_blank" rel="noopener">WhatsApp</a><% } %>
-        <% if (t.reminderId) { %><form method="post" action="/reminders/<%= t.reminderId %>/done" class="inline"><%- include('partials/csrf') %><input type="hidden" name="back" value="/"><button class="small"><%= t('完成') %></button></form><% } %>
+        <span class="grow"><% if (td.href || td.dealId) { %><a href="<%= td.href || (td.quoteId ? '/quotes/' + td.quoteId : '/deals/' + td.dealId) %>"><%= t(td.text) %></a><% } else { %><%= t(td.text) %><% } %>
+          <% if (td.late) { %><span class="red small"><%= t('（') %><%= d(td.late) %> <%= t('到期）') %></span><% } %></span>
+        <% if (td.wa) { %><a class="obtn" href="<%= td.wa %>" target="_blank" rel="noopener">WhatsApp</a><% } %>
+        <% if (td.reminderId) { %><form method="post" action="/reminders/<%= td.reminderId %>/done" class="inline"><%- include('partials/csrf') %><input type="hidden" name="back" value="/"><button class="small"><%= t('完成') %></button></form><% } %>
       </div>
     <% } %>
     <p class="more"><a href="/reminders"><%= t('全部提醒 →') %></a><% if (upcomingReminders) { %> <span class="muted"><%= t('（未来 7 天还有') %> <%= upcomingReminders %> <%= t('个）') %></span><% } %></p>

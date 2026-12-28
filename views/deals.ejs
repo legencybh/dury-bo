@@ -1,7 +1,7 @@
 <%- include('partials/header') %>
 <%
   const base = '/deals/' + tab.path;
-  const state = { view: view === 'board' ? 'board' : '', q: q || '', stage, setting, owner, from, sort, dir };
+  const state = { q: q || '', stage, setting, owner, from, sort, dir };
   const link = (o) => { const qs = new URLSearchParams(Object.entries({ ...state, ...o }).filter(([, v]) => v)).toString(); return base + (qs ? '?' + qs : ''); };
   const sortLink = (key) => link({ sort: key, dir: sort === key && dir === 'asc' ? 'desc' : 'asc', page: '' });
   const arrow = (key) => (sort === key ? (dir === 'asc' ? ' ↑' : ' ↓') : '');
@@ -25,7 +25,6 @@
 </div>
 
 <form class="toolbar card" method="get" action="<%= base %>" id="dealSearch">
-  <% if (view === 'board') { %><input type="hidden" name="view" value="board"><% } %>
   <input type="hidden" name="sort" value="<%= sort %>"><input type="hidden" name="dir" value="<%= dir %>">
   <label class="search"><%- icon('search') %><input name="q" value="<%= q || '' %>" placeholder="<%= t('搜客户、联络人、电话、地点') %>" autocomplete="off"></label>
   <% if (tab.stages.length > 1) { %>
@@ -36,40 +35,16 @@
   <label class="datef <%= q ? 'off' : '' %>" title="<%= q ? t('搜索时会找所有日期') : t('显示这天以后的活动，和还没定日期的询问') %>"><span><%= t('活动日期从') %></span><input type="date" name="from" value="<%= from %>" min="2020-01-01" max="2035-12-31"></label>
   <% if (from) { %><a class="btn ghost" href="<%= link({ from: '', page: '' }) %>"><%= t('全部日期') %></a><% } %>
   <button class="primary"><%= t('搜') %></button>
-  <% if (filtered) { %><a class="btn" href="<%= base %><%= view === 'board' ? '?view=board' : '' %>"><%= t('清除') %></a><% } %>
-  <span class="spacer"></span>
-  <span class="seg"><a class="<%= view === 'list' ? 'on' : '' %>" href="<%= link({ view: '' }) %>"><%= t('列表') %></a><a class="<%= view === 'board' ? 'on' : '' %>" href="<%= link({ view: 'board' }) %>"><%= t('看板') %></a></span>
+  <% if (filtered) { %><a class="btn" href="<%= base %>"><%= t('清除') %></a><% } %>
 </form>
 
-<% if (canNew || (canDel && view === 'list')) { %>
+<% if (canNew || canDel) { %>
 <div class="actionbar">
   <% if (canNew) { %><a class="btn primary" href="/deals/new"><%= t('+ 新询问') %></a><% } %>
-  <% if (canDel && view === 'list') { %><button type="button" class="btn danger" id="bulkDelBtn" disabled><%= t('- 删除') %> <span id="selCount"></span></button><% } %>
+  <% if (canDel) { %><button type="button" class="btn danger" id="bulkDelBtn" disabled><%= t('- 删除') %> <span id="selCount"></span></button><% } %>
 </div>
 <% } %>
 
-<% if (view === 'board') { %>
-<form method="post" action="/deals/delete" id="boardDel">
-<%- include('partials/csrf') %><input type="hidden" name="back" value="<%= originalUrl %>"><% if (canDel) { %><input type="hidden" name="ids" value=""><% } %>
-<div class="board2">
-  <% for (const st of (stage ? [stage] : tab.stages)) { const list = rows.filter((r) => r.stage === st); const sum = list.reduce((a, r) => a + (Number(r.amount) || 0), 0); %>
-    <section class="lane st-<%= st %>">
-      <header><span class="dot"></span><b><%= t(C.STAGE_LABEL[st]) %></b><em><%= list.length %></em><% if (sum) { %><small>RM <%= fmt(sum) %></small><% } %></header>
-      <% for (const r of list) { %>
-        <div class="dcard" onclick="if (!event.target.closest('a, button')) location.href='/deals/<%= r.id %>'">
-          <div class="dcard-top"><a class="dcard-name" href="/deals/<%= r.id %>"><b><%= r.company || r.title %></b></a><% if (r.due) { %><span class="due" title="<%= t('有到期的跟进') %>"><%- icon('bell') %><%= r.due %></span><% } %></div>
-          <div class="muted small"><%- icon('cal') %> <%= when(r) %><%= r.pax ? ' · ' + r.pax + ' pax' : '' %><%= r.setting === 'instore' ? ' · ' + t('店内') : '' %></div>
-          <div class="dcard-foot"><% if (r.amount) { %><span class="amt">RM <%= fmt(r.amount) %></span><% } else { %><span class="muted small"><%= t('还没报价') %></span><% } %><span class="dcard-act"><% if (r.owner) { %><span class="av sm" title="<%= r.owner %>"><%= r.owner.trim().charAt(0).toUpperCase() %></span><% } %>
-            <a class="icon-btn sm" href="/deals/<%= r.id %><%= canEdit ? '/edit' : '' %>" title="<%= canEdit ? t('编辑') : t('查看') %>"><%- icon(canEdit ? 'edit' : 'search') %></a>
-            <% if (canDel) { %><button type="button" class="icon-btn sm del" data-id="<%= r.id %>" data-name="<%= r.company || r.title %>" title="<%= t('删除') %>"><%- icon('trash') %></button><% } %></span></div>
-        </div>
-      <% } %>
-      <% if (!list.length) { %><p class="lane-empty"><%= t('没有询问') %></p><% } %>
-    </section>
-  <% } %>
-</div>
-</form>
-<% } else { %>
 <form class="tablecard" method="post" action="/deals/delete" id="bulkDel">
 <%- include('partials/csrf') %><input type="hidden" name="back" value="<%= originalUrl %>">
 <table class="data deals-table">
@@ -124,7 +99,6 @@
 </div>
 <% } %>
 </form>
-<% } %>
 <script>
 // Filters apply as soon as they change; typing searches after a short pause.
 (function () {
@@ -158,17 +132,6 @@
     });
   });
   sync();
-})();
-// Board cards: the bin icon removes that one enquiry.
-(function () {
-  var form = document.getElementById('boardDel'); if (!form) return;
-  form.querySelectorAll('button.del').forEach(function (b) {
-    b.addEventListener('click', function () {
-      if (!confirm(<%- JSON.stringify(t('确定删除这笔询问吗？')) %> + '\n' + b.dataset.name + '\n\n' + <%- JSON.stringify(t('它的报价、活动、提醒和记录也会一起删除，删除后不能恢复。')) %>)) return;
-      form.querySelector('input[name=ids]').value = b.dataset.id;
-      form.submit();
-    });
-  });
 })();
 </script>
 <%- include('partials/footer') %>

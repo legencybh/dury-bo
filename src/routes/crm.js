@@ -91,7 +91,6 @@ const SORTS = {
 async function dealsPage(req, res, tab, extra = {}) {
   const db = req.db;
   const query = { ...req.query, ...extra };
-  const view = query.view === 'board' ? 'board' : 'list';
   const stage = tab.stages.includes(query.stage) ? query.stage : '';
   const stages = stage ? [stage] : tab.stages;
   const q = str(query.q);
@@ -121,13 +120,11 @@ async function dealsPage(req, res, tab, extra = {}) {
   const pages = Math.max(1, Math.ceil(stats.n / PAGE_SIZE));
   const page = Math.min(pages, Math.max(1, parseInt(query.page, 10) || 1));
   const order = `ORDER BY ${SORTS[sort]} ${dir}, d.id DESC`;
-  const rows = view === 'board'
-    ? await db.all(`SELECT d.* ${base} ${order} LIMIT 500`, ...args)
-    : await db.all(`SELECT d.* ${base} ${order} LIMIT ${PAGE_SIZE} OFFSET ${(page - 1) * PAGE_SIZE}`, ...args);
+  const rows = await db.all(`SELECT d.* ${base} ${order} LIMIT ${PAGE_SIZE} OFFSET ${(page - 1) * PAGE_SIZE}`, ...args);
   const users = await db.all('SELECT id, name FROM users WHERE active = 1 ORDER BY name');
   res.render('deals', {
     title: tab.label, tab, tabs: DEAL_TABS, rows, stats, page, pages, pageSize: PAGE_SIZE,
-    view, stage, q, setting, owner: query.owner === 'me' ? 'me' : owner, from, today, sort, dir: dir.toLowerCase(), users,
+    stage, q, setting, owner: query.owner === 'me' ? 'me' : owner, from, today, sort, dir: dir.toLowerCase(), users,
   });
 }
 

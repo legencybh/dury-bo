@@ -34,7 +34,7 @@
     <div class="grid-form">
       <label class="wide"><span><%= t('公司名称') %> <b class="req">*</b></span> <input name="company_name" required id="companyName" list="companies" value="<%= companyName %>" placeholder="ABC Company / ABC Company Sdn Bhd" autocomplete="off"></label>
       <datalist id="companies"><% for (const c of companies) { %><option value="<%= c.name %>"><% } %></datalist>
-      <label class="wide"><%= t('公司地址') %> <textarea name="company_address" id="companyAddress" rows="3"><%= company ? (company.address || '') : '' %></textarea></label>
+      <label class="wide"><span><%= t('公司地址') %> <b class="req">*</b></span> <textarea name="company_address" id="companyAddress" required rows="3"><%= company ? (company.address || '') : '' %></textarea></label>
     </div>
     <div class="grid-form contact-row">
       <label><%= t('称呼') %> <select name="contact_salutation"><option value=""><%= t('请选择') %></option>

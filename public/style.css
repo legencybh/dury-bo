@@ -418,8 +418,8 @@ html[data-theme="dark"] .due-pill { background: #3a1d17; }
 .btn.danger:disabled { opacity: .45; cursor: not-allowed; }
 .deals-table thead th { background: var(--green); color: #fff; border-bottom: 0; }
 .deals-table thead th a, .deals-table thead th a:hover { color: #fff; }
-.deals-table tbody tr:nth-child(even) td { background: #faf8f3; }
-.deals-table tbody tr:hover td { background: var(--tint); }
+.deals-table tbody tr:nth-child(even) td { background: #f2f4f7; }
+.deals-table tbody tr:hover td { background: #e7ebf0; }
 .deals-table tbody tr.sel td { background: #fff4e0; }
 .deals-table th.chk, .deals-table td.chk { width: 36px; text-align: center; padding-right: 0; }
 .deals-table input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--orange); cursor: pointer; }
@@ -437,3 +437,14 @@ html[data-theme="dark"] .deals-table tbody tr.sel td { background: #3a2f1c; }
 html[data-theme="dark"] .btn.danger { background: transparent; border-color: #6b3a26; }
 .deals-table tbody tr.sel:hover td { background: #ffecc7; }
 .pager-gap { padding: 0 4px; color: var(--muted); }
+/* Page footer (every page) */
+.shell { display: flex; flex-direction: column; }
+.shell > main { flex: 1; padding-bottom: 28px; }
+.site-foot { padding: 14px 28px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); text-align: center; }
+body.plain .site-foot { border-top: 0; }
+/* Enquiries table: headers centred; numbers, stage, follow-up, owner and actions centred */
+.deals-table thead th { text-align: center; }
+table.data.deals-table td.num, table.data.deals-table td.c, table.data.deals-table thead th { text-align: center !important; }
+/* Green stage pills a shade stronger so they stand out on the striped rows */
+.deals-table .s-new, .deals-table .s-qualifying, .deals-table .s-confirmed, .deals-table .s-preparing, .deals-table .s-done { background: #d9ebdd; }
+html[data-theme="dark"] .deals-table tbody tr:hover td { background: #2c3328; }

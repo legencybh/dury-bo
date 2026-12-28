@@ -31,7 +31,7 @@
   <section class="card block">
     <div class="block-head"><span class="badge">1</span><b><%= t('公司与联络人') %></b></div>
     <div class="grid-form">
-      <label><%= t('公司名称') %> <input name="company_name" id="companyName" list="companies" value="<%= companyName %>" placeholder="<%= t('打字会出现已有客户') %>" autocomplete="off">
+      <label class="wide"><%= t('公司名称') %> <input name="company_name" id="companyName" list="companies" value="<%= companyName %>" placeholder="ABC Company / ABC Company Sdn Bhd" autocomplete="off">
         <span class="hint"><%= t('选了已有客户，地址自动带进来') %></span></label>
       <datalist id="companies"><% for (const c of companies) { %><option value="<%= c.name %>"><% } %></datalist>
       <label class="wide"><%= t('公司地址') %> <input name="company_address" id="companyAddress" value="<%= company ? (company.address || '') : '' %>">

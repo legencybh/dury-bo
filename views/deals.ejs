@@ -8,6 +8,8 @@
   const when = (r) => r.event_date ? d(r.event_date) : (r.event_date_text || t('日期未定'));
   const filtered = q || stage || setting || owner || from;
   const canDel = can('deal_delete'), canEdit = can('crm_edit');
+  // New enquiries start from All, so staff search for an old enquiry first and avoid duplicates.
+  const canNew = canEdit && tab.key === 'all';
 %>
 <%- include('partials/pagehead', {
   crumbs: [[t('询问 Enquiries'), '/deals'], [t(tab.label)]],
@@ -39,9 +41,9 @@
   <span class="seg"><a class="<%= view === 'list' ? 'on' : '' %>" href="<%= link({ view: '' }) %>"><%= t('列表') %></a><a class="<%= view === 'board' ? 'on' : '' %>" href="<%= link({ view: 'board' }) %>"><%= t('看板') %></a></span>
 </form>
 
-<% if (canEdit || canDel) { %>
+<% if (canNew || (canDel && view === 'list')) { %>
 <div class="actionbar">
-  <% if (canEdit) { %><a class="btn primary" href="/deals/new"><%= t('+ 新询问') %></a><% } %>
+  <% if (canNew) { %><a class="btn primary" href="/deals/new"><%= t('+ 新询问') %></a><% } %>
   <% if (canDel && view === 'list') { %><button type="button" class="btn danger" id="bulkDelBtn" disabled><%= t('- 删除') %> <span id="selCount"></span></button><% } %>
 </div>
 <% } %>

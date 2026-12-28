@@ -468,3 +468,8 @@ html[data-theme="dark"] table.data.deals-table tbody tr:hover td { background: #
 @media (max-width: 900px) { .who { display: none; } }
 .icon-btn.view:hover { color: #fff; background: var(--green); border-color: var(--green); }
 .icon-btn.edit:hover { color: #fff; background: var(--orange); border-color: var(--orange); }
+
+/* Enquiry form: save bar at the end of the form (not sticky), Cancel then Save on the right */
+.formbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 22px 0 6px; padding-top: 16px; border-top: 1px solid var(--line); }
+.formbar-btns { display: flex; gap: 10px; margin-left: auto; }
+.formbar-btns .btn, .formbar-btns .primary { padding: 10px 26px; font-size: 15px; }

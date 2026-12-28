@@ -14,7 +14,10 @@ test('enquiry form: customer details, venue and checklist flow into the quote', 
 
   let r = await owner.get('/deals/new');
   assert.strictEqual(r.status, 200);
-  assert.match(r.text, /第 1 步 · 客户资料/);
+  assert.match(r.text, /第 1 步 · 客户详情/);
+  assert.match(r.text, /第 4 步 · 询问来源/);
+  assert.match(r.text, /class="site-foot"/, 'the form has the footer');
+  assert.match(r.text, /href="\/deals\/all" class="on"/, 'All Enquiries is lit in the sub menu');
   assert.match(r.text, /Dining Utensils &amp; Consumables/);
   assert.match(r.text, /Event Manpower/);
 

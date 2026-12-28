@@ -16,48 +16,34 @@
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
   const brandedNames = cat.durian.filter((p) => p.cost_group === 'BRANDED').map((p) => p.name).join(t('、'));
 %>
-<h1><%= t(title) %></h1>
+<%- include('partials/pagehead', {
+  crumbs: deal.id
+    ? [[t('询问 Enquiries'), '/deals'], [t('所有询问'), '/deals/all'], [deal.title || ('#' + deal.id), '/deals/' + deal.id], [t(title)]]
+    : [[t('询问 Enquiries'), '/deals'], [t('所有询问'), '/deals/all'], [t(title)]],
+  heading: t(title),
+}) %>
 <form method="post" action="<%= deal.id ? '/deals/' + deal.id : '/deals' %>" class="enquiry" id="enquiryForm"
   data-kg-per-pax="<%= settings.default_kg_per_pax %>" data-cutter-max="<%= settings.cutter_max_kg %>" data-crew-pax="<%= settings.crew_pax_per_person %>">
   <%- include('partials/csrf') %>
-  <nav class="steps" aria-label="<%= t('询问表格的三个部分') %>">
-    <a href="#step1"><%= t('1 客户资料') %></a><a href="#step2"><%= t('2 活动和榴莲') %></a><a href="#step3"><%= t('3 服务和免费项目') %></a>
-  </nav>
 
   <!-- ========== Step 1 ========== -->
-  <h2 class="step-title" id="step1"><%= t('Step 1 · 客户资料') %></h2>
+  <h2 class="step-title" id="step1"><%= t('Step 1 · 客户详情') %></h2>
   <section class="card block">
-    <div class="block-head"><span class="badge">1</span><b><%= t('客户（印在 Bill To）') %></b><span class="to">→ Bill To</span></div>
+    <div class="block-head"><span class="badge">1</span><b><%= t('公司和联络人（印在 Bill To / Attn）') %></b><span class="to">→ Bill To / Attn</span></div>
     <div class="grid-form">
-      <label><%= t('公司名') %> <input name="company_name" id="companyName" list="companies" value="<%= companyName %>" placeholder="<%= t('打字会出现已有客户') %>" autocomplete="off">
+      <label><%= t('公司名称') %> <input name="company_name" id="companyName" list="companies" value="<%= companyName %>" placeholder="<%= t('打字会出现已有客户') %>" autocomplete="off">
         <span class="hint"><%= t('选了已有客户，地址自动带进来') %></span></label>
       <datalist id="companies"><% for (const c of companies) { %><option value="<%= c.name %>"><% } %></datalist>
-      <label class="wide"><%= t('公司地址（账单）') %> <input name="company_address" id="companyAddress" value="<%= company ? (company.address || '') : '' %>">
-        <span class="hint"><%= t('存在客户资料里，下次自动带') %></span></label>
-    </div>
-  </section>
-
-  <section class="card block">
-    <div class="block-head"><span class="badge">2</span><b><%= t('联络人（印在 Attn / Tel）') %></b><span class="to">→ Attn</span></div>
-    <div class="grid-form">
+      <label class="wide"><%= t('公司地址') %> <input name="company_address" id="companyAddress" value="<%= company ? (company.address || '') : '' %>">
+        <span class="hint"><%= t('印在报价单的 Bill To，存在客户资料里，下次自动带') %></span></label>
       <label><%= t('称呼') %> <select name="contact_salutation"><option value=""></option>
         <% for (const s of C.SALUTATIONS) { %><option <%= k.salutation === s ? 'selected' : '' %>><%= s %></option><% } %></select>
         <span class="hint">Mr / Ms / Dr / Dato' / Datin</span></label>
-      <label><%= t('全名') %> <input name="contact_name" value="<%= k.name || '' %>"></label>
-      <label><%= t('电话 / WhatsApp') %> <input name="contact_phone" value="<%= k.phone || '' %>" placeholder="012-3456789" inputmode="tel"></label>
+      <label><%= t('全名 Full Name') %> <input name="contact_name" value="<%= k.name || '' %>"></label>
+      <label><%= t('电话号码') %> <input name="contact_phone" value="<%= k.phone || '' %>" placeholder="012-3456789" inputmode="tel"></label>
+      <label><%= t('电邮地址') %> <input name="contact_email" type="email" value="<%= k.email || '' %>"></label>
       <label><%= t('职位') %> <input name="contact_position" value="<%= k.position || '' %>" placeholder="HR Executive">
         <span class="hint"><%= t('知道是谁在决定') %></span></label>
-      <label><%= t('电邮') %> <input name="contact_email" type="email" value="<%= k.email || '' %>"></label>
-    </div>
-  </section>
-
-  <section class="card block">
-    <div class="block-head"><span class="badge">3</span><b><%= t('询问来源') %></b></div>
-    <div class="grid-form">
-      <label><%= t('来源') %> <select name="source"><option value=""></option><% for (const s of C.SOURCES) { %><option value="<%= s %>" <%= deal.source === s ? 'selected' : '' %>><%= t(s) %></option><% } %></select></label>
-      <label><%= t('询问日期') %> <input type="date" name="enquiry_date" value="<%= deal.enquiry_date || '' %>"></label>
-      <label><%= t('负责人') %> <select name="owner_id"><% for (const u of users) { %><option value="<%= u.id %>" <%= deal.owner_id === u.id ? 'selected' : '' %>><%= u.name %></option><% } %></select></label>
-      <label class="wide"><%= t('标题（不填会自动用 客户名 + 日期）') %> <input name="title" value="<%= deal.title || '' %>"></label>
     </div>
   </section>
 
@@ -124,8 +110,22 @@
     <% if (!deal.id) { %><label class="stack-label"><%= t('第一条备注（客户原话、WhatsApp 内容）') %> <textarea name="first_note" rows="3"></textarea></label><% } %>
   </section>
 
-  <div class="savebar"><button class="primary"><%= t('保存') %></button>
-    <span class="hint"><%= t('勾了榴莲、水果或服务，卡片会自动移到「收集资料」。没有的项目可以在 设定 › 产品 加。') %></span></div>
+  <!-- ========== Step 4 ========== -->
+  <h2 class="step-title" id="step4"><%= t('Step 4 · 询问来源') %></h2>
+  <section class="card block">
+    <div class="block-head"><span class="badge">1</span><b><%= t('询问来源') %></b></div>
+    <div class="grid-form">
+      <label><%= t('来源') %> <select name="source"><option value=""></option><% for (const s of C.SOURCES) { %><option value="<%= s %>" <%= deal.source === s ? 'selected' : '' %>><%= t(s) %></option><% } %></select></label>
+      <label><%= t('询问日期') %> <input type="date" name="enquiry_date" value="<%= deal.enquiry_date || '' %>"></label>
+      <label><%= t('负责人') %> <select name="owner_id"><% for (const u of users) { %><option value="<%= u.id %>" <%= deal.owner_id === u.id ? 'selected' : '' %>><%= u.name %></option><% } %></select></label>
+      <label class="wide"><%= t('标题（不填会自动用 客户名 + 日期）') %> <input name="title" value="<%= deal.title || '' %>"></label>
+    </div>
+  </section>
+
+  <div class="formbar">
+    <span class="hint"><%= t('勾了榴莲、水果或服务，卡片会自动移到「收集资料」。没有的项目可以在 设定 › 产品 加。') %></span>
+    <span class="formbar-btns"><a class="btn" href="<%= deal.id ? '/deals/' + deal.id : '/deals/all' %>"><%= t('取消 Cancel') %></a><button class="primary"><%= t('保存') %></button></span>
+  </div>
 </form>
 <script src="/static/enquiry.js?v=<%= v %>"></script>
 <script>window.COMPANY_ADDR = <%- JSON.stringify(Object.fromEntries(companies.map((c) => [c.name.toLowerCase(), c.address || '']))).replace(/</g, '\\u003c') %>;</script>

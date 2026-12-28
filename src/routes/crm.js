@@ -217,7 +217,7 @@ router.get('/deals/new', requirePerm('crm_edit'), async (req, res) => {
   const company = req.query.company ? await req.db.get('SELECT * FROM companies WHERE id = ?', req.query.company) : null;
   const opts = await formOptions(req.db);
   res.render('deal_form', {
-    title: '新询问', deal: { owner_id: req.user.id, enquiry_date: dates.today(), company_id: company && company.id },
+    title: '添加新询问', deal: { owner_id: req.user.id, enquiry_date: dates.today(), company_id: company && company.id },
     company, contact: null, items: E.defaultItems(opts.cat), ...opts,
   });
 });

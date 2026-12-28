@@ -17,11 +17,11 @@
   desc: t(tab.desc),
 }) %>
 
-<div class="mini-stats">
-  <div><span><%= t('询问') %></span><b><%= stats.n %></b></div>
-  <div><span><%= t('报价金额') %></span><b>RM <%= fmt(stats.amount) %></b></div>
-  <div class="<%= stats.due ? 'warn' : '' %>"><span><%= t('有到期跟进') %></span><b><%= stats.due || 0 %></b></div>
-  <div><span><%= t('还没报价') %></span><b><%= stats.noquote || 0 %></b></div>
+<div class="kpis">
+  <div class="kpi k-green"><div class="kpi-top"><span><%= t('询问总数') %></span><i><%- icon('inbox') %></i></div><b><%= stats.n %></b><small><%= t('本月新增 {n} 笔', { n: stats.newmonth || 0 }) %></small></div>
+  <div class="kpi k-orange"><div class="kpi-top"><span><%= t('报价总值') %></span><i><%- icon('wallet') %></i></div><b>RM <%= fmt(stats.amount) %></b><small><%= t('{n} 笔询问的最新报价', { n: stats.quoted || 0 }) %></small></div>
+  <div class="kpi k-red"><div class="kpi-top"><span><%= t('需要跟进') %></span><i><%- icon('bell') %></i></div><b><%= stats.due || 0 %></b><small><%= t('跟进日期已到或已过') %></small></div>
+  <div class="kpi k-brown"><div class="kpi-top"><span><%= t('等待报价') %></span><i><%- icon('file') %></i></div><b><%= stats.noquote || 0 %></b><small><%= t('还在进行、还没报价的询问') %></small></div>
 </div>
 
 <form class="toolbar card" method="get" action="<%= base %>" id="dealSearch">

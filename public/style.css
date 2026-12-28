@@ -452,3 +452,22 @@ html[data-theme="dark"] .deals-table tbody tr:hover td { background: #2c3328; }
 .toolbar select { -webkit-appearance: none; appearance: none; padding-right: 28px; cursor: pointer;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a847c' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   background-repeat: no-repeat; background-position: right 7px center; background-size: 14px; }
+/* Enquiries summary cards (DropX gradient style, Dury colours) */
+.kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px; }
+.kpi { position: relative; overflow: hidden; border-radius: 14px; padding: 18px 20px; color: #fff; box-shadow: 0 6px 18px -10px rgb(0 0 0 / .45); }
+.kpi::before, .kpi::after { content: ''; position: absolute; border-radius: 50%; background: rgb(255 255 255 / .10); }
+.kpi::before { width: 84px; height: 84px; right: -14px; top: -14px; }
+.kpi::after { width: 104px; height: 104px; right: -22px; bottom: -30px; background: rgb(255 255 255 / .06); }
+.kpi > * { position: relative; }
+.kpi-top { display: flex; align-items: center; justify-content: space-between; }
+.kpi-top span { font-size: 13px; font-weight: 600; color: rgb(255 255 255 / .88); }
+.kpi-top i { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 9px; background: rgb(255 255 255 / .18); }
+.kpi-top .ico { width: 17px; height: 17px; stroke: #fff; }
+.kpi b { display: block; font-size: 26px; font-weight: 800; margin-top: 6px; letter-spacing: -.01em; }
+.kpi small { display: block; margin-top: 4px; font-size: 12px; color: rgb(255 255 255 / .78); }
+.k-green { background: linear-gradient(135deg, #24572f 0%, #193f25 100%); }
+.k-orange { background: linear-gradient(135deg, #f9a026 0%, #e07f0a 100%); }
+.k-red { background: linear-gradient(135deg, #e2643a 0%, #c2410c 100%); }
+.k-brown { background: linear-gradient(135deg, #b98257 0%, #8f5f3b 100%); }
+@media (max-width: 1100px) { .kpis { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 560px) { .kpis { grid-template-columns: 1fr; } }

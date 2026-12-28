@@ -1,10 +1,5 @@
 <%- include('partials/header') %>
-<div class="crumb"><%= t('主页') %> / <%= t('总览') %></div>
-<div class="dash-head">
-  <h1><%= t('总览') %></h1>
-  <span class="muted"><%= countdown == null ? t('榴莲季进行中（6–8 月）') : t('榴莲季倒数：距离 6 月还有 {n} 天', { n: countdown }) %></span>
-  <% if (can('crm_edit')) { %><a class="btn primary" href="/deals/new"><%= t('+ 新询问') %></a><% } %>
-</div>
+<%- include('partials/pagehead', { crumbs: [[t('总览')]], heading: t('总览'), desc: countdown == null ? t('榴莲季进行中（6–8 月）') : t('榴莲季倒数：距离 6 月还有 {n} 天', { n: countdown }), actions: can('crm_edit') ? `<a class="btn primary" href="/deals/new">${t('+ 新询问')}</a>` : '' }) %>
 
 <% if (needCost || alerts.length) { %>
 <div class="alertbar">

@@ -1,5 +1,5 @@
 <%- include('partials/header') %>
-<h1><%= t('每日榴莲进价（只有 Owner 看得到）') %></h1>
+<%- include('partials/pagehead', { crumbs: [[t('每日进价')]], heading: t('每日进价'), desc: t('记录每天的榴莲进价，系统自动算出建议卖价。只有老板看得到。'), actions: '' }) %>
 <div class="grid2">
   <section class="card">
     <h2><%= t('记录进价 RM / kg') %></h2>

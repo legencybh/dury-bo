@@ -635,5 +635,13 @@
  "全部场景": "All settings",
  "有到期的跟进": "Follow-up due",
  "还没报价": "No quote yet",
- "没有询问": "No enquiries"
+ "没有询问": "No enquiries",
+ "所有公司和联络人，看他们询问过几次、成交过几次。": "All companies and contacts, with how many times they enquired and booked.",
+ "所有报价单和它们的状态，可以直接打开 PDF。": "Every quotation and its status, with a link to the PDF.",
+ "每个月的活动、人手安排，和要提前订的榴莲。": "Events by month, with staffing and how much durian to order.",
+ "订金和尾款：谁还没付、哪些已经逾期。": "Deposits and balances: who still owes and what is overdue.",
+ "每个询问要跟进的事，按日期排好。做完按「完成」，没空就「延后」。": "Follow-ups for every enquiry, by date. Press Done when finished, or Snooze.",
+ "记录每天的榴莲进价，系统自动算出建议卖价。只有老板看得到。": "Record the daily durian cost and the system works out the suggested price. Only the owner sees this.",
+ "系统规则、公司资料、产品价格和登入账号。": "System rules, company details, product prices and user accounts.",
+ "每日进价": "Daily cost"
 }

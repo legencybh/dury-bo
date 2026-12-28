@@ -378,3 +378,10 @@ html[data-theme="dark"] .tile { background: var(--card); border-color: var(--lin
 .dcard .amt { font-weight: 700; font-size: 14px; }
 .av.sm { width: 24px; height: 24px; font-size: 11px; }
 .lane-empty { margin: 4px; padding: 18px 8px; text-align: center; color: var(--muted); font-size: 13px; border: 1px dashed var(--line); border-radius: 10px; }
+/* Shared page pieces: tables in cards, tab notes, detail-page breadcrumbs */
+table.data { background: var(--card); border-radius: 14px; overflow: hidden; box-shadow: var(--shadow); border: 1px solid var(--line); border-collapse: separate; border-spacing: 0; }
+table.data th, table.data td { padding: 10px 12px; }
+table.data tbody tr:last-child td { border-bottom: 0; }
+table.data tbody tr:hover td { background: var(--soft); }
+.tabs .tabs-note { margin-left: auto; align-self: center; font-size: 13px; color: var(--muted); padding: 0 6px; white-space: nowrap; }
+main > .crumbs { margin-bottom: 8px; }

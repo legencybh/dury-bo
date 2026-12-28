@@ -1,9 +1,9 @@
 <%- include('partials/header') %>
-<h1><%= t('报价单 Quotations') %></h1>
-<form class="filters" method="get">
+<%- include('partials/pagehead', { crumbs: [[t('报价单 Quotations')]], heading: t('报价单 Quotations'), desc: t('所有报价单和它们的状态，可以直接打开 PDF。'), actions: '' }) %>
+<form class="toolbar card" method="get">
   <select name="status" onchange="this.form.submit()"><option value=""><%= t('全部状态') %></option>
     <% for (const s of ['draft','sent','accepted','rejected','superseded']) { %><option value="<%= s %>" <%= status === s ? 'selected' : '' %>><%= qs(s) %></option><% } %></select>
-  <input name="q" value="<%= q || '' %>" placeholder="<%= t('编号 / 客户') %>"><button><%= t('搜') %></button>
+  <label class="search"><%- icon('search') %><input name="q" value="<%= q || '' %>" placeholder="<%= t('编号 / 客户') %>"></label><button class="primary"><%= t('搜') %></button>
 </form>
 <table class="data">
   <thead><tr><th><%= t('编号') %></th><th><%= t('日期') %></th><th><%= t('客户') %></th><th><%= t('活动日期') %></th><th><%= t('状态') %></th><th class="num"><%= t('总额 RM') %></th><th></th></tr></thead>

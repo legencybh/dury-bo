@@ -405,7 +405,7 @@ html[data-theme="dark"] .due-pill { background: #3a1d17; }
 .deals-table tbody tr.sel td { background: #fff4e0; }
 .deals-table th.chk, .deals-table td.chk { width: 36px; text-align: center; padding-right: 0; }
 .deals-table input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--orange); cursor: pointer; }
-.deals-table th.act, .deals-table td.act { width: 84px; text-align: center; white-space: nowrap; }
+.deals-table th.act, .deals-table td.act { width: 118px; text-align: center; white-space: nowrap; }
 .icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--muted); cursor: pointer; padding: 0; vertical-align: middle; }
 .icon-btn .ico { width: 15px; height: 15px; }
 .icon-btn:hover { color: var(--green); border-color: var(--green); text-decoration: none; }
@@ -453,3 +453,9 @@ html[data-theme="dark"] .deals-table tbody tr:hover td { background: #2c3328; }
 .k-brown { background: linear-gradient(135deg, #b98257 0%, #8f5f3b 100%); }
 @media (max-width: 1100px) { .kpis { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 560px) { .kpis { grid-template-columns: 1fr; } }
+
+/* Footer text on the left; table hover in a soft green that stands apart from the page */
+.site-foot { text-align: left; }
+table.data.deals-table tbody tr:hover td { background: #e6f2e9; }
+table.data.deals-table tbody tr.sel:hover td { background: #ffecc7; }
+html[data-theme="dark"] table.data.deals-table tbody tr:hover td { background: #243a2a; }

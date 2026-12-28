@@ -62,9 +62,9 @@
   </tr></thead>
   <tbody>
   <% for (const r of rows) { %>
-    <tr onclick="if (!event.target.closest('a, input, button, label')) location.href='/deals/<%= r.id %>'" class="clickable">
+    <tr>
       <% if (canDel) { %><td class="chk"><input type="checkbox" name="ids" value="<%= r.id %>"></td><% } %>
-      <td><a href="/deals/<%= r.id %>"><b><%= r.company || r.title %></b></a><% if (r.company && r.title && !r.title.startsWith(r.company)) { %><div class="muted small"><%= r.title %></div><% } %></td>
+      <td><b class="cust"><%= r.company || r.title %></b><% if (r.company && r.title && !r.title.startsWith(r.company)) { %><div class="muted small"><%= r.title %></div><% } %></td>
       <td><%= r.contact || '' %><% if (r.phone) { %><div class="muted small"><%= r.phone %></div><% } %></td>
       <td><%= when(r) %><% if (r.setting) { %><div class="muted small"><%= r.setting === 'instore' ? t('店内') : t('外场') %><%= r.venue ? ' · ' + r.venue : '' %></div><% } %></td>
       <td class="num"><%= r.pax || '' %></td>
@@ -73,7 +73,8 @@
       <td class="c"><% if (tab.key === 'next_time') { %><%= r.recall_date ? d(r.recall_date) : '' %><% } else if (r.due) { %><span class="due-pill"><%- icon('bell') %> <%= t('{n} 项到期', { n: r.due }) %></span><% } else if (r.next_due) { %><span class="muted small"><%= d(r.next_due) %></span><% } %></td>
       <td class="c"><% if (r.owner) { %><span class="who-cell"><span class="av sm"><%= r.owner.trim().charAt(0).toUpperCase() %></span><%= r.owner %></span><% } %></td>
       <td class="act">
-        <a class="icon-btn" href="/deals/<%= r.id %><%= canEdit ? '/edit' : '' %>" title="<%= canEdit ? t('编辑') : t('查看') %>"><%- icon(canEdit ? 'edit' : 'search') %></a>
+        <a class="icon-btn" href="/deals/<%= r.id %>" title="<%= t('查看') %>"><%- icon('eye') %></a>
+        <% if (canEdit) { %><a class="icon-btn" href="/deals/<%= r.id %>/edit" title="<%= t('编辑') %>"><%- icon('edit') %></a><% } %>
         <% if (canDel) { %><button type="button" class="icon-btn del" data-id="<%= r.id %>" data-name="<%= r.company || r.title %>" title="<%= t('删除') %>"><%- icon('trash') %></button><% } %>
       </td>
     </tr>

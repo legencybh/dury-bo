@@ -360,6 +360,14 @@ async function migrate(db) {
     await db.run(`UPDATE products SET sort = ? WHERE name = 'Fresh Coconut' COLLATE NOCASE AND section = 'A'`, min - 1);
     await db.run(`INSERT INTO settings (key, value) VALUES ('coconut_first_v1', '1')`);
   }
+  // v1 put it before the durians too, which moved it to the top of the quotation. Durians stay first;
+  // Fresh Coconut is the first item after them (first fruit on the form and on the quote).
+  if (!(await db.get(`SELECT 1 FROM settings WHERE key = 'coconut_first_v2'`))) {
+    const d = (await db.get(`SELECT COALESCE(MAX(sort), 0) m FROM products WHERE section = 'A' AND cost_group IS NOT NULL`)).m;
+    await db.run(`UPDATE products SET sort = sort + 1 WHERE section = 'A' AND cost_group IS NULL AND sort > ? AND name <> 'Fresh Coconut' COLLATE NOCASE`, d);
+    await db.run(`UPDATE products SET sort = ? WHERE name = 'Fresh Coconut' COLLATE NOCASE AND section = 'A'`, d + 1);
+    await db.run(`INSERT INTO settings (key, value) VALUES ('coconut_first_v2', '1')`);
+  }
 }
 
 // Turn positional args or one named-args object into what libsql expects.

@@ -1,11 +1,11 @@
 <%# Page header: breadcrumbs, title, short description, buttons on the right.
-    locals: crumbs [[label, href]], heading, desc, actions (HTML) %>
+    locals: crumbs [[label, href]], heading, desc, descHtml (already escaped HTML), actions (HTML) %>
 <div class="pagehead">
   <%- include('crumbs', { crumbs: locals.crumbs }) %>
   <div class="pagehead-row">
     <div>
       <h1><%= heading %></h1>
-      <% if (locals.desc) { %><p class="pagehead-desc"><%= desc %></p><% } %>
+      <% if (locals.desc) { %><p class="pagehead-desc"><%= desc %></p><% } %><% if (locals.descHtml) { %><p class="pagehead-desc"><%- descHtml %></p><% } %>
     </div>
     <% if (locals.actions) { %><div class="pagehead-actions"><%- actions %></div><% } %>
   </div>

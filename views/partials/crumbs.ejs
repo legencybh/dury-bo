@@ -1,0 +1,6 @@
+<nav class="crumbs" aria-label="Breadcrumb">
+  <a href="/" aria-label="<%= t('主页') %>"><%- icon('home') %></a>
+  <% for (const [label, href] of (locals.crumbs || [])) { %>
+    <span class="sep">›</span><% if (href) { %><a href="<%= href %>"><%= label %></a><% } else { %><span aria-current="page"><%= label %></span><% } %>
+  <% } %>
+</nav>

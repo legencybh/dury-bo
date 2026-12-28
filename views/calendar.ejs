@@ -1,8 +1,5 @@
 <%- include('partials/header') %>
-<div class="row-between">
-  <h1><%= t('活动日历') %> <%= month %></h1>
-  <div><a class="btn" href="?month=<%= prev %>">← <%= prev %></a> <a class="btn" href="/events"><%= t('本月') %></a> <a class="btn" href="?month=<%= next %>"><%= next %> →</a></div>
-</div>
+<%- include('partials/pagehead', { crumbs: [[t('活动日历')]], heading: t('活动日历') + ' ' + month, desc: t('每个月的活动、人手安排，和要提前订的榴莲。'), actions: `<a class="btn" href="?month=${prev}">← ${prev}</a> <a class="btn" href="/events">${t('本月')}</a> <a class="btn" href="?month=${next}">${next} →</a>` }) %>
 <p class="muted"><%= t('本月') %> <b><%= summary.count %></b> <%= t('场 ·') %> <b><%= summary.pax %></b> <%= t('pax · 榴莲') %> <b><%= fmt(summary.kg) %></b> <%= t('kg（方便提前订货）。') %>
   <span class="legend"><span class="ev ok"><%= t('人手齐') %></span> <span class="ev bad"><%= t('人手不够') %></span> <span class="ev tent"><%= t('报价中（未确认）') %></span></span></p>
 <table class="cal">

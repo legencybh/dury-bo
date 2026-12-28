@@ -474,8 +474,8 @@ html[data-theme="dark"] table.data.deals-table tbody tr:hover td { background: #
 .formbar-btns { display: flex; gap: 10px; margin-left: auto; }
 .formbar-btns .btn, .formbar-btns .primary { padding: 10px 26px; font-size: 15px; }
 
-/* Enquiry form Step 1: company name and address full width; contact row with a half-width Salutation */
-.grid-form.contact-row { grid-template-columns: .5fr 1fr 1fr 1fr 1fr; margin-top: 10px; }
-@media (max-width: 900px) { .grid-form.contact-row { grid-template-columns: 1fr 1fr; } }
+/* Enquiry form Step 1: company name and address full width; contact fields two per row (50% each) */
+.grid-form.contact-row { grid-template-columns: 1fr 1fr; margin-top: 10px; }
+@media (max-width: 700px) { .grid-form.contact-row { grid-template-columns: 1fr; } }
 .enquiry select:has(option[value=""]:checked) { color: var(--muted); }
 .enquiry select option { color: var(--text); }

@@ -216,7 +216,11 @@ async function formOptions(db) {
 router.get('/deals/new', requirePerm('crm_edit'), async (req, res) => {
   const company = req.query.company ? await req.db.get('SELECT * FROM companies WHERE id = ?', req.query.company) : null;
   const opts = await formOptions(req.db);
+  // Breadcrumb, lit sub menu and Cancel follow the sub page the button was clicked on (default All Enquiries).
+  const fromTab = DEAL_TABS.find((x) => x.path === req.query.from) || DEAL_TABS.find((x) => x.key === 'all');
+  res.locals.navPath = '/deals/' + fromTab.path;
   res.render('deal_form', {
+    fromTab,
     title: '添加新询问', deal: { owner_id: req.user.id, enquiry_date: dates.today(), company_id: company && company.id },
     company, contact: null, items: E.defaultItems(opts.cat), ...opts,
   });

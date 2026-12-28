@@ -40,7 +40,7 @@
 
 <% if (canNew || canDel) { %>
 <div class="actionbar">
-  <% if (canNew) { %><a class="btn primary" href="/deals/new"><%= t('+ 新询问') %></a><% } %>
+  <% if (canNew) { %><a class="btn primary" href="/deals/new<%= tab.key === 'all' ? '' : '?from=' + tab.path %>"><%= t('+ 新询问') %></a><% } %>
   <% if (canDel) { %><button type="button" class="btn danger" id="bulkDelBtn" disabled><%= t('- 删除') %> <span id="selCount"></span></button><% } %>
 </div>
 <% } %>

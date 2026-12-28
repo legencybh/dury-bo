@@ -22,7 +22,7 @@
 <%- include('partials/pagehead', {
   crumbs: deal.id
     ? [[t('询问 Enquiries'), '/deals'], [t('所有询问'), '/deals/all'], [deal.title || ('#' + deal.id), '/deals/' + deal.id], [t(title)]]
-    : [[t('询问 Enquiries'), '/deals'], [t('所有询问'), '/deals/all'], [t(title)]],
+    : [[t('询问 Enquiries'), '/deals'], [t(fromTab.label), '/deals/' + fromTab.path], [t(title)]],
   heading: t(title),
   descHtml: deal.id ? '' : esc(t("请填写所有标有 '*' 的栏位，其他栏位可以之后再补。")).replace('&#39;*&#39;', '&#39;<b class="req">*</b>&#39;'),
 }) %>
@@ -125,7 +125,7 @@
 
   <div class="formbar">
     <span class="hint"><%= t('勾了榴莲、水果或服务，卡片会自动移到「收集资料」。没有的项目可以在 设定 › 产品 加。') %></span>
-    <span class="formbar-btns"><a class="btn" href="<%= deal.id ? '/deals/' + deal.id : '/deals/all' %>"><%= t('取消 Cancel') %></a><button class="primary"><%= t('保存') %></button></span>
+    <span class="formbar-btns"><a class="btn" href="<%= deal.id ? '/deals/' + deal.id : '/deals/' + fromTab.path %>"><%= t('取消 Cancel') %></a><button class="primary"><%= t('保存') %></button></span>
   </div>
 </form>
 <script src="/static/enquiry.js?v=<%= v %>"></script>

@@ -3,6 +3,9 @@
   const k = contact || {};
   const companyName = company ? company.name : '';
   const pax = deal.pax || '';
+  // Step 1 fields are required on a new enquiry only; older enquiries can still be edited with gaps.
+  const star = deal.id ? '' : ' <b class="req">*</b>';
+  const reqAttr = deal.id ? '' : ' required';
   // One checklist row: tick box + quantity + unit. Ticked rows become quotation lines.
   const itemRow = (p, opts = {}) => {
     const on = items[p.id] !== undefined;
@@ -21,7 +24,7 @@
     ? [[t('询问 Enquiries'), '/deals'], [t('所有询问'), '/deals/all'], [deal.title || ('#' + deal.id), '/deals/' + deal.id], [t(title)]]
     : [[t('询问 Enquiries'), '/deals'], [t('所有询问'), '/deals/all'], [t(title)]],
   heading: t(title),
-  desc: t("请填写所有标有 '*' 的栏位，其他栏位可以之后再补。"),
+  desc: deal.id ? '' : t("请填写所有标有 '*' 的栏位，其他栏位可以之后再补。"),
 }) %>
 <form method="post" action="<%= deal.id ? '/deals/' + deal.id : '/deals' %>" class="enquiry" id="enquiryForm"
   data-kg-per-pax="<%= settings.default_kg_per_pax %>" data-cutter-max="<%= settings.cutter_max_kg %>" data-crew-pax="<%= settings.crew_pax_per_person %>">
@@ -32,17 +35,17 @@
   <section class="card block">
     <div class="block-head"><span class="badge">1</span><b><%= t('公司与联络人') %></b></div>
     <div class="grid-form">
-      <label class="wide"><span><%= t('公司名称') %> <b class="req">*</b></span> <input name="company_name" required id="companyName" list="companies" value="<%= companyName %>" placeholder="ABC Company / ABC Company Sdn Bhd" autocomplete="off"></label>
+      <label class="wide"><span><%= t('公司名称') %><%- star %></span> <input name="company_name"<%= reqAttr %> id="companyName" list="companies" value="<%= companyName %>" placeholder="ABC Company / ABC Company Sdn Bhd" autocomplete="off"></label>
       <datalist id="companies"><% for (const c of companies) { %><option value="<%= c.name %>"><% } %></datalist>
-      <label class="wide"><span><%= t('公司地址') %> <b class="req">*</b></span> <textarea name="company_address" id="companyAddress" required rows="3"><%= company ? (company.address || '') : '' %></textarea></label>
+      <label class="wide"><span><%= t('公司地址') %><%- star %></span> <textarea name="company_address" id="companyAddress"<%= reqAttr %> rows="3"><%= company ? (company.address || '') : '' %></textarea></label>
     </div>
     <div class="grid-form contact-row">
-      <label><span><%= t('称呼') %> <b class="req">*</b></span> <select name="contact_salutation" required><option value=""><%= t('请选择') %></option>
+      <label><span><%= t('称呼') %><%- star %></span> <select name="contact_salutation"<%= reqAttr %>><option value=""><%= t('请选择') %></option>
         <% for (const s of C.SALUTATIONS) { %><option <%= k.salutation === s ? 'selected' : '' %>><%= s %></option><% } %></select></label>
-      <label><span><%= t('全名 Full Name') %> <b class="req">*</b></span> <input name="contact_name" required value="<%= k.name || '' %>" placeholder="Ellison Roy"></label>
-      <label><span><%= t('电话号码') %> <b class="req">*</b></span> <input name="contact_phone" required value="<%= k.phone || '' %>" placeholder="012-3456789" inputmode="tel"></label>
-      <label><span><%= t('电邮地址') %> <b class="req">*</b></span> <input name="contact_email" required type="email" value="<%= k.email || '' %>" placeholder="sample@gmail.com"></label>
-      <label class="wide"><span><%= t('职位') %> <b class="req">*</b></span> <input name="contact_position" required value="<%= k.position || '' %>" placeholder="HR Executive"></label>
+      <label><span><%= t('全名 Full Name') %><%- star %></span> <input name="contact_name"<%= reqAttr %> value="<%= k.name || '' %>" placeholder="Ellison Roy"></label>
+      <label><span><%= t('电话号码') %><%- star %></span> <input name="contact_phone"<%= reqAttr %> value="<%= k.phone || '' %>" placeholder="012-3456789" inputmode="tel"></label>
+      <label><span><%= t('电邮地址') %><%- star %></span> <input name="contact_email"<%= reqAttr %> type="email" value="<%= k.email || '' %>" placeholder="sample@gmail.com"></label>
+      <label class="wide"><span><%= t('职位') %><%- star %></span> <input name="contact_position"<%= reqAttr %> value="<%= k.position || '' %>" placeholder="HR Executive"></label>
     </div>
   </section>
 

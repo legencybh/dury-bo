@@ -17,6 +17,7 @@ test('enquiry form: customer details, venue and checklist flow into the quote', 
   assert.match(r.text, /第 1 步 · 客户详情/);
   assert.match(r.text, /第 4 步 · 询问来源/);
   assert.match(r.text, /class="site-foot"/, 'the form has the footer');
+  assert.match(r.text, /name="contact_phone" required/, 'a new enquiry needs the Step 1 fields');
   assert.match(r.text, /href="\/deals\/all" class="on"/, 'All Enquiries is lit in the sub menu');
   assert.match(r.text, /Dining Utensils &amp; Consumables/);
   assert.match(r.text, /Event Manpower/);
@@ -50,6 +51,7 @@ test('enquiry form: customer details, venue and checklist flow into the quote', 
   assert.match(r.text, /Ms Elvina Ting/);
   assert.match(r.text, /Musang King \(D197\) 10\.43 kg/);
   r = await owner.get(`/deals/${dealId}/edit`);
+  assert.doesNotMatch(r.text, /class="req"| required[ >]/, 'editing an older enquiry does not force the Step 1 fields');
   assert.match(r.text, /value="10.43"/);
   assert.match(r.text, /HR Executive/);
 

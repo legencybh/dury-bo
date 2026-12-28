@@ -83,6 +83,7 @@ router.post('/contacts/:id', requirePerm('crm_edit'), async (req, res) => {
 // Enquiry sub pages (left menu under 询问): each one is a group of stages.
 const { DEAL_TABS } = C;
 const ET = require('../lib/eventtime');
+const Mail = require('../lib/mail');
 const PAGE_SIZE = 10;
 const SORTS = {
   date: 'COALESCE(d.event_date, \'9999\')', created: 'd.id', amount: 'COALESCE(amount, 0)', company: 'COALESCE(d.company, d.title) COLLATE NOCASE',
@@ -223,7 +224,9 @@ router.get('/deals/new', requirePerm('crm_edit'), async (req, res) => {
   res.render('deal_form', {
     fromTab,
     title: '添加新询问', deal: { owner_id: req.user.id, enquiry_date: dates.today(), company_id: company && company.id },
-    company, contact: null, items: E.defaultItems(opts.cat), ...opts,
+    // "+ New Enquiry" from the Email Inbox fills in the sender.
+    company, contact: req.query.email ? { email: String(req.query.email).slice(0, 200), name: String(req.query.name || '').slice(0, 200) } : null,
+    items: E.defaultItems(opts.cat), ...opts,
   });
 });
 
@@ -273,13 +276,18 @@ router.get('/deals/:id', async (req, res) => {
   const quotes = await db.all('SELECT * FROM quotations WHERE deal_id = ? ORDER BY number, version', deal.id);
   quotes.forEach((q) => { q.label = quoteLabel(q); });
   const activities = await db.all(`SELECT a.*, u.name user FROM activities a LEFT JOIN users u ON u.id = a.user_id WHERE deal_id = ? ORDER BY a.id DESC`, deal.id);
+  // Emails with this customer (pulled in from the mailbox) sit in the same log, newest first.
+  const log = [
+    ...activities.map((a) => ({ type: 'activity', at: a.created_at, a })),
+    ...(await Mail.messagesFor(db, deal)).map((m) => ({ type: 'message', at: m.sent_at, m })),
+  ].sort((x, y) => (x.at < y.at ? 1 : x.at > y.at ? -1 : 0));
   const reminders = await db.all('SELECT * FROM reminders WHERE deal_id = ? AND done = 0 ORDER BY due_date', deal.id);
   const payments = await db.all('SELECT * FROM payments WHERE deal_id = ? ORDER BY id', deal.id);
   const event = await db.get('SELECT * FROM events WHERE deal_id = ?', deal.id);
   const recallDefault = R.recallDate(req.settings, deal.event_date);
   const items = await E.itemRows(db, deal.id);
   res.render('deal', {
-    title: deal.title, deal, items, quotes, activities, reminders, payments, event, missing: missingInfo(deal), recallDefault,
+    title: deal.title, deal, items, quotes, activities, log, reminders, payments, event, missing: missingInfo(deal), recallDefault,
     lostReasons: (deal.lost_reasons || '').split('|').filter(Boolean),
   });
 });

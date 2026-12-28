@@ -493,3 +493,10 @@ html[data-theme="dark"] { --ph: #6e675e; }
 .grid-form.cols-3 { grid-template-columns: repeat(3, 1fr); }
 .grid-form.cols-2 { grid-template-columns: repeat(2, 1fr); }
 @media (max-width: 700px) { .grid-form.cols-3, .grid-form.cols-2 { grid-template-columns: 1fr; } }
+/* Emails pulled in from the mailbox, in the Conversation log */
+.timeline li.msg { border-left: 3px solid var(--line); padding-left: 10px; }
+.timeline li.msg-in { border-left-color: var(--orange); }
+.timeline li.msg-out { border-left-color: var(--green); }
+.timeline .msg-body { white-space: pre-wrap; margin-top: 2px; }
+.timeline details summary { white-space: pre-wrap; cursor: pointer; list-style: none; }
+.timeline details summary::-webkit-details-marker { display: none; }

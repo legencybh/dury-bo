@@ -197,6 +197,21 @@ CREATE TABLE IF NOT EXISTS push_log (
   PRIMARY KEY (user_id, reminder_id)
 );
 
+-- Customer emails / WhatsApp messages pulled in automatically. addr = the customer's email (lower case)
+-- or phone digits; a message shows on every enquiry whose contact has that email or phone.
+CREATE TABLE IF NOT EXISTS messages (
+  id INTEGER PRIMARY KEY,
+  channel TEXT NOT NULL,
+  direction TEXT NOT NULL,
+  ext_id TEXT NOT NULL UNIQUE,
+  addr TEXT NOT NULL,
+  name TEXT,
+  subject TEXT,
+  body TEXT,
+  sent_at TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_messages_addr ON messages(channel, addr, sent_at);
 CREATE INDEX IF NOT EXISTS idx_deals_stage ON deals(stage);
 CREATE INDEX IF NOT EXISTS idx_quotes_deal ON quotations(deal_id);
 CREATE INDEX IF NOT EXISTS idx_rem_due ON reminders(done, due_date);

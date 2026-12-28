@@ -1,6 +1,6 @@
 <%- include('partials/header') %>
 <%- include('partials/pagehead', { crumbs: [[t('设定 Settings')]], heading: t('设定 Settings'), desc: t('系统规则、公司资料、产品价格和登入账号。'), actions: `<a class="btn" href="/backup">${t('下载备份（JSON）')}</a>` }) %>
-<nav class="tabs"><a href="#rules"><%= t('规则与默认值') %></a><a href="#company"><%= t('公司资料') %></a><a href="#products"><%= t('产品与价格') %></a><a href="#users"><%= t('登入账号') %></a><a href="#push"><%= t('电脑通知') %></a></nav>
+<nav class="tabs"><a href="#rules"><%= t('规则与默认值') %></a><a href="#company"><%= t('公司资料') %></a><a href="#products"><%= t('产品与价格') %></a><a href="#users"><%= t('登入账号') %></a><a href="#push"><%= t('电脑通知') %></a><a href="#mail"><%= t('邮箱连接') %></a></nav>
 
 <form method="post" action="/settings">
   <%- include('partials/csrf') %>
@@ -112,6 +112,26 @@
   <p><%= t('已开启的电脑：{n} 台', { n: pushDevices }) %></p>
   <p class="small"><%= t('在 cPanel › Cron Jobs 加一个「每 15 分钟」的定时任务，命令是：') %></p>
   <input class="wide" readonly value="<%= cronCmd %>" onclick="this.select()" style="width:100%;font-family:monospace">
+</section>
+
+<section class="card" id="mail">
+  <h2><%= t('邮箱连接') %></h2>
+  <p class="muted small"><%= t('连上公司邮箱后，客户寄来的邮件和我们回的邮件，会按客户的电邮地址自动放进那位客户询问的「对话记录」。') %></p>
+  <form method="post" action="/settings/mail" class="grid-form cols-2" autocomplete="off">
+    <%- include('partials/csrf') %>
+    <label><%= t('邮件服务器（IMAP）') %> <input name="mail_host" value="<%= mail.host %>" placeholder="mail.durydury.com"></label>
+    <label><%= t('端口') %> <input name="mail_port" inputmode="numeric" value="<%= mail.port %>"></label>
+    <label><%= t('邮箱地址') %> <input name="mail_user" type="email" value="<%= mail.user %>" placeholder="event@durydury.com"></label>
+    <label><%= t('邮箱密码') %> <input name="mail_pass" type="password" autocomplete="new-password" placeholder="<%= mail.pass ? t('已保存，不改就留空') : '' %>"></label>
+    <div class="wide"><button class="primary"><%= t('保存') %></button></div>
+  </form>
+  <form method="post" action="/settings/mail/sync" style="margin-top:10px">
+    <%- include('partials/csrf') %>
+    <button class="small"><%= t('测试并马上同步') %></button>
+    <span class="muted small"><% if (mail.lastSync) { %><%= t('上次同步：') %><%= dt(mail.lastSync) %><% } %><% if (mail.lastError) { %> · <span style="color:var(--red)"><%= mail.lastError %></span><% } %></span>
+  </form>
+  <p class="small" style="margin-top:12px"><%= t('在 cPanel › Cron Jobs 加一个「每 5 分钟」的定时任务，命令是：') %></p>
+  <input class="wide" readonly value="<%= mailCron %>" onclick="this.select()" style="width:100%;font-family:monospace">
 </section>
 <script>
 (function () {

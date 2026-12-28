@@ -21,7 +21,7 @@
   const groups = [
     [L('主要', 'Main'), [
       ['/', 'home', '总览', 'Dashboard'],
-      ['/deals', 'inbox', '询问', 'Enquiries', C.DEAL_TABS.map((x) => ['/deals/' + x.path, x.label, t(x.label), x.stages.reduce((a, s) => a + (stageCounts[s] || 0), 0)])],
+      ['/deals', 'inbox', '询问', 'Enquiries', C.DEAL_TABS.map((x) => ['/deals/' + x.path, x.label, t(x.label)])],
       ['/companies', 'users', '客户', 'Customers'],
       ['/quotes', 'file', '报价', 'Quotes'],
     ]],

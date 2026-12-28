@@ -5,7 +5,7 @@
     wa ? `<a class="btn" href="https://wa.me/${wa}" target="_blank" rel="noopener">${icon('phone')} WhatsApp</a>` : '',
     can('supplier_edit') ? `<a class="btn primary" href="/suppliers/${s.id}/edit">${icon('edit')} ${t('编辑')}</a>` : '',
   ].join(' ');
-  const row = (label, value) => value ? `<div class="kv"><span>${label}</span><b>${value}</b></div>` : '';
+  const row = (label, value) => value ? `<div class="info"><span>${label}</span><b>${value}</b></div>` : '';
   const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 %>
 <%- include('partials/pagehead', { crumbs: [[t('供应商'), '/suppliers'], [s.name]], heading: s.name, actions }) %>
@@ -13,7 +13,7 @@
 <div class="enquiry">
 <h2 class="step-title"><%= t('基本资料') %></h2>
 <section class="card block">
-  <div class="kv-grid">
+  <div class="info-grid">
     <%- row(esc(t('分类')), esc(s.cats.map(catLabel).join(', '))) %>
     <%- row(esc(t('默认供应商')), s.defaults.length ? esc(s.defaults.map(catLabel).join(', ')) : '') %>
     <%- row(esc(t('联系人')), esc(s.contact)) %>

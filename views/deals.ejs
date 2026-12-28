@@ -1,13 +1,12 @@
 <%- include('partials/header') %>
 <%
   const base = '/deals/' + tab.path;
-  const fromDefault = tab.fromToday ? today : '';
-  const state = { view: view === 'board' ? 'board' : '', q: q || '', stage, setting, owner, from: from === fromDefault ? '' : (from || 'all'), sort, dir };
+  const state = { view: view === 'board' ? 'board' : '', q: q || '', stage, setting, owner, from, sort, dir };
   const link = (o) => { const qs = new URLSearchParams(Object.entries({ ...state, ...o }).filter(([, v]) => v)).toString(); return base + (qs ? '?' + qs : ''); };
   const sortLink = (key) => link({ sort: key, dir: sort === key && dir === 'asc' ? 'desc' : 'asc', page: '' });
   const arrow = (key) => (sort === key ? (dir === 'asc' ? ' ↑' : ' ↓') : '');
   const when = (r) => r.event_date ? d(r.event_date) : (r.event_date_text || t('日期未定'));
-  const filtered = q || stage || setting || owner || from !== fromDefault;
+  const filtered = q || stage || setting || owner || from;
   const canDel = can('deal_delete'), canEdit = can('crm_edit');
 %>
 <%- include('partials/pagehead', {
@@ -33,7 +32,7 @@
   <select name="setting"><option value=""><%= t('全部场景') %></option><option value="onsite" <%= setting === 'onsite' ? 'selected' : '' %>><%= t('外场') %></option><option value="instore" <%= setting === 'instore' ? 'selected' : '' %>><%= t('店内') %></option></select>
   <select name="owner"><option value=""><%= t('全部负责人') %></option><option value="me" <%= owner === 'me' ? 'selected' : '' %>><%= t('只看我的') %></option><% for (const u of users) { %><option value="<%= u.id %>" <%= owner === String(u.id) ? 'selected' : '' %>><%= u.name %></option><% } %></select>
   <label class="datef <%= q ? 'off' : '' %>" title="<%= q ? t('搜索时会找所有日期') : t('显示这天以后的活动，和还没定日期的询问') %>"><span><%= t('活动日期从') %></span><input type="date" name="from" value="<%= from %>" min="2020-01-01" max="2035-12-31"></label>
-  <% if (from) { %><a class="btn ghost" href="<%= link({ from: 'all', page: '' }) %>"><%= t('全部日期') %></a><% } else if (fromDefault) { %><a class="btn ghost" href="<%= link({ from: '', page: '' }) %>"><%= t('从今天起') %></a><% } %>
+  <% if (from) { %><a class="btn ghost" href="<%= link({ from: '', page: '' }) %>"><%= t('全部日期') %></a><% } %>
   <button class="primary"><%= t('搜') %></button>
   <% if (filtered) { %><a class="btn" href="<%= base %><%= view === 'board' ? '?view=board' : '' %>"><%= t('清除') %></a><% } %>
   <span class="spacer"></span>

@@ -97,9 +97,9 @@ async function dealsPage(req, res, tab, extra = {}) {
   const q = str(query.q);
   const setting = ['onsite', 'instore'].includes(query.setting) ? query.setting : '';
   const owner = query.owner === 'me' ? String(req.user.id) : (/^\d+$/.test(query.owner || '') ? query.owner : '');
-  // Event date "from": All / In Sales / Confirmed Events start at today (plus enquiries with no date yet).
-  // An empty value or "all" shows every date. A text search always looks at every date.
-  const from = query.from === undefined ? (tab.fromToday ? dates.today() : '') : (dates.isValidDate(query.from) ? query.from : '');
+  // Event date "from": shows events from that day on, plus enquiries with no date yet. Empty = every date
+  // (the default). A text search always looks at every date.
+  const from = dates.isValidDate(query.from) ? query.from : '';
   const sort = SORTS[query.sort] ? query.sort : (tab.key === 'next_time' ? 'recall' : tab.key === 'closed' ? 'created' : 'date');
   const dir = query.dir === 'desc' || (!query.dir && (sort === 'created' || sort === 'amount' || sort === 'due')) ? 'DESC' : 'ASC';
   const today = dates.today();

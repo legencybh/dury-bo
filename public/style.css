@@ -39,7 +39,7 @@ body.plain main { margin: 0 auto; }
 .sb-group[open] > summary .chev { transform: rotate(180deg); }
 .sb-sub { margin: 2px 0 6px 29px; border-left: 1px solid var(--line); padding-left: 10px; display: flex; flex-direction: column; }
 .sb-sub a { padding: 6px 10px; border-radius: 8px; font-size: 13px; color: var(--muted); }
-.sb-sub a:hover { background: var(--soft); color: var(--text); text-decoration: none; }
+.sb-sub a:hover { color: var(--green); text-decoration: none; }
 .sb-foot { border-top: 1px solid var(--line); padding: 12px 18px; font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sb-scrim { display: none; }
 .shell { margin-left: var(--sbw); min-height: 100vh; transition: margin-left .15s; }
@@ -388,7 +388,7 @@ main > .crumbs { margin-bottom: 8px; }
 /* Enquiries sub pages */
 .tabs { overflow-y: hidden; }
 .sb-sub a { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.sb-sub a.on { color: var(--green); font-weight: 700; background: var(--soft); }
+.sb-sub a.on, .sb-sub a.on:hover { color: #e08600; font-weight: inherit; background: none; }
 .sb-sub a em { font-style: normal; font-size: 11px; background: var(--soft); border-radius: 99px; padding: 0 7px; color: var(--muted); }
 .sb-sub a.on em { background: var(--orange); color: #fff; }
 .mini-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }

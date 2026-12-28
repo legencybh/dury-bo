@@ -21,7 +21,7 @@
   const groups = [
     [L('主要', 'Main'), [
       ['/', 'home', '总览', 'Dashboard'],
-      ['/deals', 'inbox', '询问', 'Enquiries'],
+      ['/deals', 'inbox', '询问', 'Enquiries', C.DEAL_TABS.map((x) => ['/deals/' + x.path, x.label, t(x.label), x.stages.reduce((a, s) => a + (stageCounts[s] || 0), 0)])],
       ['/companies', 'users', '客户', 'Customers'],
       ['/quotes', 'file', '报价', 'Quotes'],
     ]],
@@ -49,7 +49,7 @@
         <% if (sub) { %>
           <details class="sb-group" <%= active ? 'open' : '' %>>
             <summary class="sb-link <%= active ? 'on' : '' %>" title="<%= L(zh, en) %>"><%- icon(ic) %><span class="sb-label"><%= L(zh, en) %></span><%- icon('chevron', 'chev') %></summary>
-            <div class="sb-sub"><% for (const [h, szh, sen] of sub) { %><a href="<%= h %>"><%= L(szh, sen) %></a><% } %></div>
+            <div class="sb-sub"><% for (const [h, szh, sen, n] of sub) { %><a href="<%= h %>" class="<%= path === h || (h === '/deals/sales' && path === '/deals') ? 'on' : '' %>"><span><%= L(szh, sen) %></span><% if (n !== undefined) { %><em><%= n %></em><% } %></a><% } %></div>
           </details>
         <% } else { %>
           <a class="sb-link <%= active ? 'on' : '' %>" href="<%= href %>" title="<%= L(zh, en) %>"><%- icon(ic) %><span class="sb-label"><%= L(zh, en) %></span></a>

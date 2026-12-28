@@ -8,8 +8,8 @@
   const when = (r) => r.event_date ? d(r.event_date) : (r.event_date_text || t('日期未定'));
   const filtered = q || stage || setting || owner || from;
   const canDel = can('deal_delete'), canEdit = can('crm_edit');
-  // New enquiries start from All, so staff search for an old enquiry first and avoid duplicates.
-  const canNew = canEdit && tab.key === 'all';
+  // New enquiries start from All (search first to avoid duplicates) or In Sales, where new ones land.
+  const canNew = canEdit && (tab.key === 'all' || tab.key === 'sales');
 %>
 <%- include('partials/pagehead', {
   crumbs: [[t('询问 Enquiries'), '/deals'], [t(tab.label)]],

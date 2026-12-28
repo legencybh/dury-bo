@@ -32,7 +32,7 @@
   <section class="card block">
     <div class="block-head"><span class="badge">1</span><b><%= t('公司与联络人') %></b></div>
     <div class="grid-form">
-      <label class="wide"><%= t('公司名称') %> <input name="company_name" id="companyName" list="companies" value="<%= companyName %>" placeholder="ABC Company / ABC Company Sdn Bhd" autocomplete="off"></label>
+      <label class="wide"><span><%= t('公司名称') %> <b class="req">*</b></span> <input name="company_name" required id="companyName" list="companies" value="<%= companyName %>" placeholder="ABC Company / ABC Company Sdn Bhd" autocomplete="off"></label>
       <datalist id="companies"><% for (const c of companies) { %><option value="<%= c.name %>"><% } %></datalist>
       <label class="wide"><%= t('公司地址') %> <textarea name="company_address" id="companyAddress" rows="3"><%= company ? (company.address || '') : '' %></textarea></label>
     </div>

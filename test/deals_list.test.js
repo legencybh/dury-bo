@@ -25,6 +25,9 @@ test('enquiries list: date from today, 10 per page, owner-only delete', async (t
   assert.doesNotMatch(r.text, /Old Past Co/, 'past events hidden by default');
   assert.match(r.text, new RegExp(`value="${dates.today()}"`), 'date field starts at today');
   assert.strictEqual((r.text.match(/name="ids"/g) || []).length, 10, '10 rows per page');
+  // Pager: 13 enquiries = 2 pages; first and last page always shown.
+  r = await owner.get('/deals/all?from=all&page=2');
+  assert.match(r.text, /Showing 11–13 of 13|显示 11–13，共 13 笔/);
   r = await owner.get('/deals/all?from=all&q=Old Past');
   assert.match(r.text, /Old Past Co/);
   r = await owner.get('/deals/all?q=Old Past');

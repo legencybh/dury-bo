@@ -436,3 +436,4 @@ html[data-theme="dark"] .deals-table tbody tr:nth-child(even) td { background: #
 html[data-theme="dark"] .deals-table tbody tr.sel td { background: #3a2f1c; }
 html[data-theme="dark"] .btn.danger { background: transparent; border-color: #6b3a26; }
 .deals-table tbody tr.sel:hover td { background: #ffecc7; }
+.pager-gap { padding: 0 4px; color: var(--muted); }

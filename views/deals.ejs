@@ -105,7 +105,14 @@
   <span class="muted"><%= t('显示 {a}–{b}，共 {n} 笔', { a: (page - 1) * pageSize + 1, b: Math.min(page * pageSize, stats.n), n: stats.n }) %></span>
   <% if (pages > 1) { %><span class="pager-links">
     <% if (page > 1) { %><a class="btn" href="<%= link({ page: page - 1 }) %>">‹</a><% } %>
-    <% const p1 = Math.max(1, Math.min(page - 2, pages - 4)); for (let i = p1; i <= Math.min(pages, p1 + 4); i++) { %><a class="btn <%= i === page ? 'primary' : '' %>" href="<%= link({ page: i }) %>"><%= i %></a><% } %>
+    <%
+      // At most 5 page numbers; the first and last page always show, "…" stands for the pages in between.
+      const nums = pages <= 5 ? Array.from({ length: pages }, (_, i) => i + 1)
+        : page <= 3 ? [1, 2, 3, 4, '…', pages]
+        : page >= pages - 2 ? [1, '…', pages - 3, pages - 2, pages - 1, pages]
+        : [1, '…', page - 1, page, page + 1, '…', pages];
+      for (const i of nums) { if (i === '…') { %><span class="pager-gap">…</span><% } else { %><a class="btn <%= i === page ? 'primary' : '' %>" href="<%= link({ page: i }) %>"><%= i %></a><% } }
+    %>
     <% if (page < pages) { %><a class="btn" href="<%= link({ page: page + 1 }) %>">›</a><% } %>
   </span><% } %>
 </div>

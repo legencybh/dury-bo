@@ -21,7 +21,7 @@
     ? [[t('询问 Enquiries'), '/deals'], [t('所有询问'), '/deals/all'], [deal.title || ('#' + deal.id), '/deals/' + deal.id], [t(title)]]
     : [[t('询问 Enquiries'), '/deals'], [t('所有询问'), '/deals/all'], [t(title)]],
   heading: t(title),
-  desc: t('请填写所有标有 * 的栏位，其他栏位可以之后再补。'),
+  desc: t("请填写所有标有 '*' 的栏位，其他栏位可以之后再补。"),
 }) %>
 <form method="post" action="<%= deal.id ? '/deals/' + deal.id : '/deals' %>" class="enquiry" id="enquiryForm"
   data-kg-per-pax="<%= settings.default_kg_per_pax %>" data-cutter-max="<%= settings.cutter_max_kg %>" data-crew-pax="<%= settings.crew_pax_per_person %>">

@@ -71,6 +71,7 @@ async function createApp(db) {
   app.locals.db = db;
   // Changes on every restart, so browsers fetch new CSS/JS after an update.
   app.locals.v = Date.now().toString(36);
+  app.locals.ET = require('./lib/eventtime');
 
   // Same amount-in-words code in the browser as on the server.
   const moneySrc = require('fs').readFileSync(path.join(__dirname, 'lib', 'money.js'), 'utf8');

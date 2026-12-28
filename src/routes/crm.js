@@ -82,6 +82,7 @@ router.post('/contacts/:id', requirePerm('crm_edit'), async (req, res) => {
 // ---------- Deals (Enquiries) ----------
 // Enquiry sub pages (left menu under 询问): each one is a group of stages.
 const { DEAL_TABS } = C;
+const ET = require('../lib/eventtime');
 const PAGE_SIZE = 10;
 const SORTS = {
   date: 'COALESCE(d.event_date, \'9999\')', created: 'd.id', amount: 'COALESCE(amount, 0)', company: 'COALESCE(d.company, d.title) COLLATE NOCASE',
@@ -161,7 +162,7 @@ function dealForm(req) {
     setting: str(b.setting), guest_type: str(b.guest_type),
     enquiry_date: dates.isValidDate(b.enquiry_date) ? b.enquiry_date : dates.today(),
     event_date: dates.isValidDate(b.event_date) ? b.event_date : null, event_date_text: str(b.event_date_text),
-    event_time: str(b.event_time), venue: str(b.venue), venue_address: str(b.venue_address), region: str(b.region),
+    event_time: ('event_start' in b || 'event_end' in b) ? (ET.toText(b.event_start, b.event_end) || str(b.event_time_keep)) : str(b.event_time), venue: str(b.venue), venue_address: str(b.venue_address), region: str(b.region),
     pax: int(b.pax), budget: num(b.budget), requirements: str(b.requirements),
     durian_allowed: E.DURIAN_ALLOWED.includes(b.durian_allowed) ? b.durian_allowed : null,
   };

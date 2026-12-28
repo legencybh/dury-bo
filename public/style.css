@@ -489,3 +489,7 @@ html[data-theme="dark"] { --ph: #6e675e; }
 .enquiry .grid-form label input, .enquiry .grid-form label select, .enquiry .grid-form label textarea { font-weight: 400; }
 .enquiry .grid-form label .hint { font-weight: 400; color: var(--muted); }
 .enquiry .block-head.sub-part { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--line); }
+.enquiry .grid-form + .grid-form { margin-top: 10px; }
+.grid-form.cols-3 { grid-template-columns: repeat(3, 1fr); }
+.grid-form.cols-2 { grid-template-columns: repeat(2, 1fr); }
+@media (max-width: 700px) { .grid-form.cols-3, .grid-form.cols-2 { grid-template-columns: 1fr; } }

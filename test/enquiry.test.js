@@ -58,6 +58,8 @@ test('enquiry form: customer details, venue and checklist flow into the quote', 
   r = await owner.get(`/deals/${dealId}/edit`);
   assert.doesNotMatch(r.text, /class="req"| required[ >]/, 'editing an older enquiry does not force the Step 1 fields');
   assert.match(r.text, /value="10.43"/);
+  assert.match(r.text, /name="event_start">[\s\S]*?<option value="20:30" selected>/, 'saved time shows in the Start Time picker');
+  assert.match(r.text, /name="event_end">[\s\S]*?<option value="21:30" selected>/);
   assert.match(r.text, /HR Executive/);
 
   // Editing keeps the same contact and replaces the checklist.

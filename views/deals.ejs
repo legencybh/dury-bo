@@ -1,37 +1,46 @@
 <%- include('partials/header') %>
+<%
+  const base = '/deals/' + tab.path;
+  const state = { view: view === 'board' ? 'board' : '', q: q || '', stage, setting, owner, month, sort, dir };
+  const link = (o) => { const qs = new URLSearchParams(Object.entries({ ...state, ...o }).filter(([, v]) => v)).toString(); return base + (qs ? '?' + qs : ''); };
+  const sortLink = (key) => link({ sort: key, dir: sort === key && dir === 'asc' ? 'desc' : 'asc', page: '' });
+  const arrow = (key) => (sort === key ? (dir === 'asc' ? ' ↑' : ' ↓') : '');
+  const when = (r) => r.event_date ? d(r.event_date) : (r.event_date_text || t('日期未定'));
+  const filtered = q || stage || setting || owner || month;
+%>
 <%- include('partials/pagehead', {
-  crumbs: [[t('询问 Enquiries')]],
-  heading: t('询问 Enquiries'),
-  desc: t('所有客户询问都在这里：从第一次联络、报价、跟进，到确认活动。'),
+  crumbs: [[t('询问 Enquiries'), '/deals'], [t(tab.label)]],
+  heading: t(tab.label),
+  desc: t(tab.desc),
   actions: can('crm_edit') ? `<a class="btn primary" href="/deals/new">${t('+ 新询问')}</a>` : '',
 }) %>
-<%
-  const link = (o) => '?' + new URLSearchParams(Object.entries({ view, f: filter, q: q || '', mine: mine ? '1' : '', setting, ...o }).filter(([, v]) => v)).toString();
-  const when = (r) => r.event_date ? d(r.event_date) : (r.event_date_text || t('日期未定'));
-%>
-<nav class="tabs">
-  <% for (const tb of tabs) { %><a class="<%= filter === tb.key ? 'on' : '' %>" href="<%= link({ f: tb.key }) %>"><%= t(tb.label) %> <em><%= tb.n %></em></a><% } %>
-</nav>
 
-<form class="toolbar card" method="get">
-  <input type="hidden" name="view" value="<%= view %>"><input type="hidden" name="f" value="<%= filter %>">
-  <label class="search"><%- icon('search') %><input name="q" value="<%= q || '' %>" placeholder="<%= t('搜客户、电话、地点') %>"></label>
-  <select name="setting" onchange="this.form.submit()">
-    <option value=""><%= t('全部场景') %></option>
-    <option value="onsite" <%= setting === 'onsite' ? 'selected' : '' %>><%= t('外场') %></option>
-    <option value="instore" <%= setting === 'instore' ? 'selected' : '' %>><%= t('店内') %></option>
-  </select>
-  <label class="check"><input type="checkbox" name="mine" value="1" <%= mine ? 'checked' : '' %> onchange="this.form.submit()"> <%= t('只看我的') %></label>
+<div class="mini-stats">
+  <div><span><%= t('询问') %></span><b><%= stats.n %></b></div>
+  <div><span><%= t('报价金额') %></span><b>RM <%= fmt(stats.amount) %></b></div>
+  <div class="<%= stats.due ? 'warn' : '' %>"><span><%= t('有到期跟进') %></span><b><%= stats.due || 0 %></b></div>
+  <div><span><%= t('还没报价') %></span><b><%= stats.noquote || 0 %></b></div>
+</div>
+
+<form class="toolbar card" method="get" action="<%= base %>" id="dealSearch">
+  <% if (view === 'board') { %><input type="hidden" name="view" value="board"><% } %>
+  <input type="hidden" name="sort" value="<%= sort %>"><input type="hidden" name="dir" value="<%= dir %>">
+  <label class="search"><%- icon('search') %><input name="q" value="<%= q || '' %>" placeholder="<%= t('搜客户、联络人、电话、地点') %>" autocomplete="off"></label>
+  <% if (tab.stages.length > 1) { %>
+  <select name="stage"><option value=""><%= t('全部阶段') %></option><% for (const s of tab.stages) { %><option value="<%= s %>" <%= stage === s ? 'selected' : '' %>><%= t(C.STAGE_LABEL[s]) %></option><% } %></select>
+  <% } %>
+  <select name="setting"><option value=""><%= t('全部场景') %></option><option value="onsite" <%= setting === 'onsite' ? 'selected' : '' %>><%= t('外场') %></option><option value="instore" <%= setting === 'instore' ? 'selected' : '' %>><%= t('店内') %></option></select>
+  <select name="owner"><option value=""><%= t('全部负责人') %></option><option value="me" <%= owner === 'me' ? 'selected' : '' %>><%= t('只看我的') %></option><% for (const u of users) { %><option value="<%= u.id %>" <%= owner === String(u.id) ? 'selected' : '' %>><%= u.name %></option><% } %></select>
+  <input type="month" name="month" value="<%= month %>" title="<%= t('活动月份') %>">
   <button class="primary"><%= t('搜') %></button>
+  <% if (filtered) { %><a class="btn" href="<%= base %><%= view === 'board' ? '?view=board' : '' %>"><%= t('清除') %></a><% } %>
   <span class="spacer"></span>
-  <span class="seg">
-    <a class="<%= view === 'board' ? 'on' : '' %>" href="<%= link({ view: 'board' }) %>"><%= t('看板') %></a><a class="<%= view === 'list' ? 'on' : '' %>" href="<%= link({ view: 'list' }) %>"><%= t('列表') %></a>
-  </span>
+  <span class="seg"><a class="<%= view === 'list' ? 'on' : '' %>" href="<%= link({ view: '' }) %>"><%= t('列表') %></a><a class="<%= view === 'board' ? 'on' : '' %>" href="<%= link({ view: 'board' }) %>"><%= t('看板') %></a></span>
 </form>
 
 <% if (view === 'board') { %>
 <div class="board2">
-  <% for (const st of stages) { const list = rows.filter((r) => r.stage === st); const sum = list.reduce((a, r) => a + (Number(r.amount) || 0), 0); %>
+  <% for (const st of (stage ? [stage] : tab.stages)) { const list = rows.filter((r) => r.stage === st); const sum = list.reduce((a, r) => a + (Number(r.amount) || 0), 0); %>
     <section class="lane st-<%= st %>">
       <header><span class="dot"></span><b><%= t(C.STAGE_LABEL[st]) %></b><em><%= list.length %></em><% if (sum) { %><small>RM <%= fmt(sum) %></small><% } %></header>
       <% for (const r of list) { %>
@@ -46,17 +55,54 @@
   <% } %>
 </div>
 <% } else { %>
-<table class="data">
-  <thead><tr><th><%= t('活动日期') %></th><th><%= t('询问') %></th><th><%= t('联络人') %></th><th><%= t('人数') %></th><th><%= t('场景') %></th><th><%= t('阶段') %></th><th class="num"><%= t('金额') %></th><th><%= t('负责人') %></th></tr></thead>
+<div class="tablecard">
+<table class="data deals-table">
+  <thead><tr>
+    <th><a href="<%= sortLink('company') %>"><%= t('客户 / 询问') %><%= arrow('company') %></a></th>
+    <th><%= t('联络人') %></th>
+    <th><a href="<%= sortLink('date') %>"><%= t('活动日期') %><%= arrow('date') %></a></th>
+    <th class="num"><%= t('人数') %></th>
+    <th><%= t('阶段') %></th>
+    <th class="num"><a href="<%= sortLink('amount') %>"><%= t('金额') %><%= arrow('amount') %></a></th>
+    <th><a href="<%= sortLink(tab.key === 'next_time' ? 'recall' : 'due') %>"><%= tab.key === 'next_time' ? t('回访') : t('跟进') %><%= arrow(tab.key === 'next_time' ? 'recall' : 'due') %></a></th>
+    <th><%= t('负责人') %></th>
+  </tr></thead>
   <tbody>
   <% for (const r of rows) { %>
-    <tr><td><%= when(r) %></td><td><a href="/deals/<%= r.id %>"><%= r.title %></a></td><td><%= r.contact || '' %> <span class="muted"><%= r.phone || '' %></span></td>
-      <td><%= r.pax || '' %></td><td><%= r.setting === 'instore' ? t('店内') : r.setting === 'onsite' ? t('外场') : '' %></td>
-      <td><%- include('partials/stage', { stage: r.stage }) %><% if (r.stage === 'next_time' && r.recall_date) { %> <span class="muted"><%= t('回访') %> <%= d(r.recall_date) %></span><% } %></td>
-      <td class="num"><%= r.amount ? fmt(r.amount) : '' %></td><td><%= r.owner || '' %></td></tr>
+    <tr onclick="if (!event.target.closest('a')) location.href='/deals/<%= r.id %>'" class="clickable">
+      <td><a href="/deals/<%= r.id %>"><b><%= r.company || r.title %></b></a><% if (r.company && r.title && !r.title.startsWith(r.company)) { %><div class="muted small"><%= r.title %></div><% } %></td>
+      <td><%= r.contact || '' %><% if (r.phone) { %><div class="muted small"><%= r.phone %></div><% } %></td>
+      <td><%= when(r) %><% if (r.setting) { %><div class="muted small"><%= r.setting === 'instore' ? t('店内') : t('外场') %><%= r.venue ? ' · ' + r.venue : '' %></div><% } %></td>
+      <td class="num"><%= r.pax || '' %></td>
+      <td><%- include('partials/stage', { stage: r.stage }) %></td>
+      <td class="num"><%= r.amount ? fmt(r.amount) : '—' %></td>
+      <td><% if (tab.key === 'next_time') { %><%= r.recall_date ? d(r.recall_date) : '' %><% } else if (r.due) { %><span class="due-pill"><%- icon('bell') %> <%= t('{n} 项到期', { n: r.due }) %></span><% } else if (r.next_due) { %><span class="muted small"><%= d(r.next_due) %></span><% } %></td>
+      <td><% if (r.owner) { %><span class="who-cell"><span class="av sm"><%= r.owner.trim().charAt(0).toUpperCase() %></span><%= r.owner %></span><% } %></td>
+    </tr>
   <% } %>
-  <% if (!rows.length) { %><tr><td colspan="8" class="muted"><%= t('没有资料。') %></td></tr><% } %>
+  <% if (!rows.length) { %><tr><td colspan="8" class="empty-row"><%= filtered ? t('找不到符合的询问，试试换个关键字或清除筛选。') : t('这里还没有询问。') %></td></tr><% } %>
   </tbody>
 </table>
+<% if (stats.n) { %>
+<div class="pager">
+  <span class="muted"><%= t('显示 {a}–{b}，共 {n} 笔', { a: (page - 1) * pageSize + 1, b: Math.min(page * pageSize, stats.n), n: stats.n }) %></span>
+  <% if (pages > 1) { %><span class="pager-links">
+    <% if (page > 1) { %><a class="btn" href="<%= link({ page: page - 1 }) %>">‹</a><% } %>
+    <% for (let i = 1; i <= pages; i++) { if (i === 1 || i === pages || Math.abs(i - page) <= 2) { %><a class="btn <%= i === page ? 'primary' : '' %>" href="<%= link({ page: i }) %>"><%= i %></a><% } else if (Math.abs(i - page) === 3) { %><span class="muted">…</span><% } } %>
+    <% if (page < pages) { %><a class="btn" href="<%= link({ page: page + 1 }) %>">›</a><% } %>
+  </span><% } %>
+</div>
 <% } %>
+</div>
+<% } %>
+<script>
+// Filters apply as soon as they change; typing searches after a short pause.
+(function () {
+  var f = document.getElementById('dealSearch'); if (!f) return;
+  f.querySelectorAll('select, input[type=month]').forEach(function (el) { el.addEventListener('change', function () { f.submit(); }); });
+  var q = f.querySelector('input[name=q]'), timer;
+  q.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(function () { f.submit(); }, 600); });
+  if (q.value) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
+})();
+</script>
 <%- include('partials/footer') %>

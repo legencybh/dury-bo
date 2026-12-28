@@ -80,39 +80,60 @@ router.post('/contacts/:id', requirePerm('crm_edit'), async (req, res) => {
 });
 
 // ---------- Deals (Enquiries) ----------
-// Tabs on the Enquiries page: each one is a group of stages.
-const DEAL_TABS = [
-  { key: 'sales', label: '销售中', stages: ['new', 'qualifying', 'quoted', 'negotiating'] },
-  { key: 'events', label: '已确认活动', stages: ['confirmed', 'preparing', 'done'] },
-  { key: 'next_time', label: '等下次', stages: ['next_time'] },
-  { key: 'closed', label: '已结束', stages: ['paid', 'lost', 'cancelled'] },
-  { key: 'all', label: '全部', stages: C.STAGES.map((x) => x.key) },
-];
+// Enquiry sub pages (left menu under 询问): each one is a group of stages.
+const { DEAL_TABS } = C;
+const PAGE_SIZE = 20;
+const SORTS = {
+  date: 'COALESCE(d.event_date, \'9999\')', created: 'd.id', amount: 'COALESCE(amount, 0)', company: 'COALESCE(d.company, d.title) COLLATE NOCASE',
+  recall: 'COALESCE(d.recall_date, \'9999\')', due: 'due',
+};
+
+async function dealsPage(req, res, tab, extra = {}) {
+  const db = req.db;
+  const query = { ...req.query, ...extra };
+  const view = query.view === 'board' ? 'board' : 'list';
+  const stage = tab.stages.includes(query.stage) ? query.stage : '';
+  const stages = stage ? [stage] : tab.stages;
+  const q = str(query.q);
+  const setting = ['onsite', 'instore'].includes(query.setting) ? query.setting : '';
+  const owner = query.owner === 'me' ? String(req.user.id) : (/^\d+$/.test(query.owner || '') ? query.owner : '');
+  const month = /^\d{4}-\d{2}$/.test(query.month || '') ? query.month : '';
+  const sort = SORTS[query.sort] ? query.sort : (tab.key === 'next_time' ? 'recall' : tab.key === 'closed' ? 'created' : 'date');
+  const dir = query.dir === 'desc' || (!query.dir && (sort === 'created' || sort === 'amount' || sort === 'due')) ? 'DESC' : 'ASC';
+  const today = dates.today();
+  const base = `FROM (SELECT d.*, c.name company, k.name contact, k.phone, u.name owner,
+        (SELECT total FROM quotations q WHERE q.deal_id = d.id AND q.status != 'superseded' ORDER BY q.id DESC LIMIT 1) amount,
+        (SELECT COUNT(*) FROM reminders r WHERE r.deal_id = d.id AND r.done = 0 AND r.due_date <= ?) due,
+        (SELECT MIN(r.due_date) FROM reminders r WHERE r.deal_id = d.id AND r.done = 0) next_due
+      FROM deals d LEFT JOIN companies c ON c.id = d.company_id LEFT JOIN contacts k ON k.id = d.contact_id
+      LEFT JOIN users u ON u.id = d.owner_id) d
+    WHERE d.stage IN (${stages.map(() => '?').join(',')})
+      AND (? IS NULL OR d.title LIKE '%'||?||'%' OR d.company LIKE '%'||?||'%' OR d.contact LIKE '%'||?||'%' OR d.phone LIKE '%'||?||'%' OR d.venue LIKE '%'||?||'%')
+      AND (? = '' OR d.setting = ?) AND (? = '' OR d.owner_id = CAST(? AS INTEGER)) AND (? = '' OR substr(d.event_date, 1, 7) = ?)`;
+  const args = [today, ...stages, q, q, q, q, q, q, setting, setting, owner, owner, month, month];
+  const stats = await db.get(`SELECT COUNT(*) n, COALESCE(SUM(amount), 0) amount, SUM(CASE WHEN due > 0 THEN 1 ELSE 0 END) due,
+      SUM(CASE WHEN COALESCE(amount, 0) = 0 THEN 1 ELSE 0 END) noquote ${base}`, ...args);
+  const pages = Math.max(1, Math.ceil(stats.n / PAGE_SIZE));
+  const page = Math.min(pages, Math.max(1, parseInt(query.page, 10) || 1));
+  const order = `ORDER BY ${SORTS[sort]} ${dir}, d.id DESC`;
+  const rows = view === 'board'
+    ? await db.all(`SELECT d.* ${base} ${order} LIMIT 500`, ...args)
+    : await db.all(`SELECT d.* ${base} ${order} LIMIT ${PAGE_SIZE} OFFSET ${(page - 1) * PAGE_SIZE}`, ...args);
+  const users = await db.all('SELECT id, name FROM users WHERE active = 1 ORDER BY name');
+  res.render('deals', {
+    title: tab.label, tab, tabs: DEAL_TABS, rows, stats, page, pages, pageSize: PAGE_SIZE,
+    view, stage, q, setting, owner: query.owner === 'me' ? 'me' : owner, month, sort, dir: dir.toLowerCase(), users,
+  });
+}
 
 router.get('/deals', async (req, res) => {
-  const view = req.query.view === 'list' ? 'list' : 'board';
-  let filter = req.query.f || 'sales';
-  if (filter === 'open') filter = 'sales';
-  const tab = DEAL_TABS.find((x) => x.key === filter);
-  const stages = tab ? tab.stages : (C.STAGE_LABEL[filter] ? [filter] : DEAL_TABS[0].stages);
-  const q = str(req.query.q);
-  const mine = req.query.mine === '1';
-  const setting = ['onsite', 'instore'].includes(req.query.setting) ? req.query.setting : '';
-  const today = dates.today();
-  const rows = await req.db.all(`SELECT d.*, c.name company, k.name contact, k.phone, u.name owner,
-      (SELECT total FROM quotations q WHERE q.deal_id = d.id AND q.status != 'superseded' ORDER BY q.id DESC LIMIT 1) amount,
-      (SELECT COUNT(*) FROM reminders r WHERE r.deal_id = d.id AND r.done = 0 AND r.due_date <= ?) due
-    FROM deals d LEFT JOIN companies c ON c.id = d.company_id LEFT JOIN contacts k ON k.id = d.contact_id
-    LEFT JOIN users u ON u.id = d.owner_id
-    WHERE (? IS NULL OR d.title LIKE '%'||?||'%' OR c.name LIKE '%'||?||'%' OR k.name LIKE '%'||?||'%' OR k.phone LIKE '%'||?||'%' OR d.venue LIKE '%'||?||'%')
-      AND (? = 0 OR d.owner_id = ?) AND (? = '' OR d.setting = ?)
-    ORDER BY COALESCE(d.event_date, '9999') ASC, d.id DESC LIMIT 2000`, today, q, q, q, q, q, q, mine ? 1 : 0, req.user.id, setting, setting);
-  // Tab counts follow the search and filters; the board shows only the chosen tab.
-  const tabs = DEAL_TABS.map((x) => ({ ...x, n: rows.filter((r) => x.stages.includes(r.stage)).length }));
-  res.render('deals', {
-    title: '询问 Enquiries', rows: rows.filter((r) => stages.includes(r.stage)), stages, tabs, view, filter, q, mine, setting,
-  });
+  // Old links: ?f=<tab> or ?f=<stage> (e.g. from the dashboard).
+  const f = req.query.f === 'open' ? 'sales' : req.query.f;
+  let tab = DEAL_TABS.find((x) => x.key === f);
+  if (!tab && C.STAGE_LABEL[f]) return dealsPage(req, res, DEAL_TABS.find((x) => x.key !== 'all' && x.stages.includes(f)), { stage: f });
+  return dealsPage(req, res, tab || DEAL_TABS[0]);
 });
+for (const tab of DEAL_TABS) router.get(`/deals/${tab.path}`, (req, res) => dealsPage(req, res, tab));
 
 function dealForm(req) {
   const b = req.body;

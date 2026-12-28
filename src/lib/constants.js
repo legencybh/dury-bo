@@ -55,8 +55,17 @@ const EVENT_STATUS = {
   confirmed: '已确认', preparing: '准备中', ready: '人手齐，可出车', done: '已完成', cancelled: '已取消',
 };
 
+// Enquiry sub pages (left menu under 询问): each one is a group of stages.
+const DEAL_TABS = [
+  { key: 'all', path: 'all', label: '全部', desc: '所有询问，不分阶段。客户来电不记得是哪个阶段时，在这里搜名字或电话。', stages: STAGES.map((x) => x.key) },
+  { key: 'sales', path: 'sales', label: '销售中', desc: '还在谈的询问：新询问、收集资料、已报价、跟进/修改。', stages: ['new', 'qualifying', 'quoted', 'negotiating'] },
+  { key: 'events', path: 'events', label: '已确认活动', desc: '客户已确认的活动：准备中和已完成，等收齐款。', stages: ['confirmed', 'preparing', 'done'] },
+  { key: 'next_time', path: 'next-time', label: '等下次', desc: '这次没成、下次再联络的客户，按回访日期排。', stages: ['next_time'] },
+  { key: 'closed', path: 'closed', label: '已结束', desc: '已收齐款、输单或取消的询问。', stages: ['paid', 'lost', 'cancelled'] },
+];
+
 module.exports = {
-  STAGES, STAGE_LABEL, PIPELINE_STAGES, WON_STAGES, LOST_REASONS, SOURCES, EVENT_TYPES,
+  STAGES, STAGE_LABEL, PIPELINE_STAGES, DEAL_TABS, WON_STAGES, LOST_REASONS, SOURCES, EVENT_TYPES,
   SETTINGS_TYPES, GUEST_TYPES, SALUTATIONS, DURIAN_ALLOWED, DURIAN_PREFS, REGIONS, COST_GROUPS, TEMPLATES, ROLES,
   STAFF_ROLES, EVENT_STATUS,
 };

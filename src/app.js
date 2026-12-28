@@ -106,7 +106,7 @@ async function createApp(db) {
     req.lang = cookieLang(req);
     req.t = i18n.translator(req.lang);
     Object.assign(res.locals, {
-      lang: req.lang, t: req.t, originalUrl: req.originalUrl, icon, bell: { count: 0, items: [] },
+      lang: req.lang, t: req.t, originalUrl: req.originalUrl, icon, bell: { count: 0, items: [] }, stageCounts: {},
       user: req.user, settings: req.settings, csrf: req.session.csrf, flash, path: req.path, query: req.query,
       can: (perm) => can(req.user, perm), C, fmt, d: req.lang === 'en' ? dates.display : dates.displayZh,
       qs: (s) => req.t(QUOTE_STATUS[s] || s), roleLabel: (r) => req.t(ROLE_NAME[r] || r), groupLabel: (g) => req.t(GROUP_NAME[g] || g),
@@ -114,6 +114,8 @@ async function createApp(db) {
     });
     if (req.user) {
       try { res.locals.bell = await bellFor(db, req.user.role, dates.today()); } catch (e) { console.error('bell', e); }
+      // Enquiry counts per stage, for the numbers in the left menu.
+      res.locals.stageCounts = Object.fromEntries((await db.all('SELECT stage, COUNT(*) n FROM deals GROUP BY stage')).map((r) => [r.stage, r.n]));
     }
     next();
   });

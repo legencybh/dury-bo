@@ -22,9 +22,8 @@ jobs:
       HOST: ${{ secrets.CPANEL_HOST }}
       CP_USER: ${{ secrets.CPANEL_USER }}
       TOKEN: ${{ secrets.CPANEL_TOKEN }}
-      # The host's web filter sometimes answers plain curl with "415 Unsupported Media Type";
-      # a browser-style User-Agent avoids it, and --retry covers any other short hiccup.
-      UA: Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36 dury-bo-deploy
+      # The host's web filter sometimes answers "415 Unsupported Media Type" (about 4 in 10 requests).
+      # Repeat the request a few times; both cPanel calls are safe to repeat.
     steps:
       - name: Check secrets
         run: |
@@ -36,7 +35,7 @@ jobs:
       - name: Pull the new version on the server
         run: |
           APP="/home/$CP_USER/dury-bo"
-          out=$(curl -sS --fail-with-body --retry 4 --retry-all-errors --retry-delay 15 -A "$UA" -G "https://$HOST:2083/execute/VersionControl/update" \
+          out=$(curl -sS --fail-with-body --retry 4 --retry-all-errors --retry-delay 15 -G "https://$HOST:2083/execute/VersionControl/update" \
             -H "Authorization: cpanel $CP_USER:$TOKEN" \
             --data-urlencode "repository_root=$APP" --data-urlencode "branch=main")
           echo "$out" | head -c 2000; echo
@@ -47,7 +46,7 @@ jobs:
       - name: Restart the Node.js app
         run: |
           APP="/home/$CP_USER/dury-bo"
-          out=$(curl -sS --fail-with-body --retry 4 --retry-all-errors --retry-delay 15 -A "$UA" "https://$HOST:2083/execute/Fileman/save_file_content" \
+          out=$(curl -sS --fail-with-body --retry 4 --retry-all-errors --retry-delay 15 "https://$HOST:2083/execute/Fileman/save_file_content" \
             -H "Authorization: cpanel $CP_USER:$TOKEN" \
             --data-urlencode "dir=$APP/tmp" --data-urlencode "file=restart.txt" \
             --data-urlencode "content=deploy ${GITHUB_SHA} $(date -u +%FT%TZ)")

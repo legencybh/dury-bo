@@ -479,3 +479,4 @@ html[data-theme="dark"] table.data.deals-table tbody tr:hover td { background: #
 @media (max-width: 700px) { .grid-form.contact-row { grid-template-columns: 1fr; } }
 .enquiry select:has(option[value=""]:checked) { color: var(--muted); }
 .enquiry select option { color: var(--text); }
+.req { color: #c2410c; font-weight: 700; }

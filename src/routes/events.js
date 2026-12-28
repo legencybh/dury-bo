@@ -57,8 +57,8 @@ router.get('/events', async (req, res) => {
 });
 
 async function loadEvent(db, id) {
-  return await db.get(`SELECT e.*, d.title, d.stage, d.setting, d.event_type, d.guest_type, d.requirements, d.venue_address, d.id deal_id,
-      c.name company, k.name contact, k.phone FROM events e JOIN deals d ON d.id = e.deal_id
+  return await db.get(`SELECT e.*, d.title, d.stage, d.setting, d.event_type, d.guest_type, d.requirements, d.venue_address, d.region, d.durian_allowed, d.id deal_id,
+      c.name company, c.address company_address, k.name contact, k.salutation, k.position, k.phone, k.email FROM events e JOIN deals d ON d.id = e.deal_id
       LEFT JOIN companies c ON c.id = d.company_id LEFT JOIN contacts k ON k.id = d.contact_id WHERE e.id = ?`, id);
 }
 
@@ -77,7 +77,8 @@ router.get('/events/:id', async (req, res) => {
   const quote = e.quotation_id ? await db.get('SELECT * FROM quotations WHERE id = ?', e.quotation_id) : null;
   const sameDay = await db.all(`SELECT e2.id, d.title, e2.event_time FROM events e2 JOIN deals d ON d.id = e2.deal_id WHERE e2.event_date = ? AND e2.id != ? AND e2.status != 'cancelled'`, e.event_date, e.id);
   const orders = await O.eventOrders(db, e, req.t);
-  res.render('event', { title: e.title, e, assigned, check, staff, busy, items, quote, sameDay, orders, seeCost: can(req.user, 'see_cost') });
+  const pay = await db.get('SELECT COALESCE(SUM(amount_due), 0) due, COALESCE(SUM(amount_paid), 0) paid FROM payments WHERE deal_id = ?', e.deal_id);
+  res.render('event', { title: e.title, e, assigned, check, staff, busy, items, quote, sameDay, orders, pay, seeCost: can(req.user, 'see_cost') });
 });
 
 router.post('/events/:id', requirePerm('event_edit'), async (req, res) => {

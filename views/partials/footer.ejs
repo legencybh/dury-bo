@@ -1,4 +1,9 @@
 </main>
+<%
+  // "AGRO TECH ASIA SDN BHD" -> "Agro Tech Asia Sdn Bhd"; the year follows today's date (Malaysia time).
+  const coName = String(settings.company_name || 'Dury Dury').toLowerCase().replace(/(^|[\s(\-\/])([a-z])/g, (m, a, b) => a + b.toUpperCase());
+%>
+<footer class="site-foot">© <%= today.slice(0, 4) %> <%= coName %></footer>
 <% if (user) { %></div><% } %>
 <script src="/static/pw.js?v=<%= v %>"></script>
 <% if (user) { %><script src="/static/layout.js?v=<%= v %>"></script><% } %>

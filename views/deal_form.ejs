@@ -33,7 +33,6 @@
   <!-- ========== Step 1 ========== -->
   <h2 class="step-title" id="step1"><%= t('Step 1 · 客户详情') %></h2>
   <section class="card block">
-    <div class="block-head"><span class="badge">1</span><b><%= t('公司与联络人') %></b></div>
     <div class="grid-form">
       <label class="wide"><span><%= t('公司名称') %><%- star %></span> <input name="company_name"<%= reqAttr %> id="companyName" list="companies" value="<%= companyName %>" placeholder="ABC Company / ABC Company Sdn Bhd" autocomplete="off"></label>
       <datalist id="companies"><% for (const c of companies) { %><option value="<%= c.name %>"><% } %></datalist>

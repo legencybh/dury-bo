@@ -459,3 +459,12 @@ html[data-theme="dark"] .deals-table tbody tr:hover td { background: #2c3328; }
 table.data.deals-table tbody tr:hover td { background: #e6f2e9; }
 table.data.deals-table tbody tr.sel:hover td { background: #ffecc7; }
 html[data-theme="dark"] table.data.deals-table tbody tr:hover td { background: #243a2a; }
+
+/* Header: tighter spacing in the logo text and the user name; View and Edit icons get their own hover colours */
+.sb-name { display: flex; flex-direction: column; gap: 2px; line-height: 1.15; }
+.sb-name b, .sb-name small { line-height: 1.15; }
+.who { display: flex; flex-direction: column; gap: 0; line-height: 1.1; }
+.who b, .who small { line-height: 1.1; }
+@media (max-width: 900px) { .who { display: none; } }
+.icon-btn.view:hover { color: #fff; background: var(--green); border-color: var(--green); }
+.icon-btn.edit:hover { color: #fff; background: var(--orange); border-color: var(--orange); }

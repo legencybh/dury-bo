@@ -34,6 +34,10 @@ test('enquiries list: date from today, 10 per page, owner-only delete', async (t
   assert.match(r.text, /Old Past Co/);
   r = await owner.get('/deals/all?q=Old Past');
   assert.match(r.text, /Old Past Co/, 'a search looks at every date');
+  r = await owner.get('/deals/all?view=board');
+  assert.match(r.text, /id="boardDel"/, 'board cards can be deleted by the owner');
+  assert.match(r.text, /class="icon-btn sm del"/);
+  assert.match(r.text, /\/edit" title="Edit|\/edit" title="编辑/);
 
   // Sales cannot delete.
   const sales = client(app.base);
@@ -44,6 +48,8 @@ test('enquiries list: date from today, 10 per page, owner-only delete', async (t
   assert.strictEqual(r.status, 200);
   assert.match(r.text, /Co 0/);
   assert.doesNotMatch(r.text, /name="ids"/);
+  r = await sales.get('/deals/all?view=board');
+  assert.doesNotMatch(r.text, /name="ids"|icon-btn sm del/, 'sales sees no delete on the board');
   r = await sales.post('/deals/delete', { ids: [ids[0]] });
   assert.strictEqual(r.status, 403);
   assert.ok(await db.get('SELECT id FROM deals WHERE id = ?', ids[0]));

@@ -49,37 +49,47 @@
   </section>
 
   <!-- ========== Step 2 ========== -->
-  <h2 class="step-title" id="step2"><%= t('Step 2 · 活动和榴莲') %></h2>
+  <h2 class="step-title" id="step2"><%= t('Step 2 · 活动和菜单') %></h2>
   <section class="card block">
-    <div class="block-head"><span class="badge">1</span><b><%= t('活动（印在 Event Details）') %></b><span class="to">→ Event Details</span></div>
-    <div class="grid-form">
+    <div class="block-head"><span class="badge">1</span><b><%= t('活动资料') %></b></div>
+<%
+  const ev = ET.parse(deal.event_time);
+  const timeSel = (name, val) => `<input type="time" name="${name}" value="${val || ''}">`;
+%>
+    <div class="grid-form cols-3">
       <label><%= t('活动类型') %> <select name="event_type"><option value=""><%= t('请选择') %></option><% for (const s of C.EVENT_TYPES) { %><option value="<%= s %>" <%= deal.event_type === s ? 'selected' : '' %>><%= t(s) %></option><% } %></select></label>
-      <label><%= t('场景') %> <select name="setting"><option value=""><%= t('请选择') %></option><% for (const s of C.SETTINGS_TYPES) { %><option value="<%= s.key %>" <%= deal.setting === s.key ? 'selected' : '' %>><%= t(s.label) %></option><% } %></select></label>
-      <label><%= t('日期') %> <input type="date" name="event_date" value="<%= deal.event_date || '' %>"></label>
-      <label><%= t('日期还没定？写大概') %> <input name="event_date_text" value="<%= deal.event_date_text || '' %>" placeholder="Mid Aug / TBD"></label>
-      <label><%= t('时间') %> <input name="event_time" value="<%= deal.event_time || '' %>" placeholder="8:30pm - 9:30pm"></label>
-      <label><%= t('场地名称（印在 Venue）') %> <input name="venue" value="<%= deal.venue || '' %>" placeholder="Petaling Street 1 (No.91G)"></label>
-      <label class="wide"><%= t('场地地址（给司机，不印）') %> <input name="venue_address" value="<%= deal.venue_address || '' %>"></label>
-      <label><%= t('地区') %> <select name="region"><option value=""><%= t('请选择') %></option><% for (const s of C.REGIONS) { %><option value="<%= s %>" <%= deal.region === s ? 'selected' : '' %>><%= t(s) %></option><% } %></select></label>
-      <label><%= t('人数 (pax)') %> <input type="number" name="pax" id="pax" min="0" value="<%= pax %>"></label>
-      <label><%= t('客群') %> <select name="guest_type"><option value=""><%= t('请选择') %></option><% for (const s of C.GUEST_TYPES) { %><option value="<%= s %>" <%= deal.guest_type === s ? 'selected' : '' %>><%= t(s) %></option><% } %></select></label>
-      <label><%= t('场地可以吃榴莲吗？') %> <select name="durian_allowed"><% for (const s of C.DURIAN_ALLOWED) { %><option value="<%= s %>" <%= (deal.durian_allowed || '还没问') === s ? 'selected' : '' %>><%= t(s) %></option><% } %></select>
-        <span class="hint"><%= t('On-Site 一定要问，最常输在这里') %></span></label>
-      <label><%= t('预算 RM（如有）') %> <input name="budget" inputmode="decimal" value="<%= deal.budget || '' %>"></label>
+      <label><%= t('场地类型') %> <select name="setting"><option value=""><%= t('请选择') %></option><% for (const s of C.SETTINGS_TYPES) { %><option value="<%= s.key %>" <%= deal.setting === s.key ? 'selected' : '' %>><%= t(s.label) %></option><% } %></select></label>
+      <label><%= t('活动日期') %> <input type="date" name="event_date" value="<%= deal.event_date || '' %>"></label>
     </div>
-    <% if (settings.min_pax_onsite) { %><p class="hint"><%= t('On-Site 最少') %> <%= settings.min_pax_onsite %> <%= t('pax。') %></p><% } %>
-  </section>
+    <div class="grid-form cols-3">
+      <label><%= t('暂定日期（日期还没定时填）') %> <input name="event_date_text" value="<%= deal.event_date_text || '' %>" placeholder="Mid Aug / TBD"></label>
+      <label><%= t('开始时间') %> <%- timeSel('event_start', ev ? ev.start : '') %></label>
+      <label><%= t('结束时间') %> <%- timeSel('event_end', ev ? ev.end : '') %>
+        <% if (!ev) { %><input type="hidden" name="event_time_keep" value="<%= deal.event_time %>"><span class="hint"><%= t('之前写的时间：') %><%= deal.event_time %></span><% } %></label>
+    </div>
+    <div class="grid-form">
+      <label class="wide"><%= t('场地名称') %> <input name="venue" value="<%= deal.venue || '' %>" placeholder="Petaling Street 1 (No.91G)"></label>
+      <label class="wide"><%= t('场地地址（给司机看，不印在报价单）') %> <textarea name="venue_address" rows="3" placeholder="No. 91G, Jalan Petaling, 50000 Kuala Lumpur"><%= deal.venue_address || '' %></textarea></label>
+    </div>
+    <div class="grid-form cols-3">
+      <label><%= t('地区') %> <select name="region"><option value=""><%= t('请选择') %></option><% for (const s of C.REGIONS) { %><option value="<%= s %>" <%= deal.region === s ? 'selected' : '' %>><%= t(s) %></option><% } %></select></label>
+      <label><%= t('人数 (pax)') %> <input type="number" name="pax" id="pax" min="0" value="<%= pax %>">
+        <% if (settings.min_pax_onsite) { %><span class="hint"><%= t('On-Site 最少') %> <%= settings.min_pax_onsite %> <%= t('pax。') %></span><% } %></label>
+      <label><%= t('客群') %> <select name="guest_type"><option value=""><%= t('请选择') %></option><% for (const s of C.GUEST_TYPES) { %><option value="<%= s %>" <%= deal.guest_type === s ? 'selected' : '' %>><%= t(s) %></option><% } %></select></label>
+    </div>
+    <div class="grid-form cols-2">
+      <label><%= t('场地可以吃榴莲吗？') %> <select name="durian_allowed"><% for (const s of C.DURIAN_ALLOWED) { %><option value="<%= s %>" <%= (deal.durian_allowed || '还没问') === s ? 'selected' : '' %>><%= t(s) %></option><% } %></select>
+        <span class="hint"><%= t('外场活动一定要先跟场地确认，这是最常丢单的原因。') %></span></label>
+      <label><%= t('预算 (RM)') %> <input name="budget" inputmode="decimal" value="<%= deal.budget || '' %>" placeholder="<%= t('有的话才填') %>"></label>
+    </div>
 
-  <section class="card block">
-    <div class="block-head"><span class="badge">2</span><b><%= t('榴莲（多选，每种一行）') %></b><span class="to">→ Section A</span></div>
+    <div class="block-head sub-part"><span class="badge">2</span><b><%= t('榴莲选择') %></b></div>
     <div class="picks">
       <% for (const p of cat.durian) { %><%- itemRow(p, { kind: 'durian' }) %><% } %>
     </div>
     <p class="hint" id="kgHint"><%= t('总数默认') %> <%= settings.default_kg_per_pax %> <%= t('kg × 人数，可以改。') %><span id="kgNow"></span></p>
-  </section>
 
-  <section class="card block">
-    <div class="block-head"><span class="badge">3</span><b><%= t('水果和甜品') %></b><span class="to">→ Section A</span></div>
+    <div class="block-head sub-part"><span class="badge">3</span><b><%= t('水果与甜品') %></b></div>
     <div class="picks cols">
       <% for (const p of cat.fruit) { %><%- itemRow(p, { kind: 'pax' }) %><% } %>
     </div>

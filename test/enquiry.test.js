@@ -18,6 +18,7 @@ test('enquiry form: customer details, venue and checklist flow into the quote', 
   assert.match(r.text, /第 4 步 · 询问来源/);
   assert.match(r.text, /class="site-foot"/, 'the form has the footer');
   assert.match(r.text, /name="contact_phone" required/, 'a new enquiry needs the Step 1 fields');
+  assert.strictEqual(/水果与甜品[\s\S]*?class="pick-name">([^<]+)</.exec(r.text)[1], 'Fresh Coconut', 'Fresh Coconut is the first fruit option');
   r = await owner.get('/deals/new?from=sales');
   assert.match(r.text, /<span class="sep">›<\/span><a href="\/deals\/sales">销售中<\/a>/, 'breadcrumb follows the sub page');
   assert.match(r.text, /href="\/deals\/sales" class="on"/, 'In Sales is lit');
@@ -58,6 +59,8 @@ test('enquiry form: customer details, venue and checklist flow into the quote', 
   r = await owner.get(`/deals/${dealId}/edit`);
   assert.doesNotMatch(r.text, /class="req"| required[ >]/, 'editing an older enquiry does not force the Step 1 fields');
   assert.match(r.text, /value="10.43"/);
+  assert.match(r.text, /type="time" name="event_start" value="20:30"/, 'saved time shows in the Start Time picker');
+  assert.match(r.text, /type="time" name="event_end" value="21:30"/);
   assert.match(r.text, /HR Executive/);
 
   // Editing keeps the same contact and replaces the checklist.

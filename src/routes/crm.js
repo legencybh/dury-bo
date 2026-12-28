@@ -113,8 +113,11 @@ async function dealsPage(req, res, tab, extra = {}) {
       AND (? IS NULL OR d.title LIKE '%'||?||'%' OR d.company LIKE '%'||?||'%' OR d.contact LIKE '%'||?||'%' OR d.phone LIKE '%'||?||'%' OR d.venue LIKE '%'||?||'%')
       AND (? = '' OR d.setting = ?) AND (? = '' OR d.owner_id = CAST(? AS INTEGER)) AND (? = '' OR ? IS NOT NULL OR d.event_date IS NULL OR d.event_date = '' OR d.event_date >= ?)`;
   const args = [today, ...stages, q, q, q, q, q, q, setting, setting, owner, owner, from, q, from];
-  const stats = await db.get(`SELECT COUNT(*) n, COALESCE(SUM(amount), 0) amount, SUM(CASE WHEN due > 0 THEN 1 ELSE 0 END) due,
-      SUM(CASE WHEN COALESCE(amount, 0) = 0 THEN 1 ELSE 0 END) noquote ${base}`, ...args);
+  // Summary cards. "Awaiting quotation" only counts enquiries still open (not paid, lost or cancelled).
+  const stats = await db.get(`SELECT COUNT(*) n, COALESCE(SUM(amount), 0) amount, SUM(CASE WHEN COALESCE(amount, 0) > 0 THEN 1 ELSE 0 END) quoted,
+      SUM(CASE WHEN due > 0 THEN 1 ELSE 0 END) due,
+      SUM(CASE WHEN COALESCE(amount, 0) = 0 AND d.stage NOT IN ('paid', 'lost', 'cancelled') THEN 1 ELSE 0 END) noquote,
+      SUM(CASE WHEN substr(datetime(d.created_at, '+8 hours'), 1, 7) = '${today.slice(0, 7)}' THEN 1 ELSE 0 END) newmonth ${base}`, ...args);
   const pages = Math.max(1, Math.ceil(stats.n / PAGE_SIZE));
   const page = Math.min(pages, Math.max(1, parseInt(query.page, 10) || 1));
   const order = `ORDER BY ${SORTS[sort]} ${dir}, d.id DESC`;

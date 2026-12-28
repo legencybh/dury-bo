@@ -519,7 +519,7 @@
  "找不到": "Not found",
  "没有这个客户。": "No such customer. ",
  "新询问": "New enquiry",
- "编辑询问": "Edit enquiry",
+ "编辑询问": "Edit Enquiry",
  "没有这笔询问。": "No such enquiry. ",
  "新询问建立": "Enquiry created",
  "场景 On-Site/In-Store": "Setting On-Site/In-Store",
@@ -685,5 +685,17 @@
  "{n} 笔询问的最新报价": "Latest quote of {n} enquiries",
  "跟进日期已到或已过": "Follow-up date is today or earlier",
  "还在进行、还没报价的询问": "Open enquiries with no quote yet",
- "所有询问": "All Enquiries"
+ "所有询问": "All Enquiries",
+ "添加新询问": "Add New Enquiry",
+ "Step 1 · 客户详情": "Step 1 · Customer Details",
+ "公司名称": "Company Name",
+ "公司地址": "Company Address",
+ "全名 Full Name": "Full Name",
+ "电话号码": "Phone Number",
+ "电邮地址": "Email Address",
+ "Step 4 · 询问来源": "Step 4 · Lead Source",
+ "取消 Cancel": "Cancel",
+ "公司与联络人": "Company & Contact",
+ "请选择": "Select",
+ "请填写所有标有 '*' 的栏位，其他栏位可以之后再补。": "Please fill in all fields marked with '*'. The other fields can be filled in later."
 }

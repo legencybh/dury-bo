@@ -88,5 +88,9 @@
  "总额 RM": "总额 RM",
  "pax 1 人）+ 1 位 PIC。": "pax 1 人）+ 1 位客户对接。",
  "报价条款 T&C（一行一条；{valid_days} {deposit_pct} {balance_pct} {balance_days} 会自动换成上面的数字。只影响新报价）": "报价条款（一行一条；{valid_days} {deposit_pct} {balance_pct} {balance_days} 会自动换成上面的数字。只影响新报价）",
- "条款 T&C（一行一条）": "条款（一行一条）"
+ "条款 T&C（一行一条）": "条款（一行一条）",
+ "全名 Full Name": "全名",
+ "取消 Cancel": "取消",
+ "Step 1 · 客户详情": "第 1 步 · 客户详情",
+ "Step 4 · 询问来源": "第 4 步 · 询问来源"
 }

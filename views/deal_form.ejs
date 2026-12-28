@@ -37,11 +37,11 @@
       <label class="wide"><span><%= t('公司地址') %> <b class="req">*</b></span> <textarea name="company_address" id="companyAddress" required rows="3"><%= company ? (company.address || '') : '' %></textarea></label>
     </div>
     <div class="grid-form contact-row">
-      <label><%= t('称呼') %> <select name="contact_salutation"><option value=""><%= t('请选择') %></option>
+      <label><span><%= t('称呼') %> <b class="req">*</b></span> <select name="contact_salutation" required><option value=""><%= t('请选择') %></option>
         <% for (const s of C.SALUTATIONS) { %><option <%= k.salutation === s ? 'selected' : '' %>><%= s %></option><% } %></select></label>
       <label><span><%= t('全名 Full Name') %> <b class="req">*</b></span> <input name="contact_name" required value="<%= k.name || '' %>" placeholder="Ellison Roy"></label>
       <label><span><%= t('电话号码') %> <b class="req">*</b></span> <input name="contact_phone" required value="<%= k.phone || '' %>" placeholder="012-3456789" inputmode="tel"></label>
-      <label><%= t('电邮地址') %> <input name="contact_email" type="email" value="<%= k.email || '' %>" placeholder="sample@gmail.com"></label>
+      <label><span><%= t('电邮地址') %> <b class="req">*</b></span> <input name="contact_email" required type="email" value="<%= k.email || '' %>" placeholder="sample@gmail.com"></label>
       <label class="wide"><span><%= t('职位') %> <b class="req">*</b></span> <input name="contact_position" required value="<%= k.position || '' %>" placeholder="HR Executive"></label>
     </div>
   </section>

@@ -1,17 +1,13 @@
-// Event start/end time pickers. The deal keeps one text column (event_time, e.g. "8:30pm - 9:30pm")
+// Event start/end time fields (<input type="time">, value "HH:MM"). The deal keeps one text column (event_time, e.g. "8:30pm - 9:30pm")
 // because the quotation PDF and the event page print it as is.
-const SLOTS = [];
-for (let m = 0; m < 24 * 60; m += 30) SLOTS.push(`${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`);
 
 function parts(v) {
   const [h, m] = v.split(':').map(Number);
   return { h12: h % 12 || 12, m: String(m).padStart(2, '0'), ap: h < 12 ? 'am' : 'pm' };
 }
-// "20:30" -> "8:30 PM" (shown in the dropdown)
-const label = (v) => { const p = parts(v); return `${p.h12}:${p.m} ${p.ap.toUpperCase()}`; };
 // "20:30" -> "8:30pm" (stored, printed on the quotation)
 const short = (v) => { const p = parts(v); return `${p.h12}:${p.m}${p.ap}`; };
-const valid = (v) => SLOTS.includes(v);
+const valid = (v) => /^([01]\d|2[0-3]):[0-5]\d$/.test(v || '');
 
 function toText(start, end) {
   const s = valid(start) ? short(start) : '';
@@ -37,4 +33,4 @@ function parse(text) {
   const end = one(b); return end ? { start, end } : null;
 }
 
-module.exports = { SLOTS, label, toText, parse };
+module.exports = { toText, parse };

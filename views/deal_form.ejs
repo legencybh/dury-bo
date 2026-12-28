@@ -54,7 +54,7 @@
     <div class="block-head"><span class="badge">1</span><b><%= t('活动资料') %></b></div>
 <%
   const ev = ET.parse(deal.event_time);
-  const timeSel = (name, val) => `<select name="${name}"><option value="">${esc(t('请选择'))}</option>${ET.SLOTS.map((v) => `<option value="${v}"${val === v ? ' selected' : ''}>${ET.label(v)}</option>`).join('')}</select>`;
+  const timeSel = (name, val) => `<input type="time" name="${name}" value="${val || ''}">`;
 %>
     <div class="grid-form cols-3">
       <label><%= t('活动类型') %> <select name="event_type"><option value=""><%= t('请选择') %></option><% for (const s of C.EVENT_TYPES) { %><option value="<%= s %>" <%= deal.event_type === s ? 'selected' : '' %>><%= t(s) %></option><% } %></select></label>

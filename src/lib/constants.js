@@ -57,7 +57,7 @@ const EVENT_STATUS = {
 
 // Enquiry sub pages (left menu under 询问): each one is a group of stages.
 const DEAL_TABS = [
-  { key: 'all', path: 'all', label: '全部', desc: '所有询问，不分阶段。客户来电不记得是哪个阶段时，在这里搜名字或电话。', stages: STAGES.map((x) => x.key) },
+  { key: 'all', path: 'all', label: '所有询问', desc: '所有询问，不分阶段。客户来电不记得是哪个阶段时，在这里搜名字或电话。', stages: STAGES.map((x) => x.key) },
   { key: 'sales', path: 'sales', label: '销售中', desc: '还在谈的询问：新询问、收集资料、已报价、跟进/修改。', stages: ['new', 'qualifying', 'quoted', 'negotiating'] },
   { key: 'events', path: 'events', label: '已确认活动', desc: '客户已确认的活动：准备中和已完成，等收齐款。', stages: ['confirmed', 'preparing', 'done'] },
   { key: 'next_time', path: 'next-time', label: '等下次', desc: '这次没成、下次再联络的客户，按回访日期排。', stages: ['next_time'] },

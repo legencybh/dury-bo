@@ -684,5 +684,6 @@
  "本月新增 {n} 笔": "{n} new this month",
  "{n} 笔询问的最新报价": "Latest quote of {n} enquiries",
  "跟进日期已到或已过": "Follow-up date is today or earlier",
- "还在进行、还没报价的询问": "Open enquiries with no quote yet"
+ "还在进行、还没报价的询问": "Open enquiries with no quote yet",
+ "所有询问": "All Enquiries"
 }

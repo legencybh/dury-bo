@@ -31,19 +31,17 @@
   <section class="card block">
     <div class="block-head"><span class="badge">1</span><b><%= t('公司与联络人') %></b></div>
     <div class="grid-form">
-      <label class="wide"><%= t('公司名称') %> <input name="company_name" id="companyName" list="companies" value="<%= companyName %>" placeholder="ABC Company / ABC Company Sdn Bhd" autocomplete="off">
-        <span class="hint"><%= t('选了已有客户，地址自动带进来') %></span></label>
+      <label class="wide"><%= t('公司名称') %> <input name="company_name" id="companyName" list="companies" value="<%= companyName %>" placeholder="ABC Company / ABC Company Sdn Bhd" autocomplete="off"></label>
       <datalist id="companies"><% for (const c of companies) { %><option value="<%= c.name %>"><% } %></datalist>
-      <label class="wide"><%= t('公司地址') %> <input name="company_address" id="companyAddress" value="<%= company ? (company.address || '') : '' %>">
-        <span class="hint"><%= t('印在报价单的 Bill To，存在客户资料里，下次自动带') %></span></label>
+      <label class="wide"><%= t('公司地址') %> <textarea name="company_address" id="companyAddress" rows="3"><%= company ? (company.address || '') : '' %></textarea></label>
+    </div>
+    <div class="grid-form contact-row">
       <label><%= t('称呼') %> <select name="contact_salutation"><option value=""></option>
-        <% for (const s of C.SALUTATIONS) { %><option <%= k.salutation === s ? 'selected' : '' %>><%= s %></option><% } %></select>
-        <span class="hint">Mr / Ms / Dr / Dato' / Datin</span></label>
+        <% for (const s of C.SALUTATIONS) { %><option <%= k.salutation === s ? 'selected' : '' %>><%= s %></option><% } %></select></label>
       <label><%= t('全名 Full Name') %> <input name="contact_name" value="<%= k.name || '' %>"></label>
       <label><%= t('电话号码') %> <input name="contact_phone" value="<%= k.phone || '' %>" placeholder="012-3456789" inputmode="tel"></label>
       <label><%= t('电邮地址') %> <input name="contact_email" type="email" value="<%= k.email || '' %>"></label>
-      <label><%= t('职位') %> <input name="contact_position" value="<%= k.position || '' %>" placeholder="HR Executive">
-        <span class="hint"><%= t('知道是谁在决定') %></span></label>
+      <label><%= t('职位') %> <input name="contact_position" value="<%= k.position || '' %>" placeholder="HR Executive"></label>
     </div>
   </section>
 

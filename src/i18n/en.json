@@ -185,8 +185,6 @@
  "询问来源": "Lead source",
  "询问日期": "Enquiry date",
  "标题（不填会自动用 客户名 + 日期）": "Title (blank = customer name + date)",
- "Step 2 · 活动和榴莲": "Step 2 · Event & durian",
- "活动（印在 Event Details）": "Event (printed as Event Details)",
  "活动类型": "Event type",
  "场景": "Setting",
  "日期还没定？写大概": "Date not fixed? Write roughly",
@@ -199,10 +197,8 @@
  "On-Site 一定要问，最常输在这里": "Always ask for On-Site; most deals are lost here",
  "预算 RM（如有）": "Budget RM (if any)",
  "On-Site 最少": "On-Site minimum",
- "榴莲（多选，每种一行）": "Durian (pick several, one line each)",
  "总数默认": "Total defaults to",
  "kg × 人数，可以改。": "kg × pax, editable. ",
- "水果和甜品": "Fruit & desserts",
  "勾选后数量默认 = 人数。": "Ticked items default to qty = pax. ",
  "Step 3 · 服务和免费项目": "Step 3 · Services & FOC",
  "服务（印在 Section B）": "Services (printed in Section B)",
@@ -696,5 +692,9 @@
  "Step 4 · 询问来源": "Step 4 · Lead Source",
  "取消 Cancel": "Cancel",
  "请选择": "Select",
- "请填写所有标有 '*' 的栏位，其他栏位可以之后再补。": "Please fill in all fields marked with '*'. The other fields can be filled in later."
+ "请填写所有标有 '*' 的栏位，其他栏位可以之后再补。": "Please fill in all fields marked with '*'. The other fields can be filled in later.",
+ "Step 2 · 活动和菜单": "Step 2 · Event & Menu Details",
+ "活动资料": "Event Information",
+ "榴莲选择": "Durian Selection",
+ "水果与甜品": "Fruits & Desserts"
 }

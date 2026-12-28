@@ -49,9 +49,9 @@
   </section>
 
   <!-- ========== Step 2 ========== -->
-  <h2 class="step-title" id="step2"><%= t('Step 2 · 活动和榴莲') %></h2>
+  <h2 class="step-title" id="step2"><%= t('Step 2 · 活动和菜单') %></h2>
   <section class="card block">
-    <div class="block-head"><span class="badge">1</span><b><%= t('活动（印在 Event Details）') %></b><span class="to">→ Event Details</span></div>
+    <div class="block-head"><span class="badge">1</span><b><%= t('活动资料') %></b></div>
     <div class="grid-form">
       <label><%= t('活动类型') %> <select name="event_type"><option value=""><%= t('请选择') %></option><% for (const s of C.EVENT_TYPES) { %><option value="<%= s %>" <%= deal.event_type === s ? 'selected' : '' %>><%= t(s) %></option><% } %></select></label>
       <label><%= t('场景') %> <select name="setting"><option value=""><%= t('请选择') %></option><% for (const s of C.SETTINGS_TYPES) { %><option value="<%= s.key %>" <%= deal.setting === s.key ? 'selected' : '' %>><%= t(s.label) %></option><% } %></select></label>
@@ -68,18 +68,14 @@
       <label><%= t('预算 RM（如有）') %> <input name="budget" inputmode="decimal" value="<%= deal.budget || '' %>"></label>
     </div>
     <% if (settings.min_pax_onsite) { %><p class="hint"><%= t('On-Site 最少') %> <%= settings.min_pax_onsite %> <%= t('pax。') %></p><% } %>
-  </section>
 
-  <section class="card block">
-    <div class="block-head"><span class="badge">2</span><b><%= t('榴莲（多选，每种一行）') %></b><span class="to">→ Section A</span></div>
+    <div class="block-head sub-part"><span class="badge">2</span><b><%= t('榴莲选择') %></b></div>
     <div class="picks">
       <% for (const p of cat.durian) { %><%- itemRow(p, { kind: 'durian' }) %><% } %>
     </div>
     <p class="hint" id="kgHint"><%= t('总数默认') %> <%= settings.default_kg_per_pax %> <%= t('kg × 人数，可以改。') %><span id="kgNow"></span></p>
-  </section>
 
-  <section class="card block">
-    <div class="block-head"><span class="badge">3</span><b><%= t('水果和甜品') %></b><span class="to">→ Section A</span></div>
+    <div class="block-head sub-part"><span class="badge">3</span><b><%= t('水果与甜品') %></b></div>
     <div class="picks cols">
       <% for (const p of cat.fruit) { %><%- itemRow(p, { kind: 'pax' }) %><% } %>
     </div>

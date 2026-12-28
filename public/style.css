@@ -488,3 +488,4 @@ html[data-theme="dark"] { --ph: #6e675e; }
 .enquiry .grid-form label:not(.check):not(.pick) { color: var(--green); font-weight: 600; }
 .enquiry .grid-form label input, .enquiry .grid-form label select, .enquiry .grid-form label textarea { font-weight: 400; }
 .enquiry .grid-form label .hint { font-weight: 400; color: var(--muted); }
+.enquiry .block-head.sub-part { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--line); }

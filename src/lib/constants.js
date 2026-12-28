@@ -47,7 +47,7 @@ const TEMPLATES = [
 ];
 const ROLES = [
   { key: 'owner', label: 'Owner（全部权限，看得到成本和毛利）' },
-  { key: 'sales', fromToday: true, label: 'Sales（客户、报价；看不到成本和毛利）' },
+  { key: 'sales', label: 'Sales（客户、报价；看不到成本和毛利）' },
   { key: 'ops', label: 'Ops（活动、人手、收款；看不到成本和毛利）' },
 ];
 const STAFF_ROLES = { cutter: '刀手', crew: 'Service Crew', pic: '客户对接 PIC' };
@@ -57,9 +57,9 @@ const EVENT_STATUS = {
 
 // Enquiry sub pages (left menu under 询问): each one is a group of stages.
 const DEAL_TABS = [
-  { key: 'all', fromToday: true, path: 'all', label: '全部', desc: '所有询问，不分阶段。客户来电不记得是哪个阶段时，在这里搜名字或电话。', stages: STAGES.map((x) => x.key) },
-  { key: 'sales', fromToday: true, path: 'sales', label: '销售中', desc: '还在谈的询问：新询问、收集资料、已报价、跟进/修改。', stages: ['new', 'qualifying', 'quoted', 'negotiating'] },
-  { key: 'events', fromToday: true, path: 'events', label: '已确认活动', desc: '客户已确认的活动：准备中和已完成，等收齐款。', stages: ['confirmed', 'preparing', 'done'] },
+  { key: 'all', path: 'all', label: '全部', desc: '所有询问，不分阶段。客户来电不记得是哪个阶段时，在这里搜名字或电话。', stages: STAGES.map((x) => x.key) },
+  { key: 'sales', path: 'sales', label: '销售中', desc: '还在谈的询问：新询问、收集资料、已报价、跟进/修改。', stages: ['new', 'qualifying', 'quoted', 'negotiating'] },
+  { key: 'events', path: 'events', label: '已确认活动', desc: '客户已确认的活动：准备中和已完成，等收齐款。', stages: ['confirmed', 'preparing', 'done'] },
   { key: 'next_time', path: 'next-time', label: '等下次', desc: '这次没成、下次再联络的客户，按回访日期排。', stages: ['next_time'] },
   { key: 'closed', path: 'closed', label: '已结束', desc: '已收齐款、输单或取消的询问。', stages: ['paid', 'lost', 'cancelled'] },
 ];

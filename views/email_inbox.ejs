@@ -1,0 +1,24 @@
+<%- include('partials/header') %>
+<%- include('partials/pagehead', { crumbs: [[t('邮件'), '/email'], [t('收件箱')]], heading: t('收件箱'),
+  desc: t('从公司邮箱自动拿进来的客户邮件。认得的客户会自动放进那位客户询问的「对话记录」；还不认得的，可以按「+ 新询问」开一笔。') }) %>
+<% if (!ready) { %>
+  <div class="flash warn"><%= t('还没连上公司邮箱。') %><% if (can('settings')) { %> <a href="/settings#mail"><%= t('去设定') %></a><% } else { %> <%= t('请 Owner 在设定里连上。') %><% } %></div>
+<% } else { %>
+  <p class="muted small"><%= t('上次同步：') %><%= cfg.lastSync ? dt(cfg.lastSync) : '-' %><% if (cfg.lastError) { %> · <span style="color:var(--red)"><%= cfg.lastError %></span><% } %>
+  <% if (can('settings')) { %><form method="post" action="/settings/mail/sync" class="inline-form" style="display:inline"><%- include('partials/csrf') %><input type="hidden" name="back" value="/email"><button class="small"><%= t('马上同步') %></button></form><% } %></p>
+<% } %>
+<div class="card tablecard">
+<table class="data">
+  <thead><tr><th><%= t('时间') %></th><th><%= t('方向') %></th><th><%= t('客户') %></th><th><%= t('主题') %></th><th><%= t('询问') %></th></tr></thead>
+  <tbody>
+  <% if (!rows.length) { %><tr><td colspan="5" class="muted"><%= t('还没有邮件。') %></td></tr><% } %>
+  <% for (const m of rows) { %>
+    <tr><td><%= dt(m.sent_at) %></td><td><%= m.direction === 'in' ? t('客户发来') : t('我们发出') %></td>
+      <td><%= m.name || '' %><br><span class="muted small"><%= m.addr %></span></td>
+      <td><b><%= m.subject || '' %></b><br><span class="muted small"><%= (m.body || '').slice(0, 120) %></span></td>
+      <td><% if (m.deal) { %><a href="/deals/<%= m.deal.id %>#activity"><%= m.deal.title %></a><% } else if (can('crm_edit')) { %><a class="btn small" href="/deals/new?email=<%= encodeURIComponent(m.addr) %>&name=<%= encodeURIComponent(m.name || '') %>"><%= t('+ 新询问') %></a><% } %></td></tr>
+  <% } %>
+  </tbody>
+</table>
+</div>
+<%- include('partials/footer') %>

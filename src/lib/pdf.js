@@ -31,12 +31,31 @@ function fmtQty(n) {
   return Number.isInteger(n) ? String(n) : String(Math.round(n * 100) / 100);
 }
 
-// Quotation PDF (English, A4). Streams into `out`.
+const A4 = { w: 595.28, h: 841.89 };
+const TALL = 20000; // a page tall enough that nothing ever wraps onto a second page
+
+// Quotation PDF (English, A4), always ONE page (Jimmy, 2026-12-28). Streams into `out`.
+// The layout is drawn once on a very tall page to measure it, then drawn on A4,
+// shrunk evenly (and centred) when it would not fit.
 function renderPdf(out, { q, totals, settings }) {
+  const probe = new PDFDocument({ size: [A4.w, TALL], margin: 40 });
+  const height = drawQuote(probe, { q, totals, settings });
+  probe.end();
+  const scale = Math.min(1, (A4.h - 24) / (height + 12));
+
   const doc = new PDFDocument({ size: 'A4', margin: 40, info: { Title: `Quotation ${q.displayNumber}` } });
   doc.pipe(out);
+  // Let text run past the A4 bottom in unscaled units without pdfkit starting a new page.
+  doc.page.height = TALL;
+  if (scale < 1) doc.translate((A4.w * (1 - scale)) / 2, 0).scale(scale);
+  drawQuote(doc, { q, totals, settings });
+  doc.end();
+}
+
+// Draws the quotation from the top of the current page; returns where the content ends.
+function drawQuote(doc, { q, totals, settings }) {
   const L = 40;
-  const W = doc.page.width - 80;
+  const W = A4.w - 80;
   const green = '#1f5130';
   const grey = '#555';
   const deal = q.deal;
@@ -106,7 +125,7 @@ function renderPdf(out, { q, totals, settings }) {
     { k: 'amount', t: 'Amount RM', w: 78, a: 'right' },
   ];
   const descW = cols[1].w - 10;
-  const bottom = () => doc.page.height - 36;
+  // One page only: rows never break onto a new page (renderPdf shrinks the whole page instead).
   const headerRow = () => {
     doc.font('Helvetica-Bold').fontSize(8.5);
     const h = 18;
@@ -118,12 +137,7 @@ function renderPdf(out, { q, totals, settings }) {
     }
     y += h;
   };
-  const ensure = (h, repeatHeader) => {
-    if (y + h <= bottom()) return;
-    doc.addPage();
-    y = 40;
-    if (repeatHeader) headerRow();
-  };
+  const ensure = () => {};
   // A table row; `lines` is the description as [{ text, bold, small }] so details can sit under the name.
   const row = ({ no = '', lines = [], qty = '', unit = '', price = '', amount = '', fill = null, wide = false }) => {
     const dw = wide ? W - cols[0].w - 10 : descW;
@@ -261,7 +275,7 @@ function renderPdf(out, { q, totals, settings }) {
     doc.moveTo(fx + 52, fy + 10).lineTo(L + W, fy + 10).strokeColor('#bbb').lineWidth(0.5).stroke();
     fy += 18;
   }
-  doc.end();
+  return Math.max(fy, sigY + 16);
 }
 
 module.exports = { renderPdf, longDate, logoBuffer };

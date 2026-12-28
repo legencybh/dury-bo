@@ -92,6 +92,12 @@ router.get('/', async (req, res) => {
       dealId: p.deal_id, wa: waLink(p.phone, [p.salutation, p.contact].filter(Boolean).join(' ')),
     });
   }
+  // Supplier orders not placed yet for events coming up within the supplier's lead time.
+  if (can(req.user, 'event_edit')) {
+    for (const { event: e, order: o } of await require('../lib/orders').dueOrders(db, today)) {
+      todo.push({ tag: '订货', tone: 'orange', text: `${e.title} · ${o.sup ? o.sup.name : req.t(o.label)} ${req.t('还没订')}`, href: `/events/${e.id}#orders`, wa: null });
+    }
+  }
   const upcomingReminders = (await db.get(`SELECT COUNT(*) c FROM reminders WHERE done = 0 AND due_date > ? AND due_date <= ?`, today, dates.addDays(today, 7))).c;
 
   // ---- Alert strip

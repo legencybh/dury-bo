@@ -127,9 +127,13 @@
     <button class="small primary"><%= t('记录') %></button>
   </form>
   <ul class="timeline">
-    <% for (const a of activities) { %>
+    <% for (const e of log) { if (e.type === 'activity') { const a = e.a; %>
       <li><span class="muted"><%= dt(a.created_at) %> · <%= a.user || t('系统') %> · <%= kindLabel(a.kind) %></span><br><%= t(a.body) %></li>
-    <% } %>
+    <% } else { const m = e.m; %>
+      <li class="msg msg-<%= m.direction %>"><span class="muted"><%= dt(m.sent_at) %> · <%= kindLabel(m.channel) %> · <%= m.direction === 'in' ? t('客户发来') : t('我们发出') %></span>
+        <% if (m.subject) { %><br><b><%= m.subject %></b><% } %>
+        <% const body = m.body || ''; if (body.length > 400) { %><details><summary><%= body.slice(0, 400) %>…</summary><div class="msg-body"><%= body.slice(400) %></div></details><% } else { %><div class="msg-body"><%= body %></div><% } %></li>
+    <% } } %>
   </ul>
 </section>
 <%- include('partials/footer') %>

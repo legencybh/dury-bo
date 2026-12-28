@@ -13,7 +13,9 @@ router.get('/settings', requirePerm('settings'), async (req, res) => {
   const users = await req.db.all('SELECT id, name, username, role, active FROM users ORDER BY active DESC, name');
   const pushDevices = (await req.db.get('SELECT COUNT(*) c FROM push_subs')).c;
   const cronUrl = `${req.protocol}://${req.get('host')}/cron/push?key=${await require('../lib/push').cronKey(req.db)}`;
-  res.render('settings', { title: '设定 Settings', products, users, pushDevices, cronCmd: `curl -s "${cronUrl}" > /dev/null` });
+  const mail = await require('../lib/mail').getMailSettings(req.db);
+  const mailCron = `curl -s "${cronUrl.replace('/cron/push', '/cron/mail')}" > /dev/null`;
+  res.render('settings', { title: '设定 Settings', products, users, pushDevices, cronCmd: `curl -s "${cronUrl}" > /dev/null`, mail, mailCron });
 });
 
 router.post('/settings', requirePerm('settings'), async (req, res) => {

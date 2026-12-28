@@ -1,0 +1,65 @@
+<%- include('partials/header') %>
+<%
+  const catLabel = (k) => { const c = C.SUPPLIER_CATS.find((x) => x.key === k); return c ? t(c.label) : k; };
+  const actions = [
+    wa ? `<a class="btn" href="https://wa.me/${wa}" target="_blank" rel="noopener">${icon('phone')} WhatsApp</a>` : '',
+    can('supplier_edit') ? `<a class="btn primary" href="/suppliers/${s.id}/edit">${icon('edit')} ${t('编辑')}</a>` : '',
+  ].join(' ');
+  const row = (label, value) => value ? `<div class="info"><span>${label}</span><b>${value}</b></div>` : '';
+  const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+%>
+<%- include('partials/pagehead', { crumbs: [[t('供应商'), '/suppliers'], [s.name]], heading: s.name, actions }) %>
+
+<div class="enquiry">
+<h2 class="step-title"><%= t('基本资料') %></h2>
+<section class="card block">
+  <div class="info-grid">
+    <%- row(esc(t('分类')), esc(s.cats.map(catLabel).join(', '))) %>
+    <%- row(esc(t('默认供应商')), s.defaults.length ? esc(s.defaults.map(catLabel).join(', ')) : '') %>
+    <%- row(esc(t('联系人')), esc(s.contact)) %>
+    <%- row(esc(t('电话 / WhatsApp')), esc(s.phone)) %>
+    <%- row(esc(t('地区 / 送货范围')), esc(s.area)) %>
+    <%- row(esc(t('供应')), esc(s.supplies)) %>
+    <%- row(esc(t('要提前几天订')), s.lead_days != null ? esc(t(s.lead_days === 1 ? '1 天' : '{n} 天', { n: s.lead_days })) : '') %>
+    <%- row(esc(t('最少订量')), esc(s.min_order)) %>
+    <%- row(esc(t('付款方式')), esc(t(s.payment_terms || ''))) %>
+    <% if (seeCost) { %><%- row(esc(t('银行资料')), esc(s.bank)) %><% } %>
+    <%- row(esc(t('备注')), esc(s.notes)) %>
+  </div>
+</section>
+
+<% if (seeCost) { %>
+<h2 class="step-title" id="prices"><%= t('价格表') %></h2>
+<section class="card block">
+  <p class="hint" style="margin-top:0"><%= t('进价对照「设定 › 产品」的卖价，自动算利润。改价钱就加一行新的，旧价钱会留着方便比较。') %></p>
+  <div class="tablecard" style="padding:0;border:0;box-shadow:none">
+  <table class="data deals-table">
+    <thead><tr><th><%= t('产品') %></th><th><%= t('单位') %></th><th class="num"><%= t('进价 RM') %></th><th class="num"><%= t('卖价 RM') %></th><th class="num"><%= t('利润') %></th><th><%= t('生效日期') %></th><th class="act"></th></tr></thead>
+    <tbody>
+    <% for (const p of prices) { const margin = p.sell && p.cost != null ? Math.round((p.sell - p.cost) / p.sell * 100) : null; %>
+      <tr><td><b><%= p.item %></b></td><td><%= p.unit || '' %></td><td class="num"><%= p.cost != null ? fmt(p.cost) : t('看当天价') %></td>
+        <td class="num"><%= p.sell ? fmt(p.sell) : '—' %></td><td class="num"><%= margin != null ? margin + '%' : '—' %></td><td><%= d(p.effective_date) %></td>
+        <td class="act"><form method="post" action="/suppliers/<%= s.id %>/prices/<%= p.id %>/delete" style="display:inline" onsubmit="return confirm(<%= JSON.stringify(t('删除这个价钱？')) %>)"><%- include('partials/csrf') %><button class="icon-btn del" title="<%= t('删除') %>"><%- icon('trash') %></button></form></td></tr>
+    <% } %>
+    <% if (!prices.length) { %><tr><td colspan="7" class="empty-row"><%= t('还没有价钱。') %></td></tr><% } %>
+    </tbody>
+  </table>
+  </div>
+  <form method="post" action="/suppliers/<%= s.id %>/prices" class="grid-form price-add">
+    <%- include('partials/csrf') %>
+    <label><%= t('产品') %> <select name="product_id"><option value=""><%= t('请选择') %></option><% for (const p of products) { %><option value="<%= p.id %>"><%= p.name %></option><% } %></select></label>
+    <label><%= t('或自己填品名') %> <input name="item" placeholder="1-tonne lorry"></label>
+    <label><%= t('单位') %> <input name="unit" placeholder="pcs / kg / trip"></label>
+    <label><%= t('进价 RM') %> <input name="cost" inputmode="decimal" placeholder="<%= t('空白 = 看当天价') %>"></label>
+    <label><%= t('生效日期') %> <input type="date" name="effective_date" value="<%= today %>"></label>
+    <label class="btn-cell"><span>&nbsp;</span><button class="primary"><%= t('+ 加价钱') %></button></label>
+  </form>
+  <% if (history.length > prices.length) { %>
+  <details class="price-history"><summary><%= t('看旧价钱（{n}）', { n: history.length - prices.length }) %></summary>
+    <ul><% const cur = new Set(prices.map((p) => p.id)); for (const h of history) { if (cur.has(h.id)) continue; %><li><%= d(h.effective_date) %> · <%= h.item %> · <%= h.cost != null ? 'RM ' + fmt(h.cost) : t('看当天价') %><%= h.unit ? ' / ' + h.unit : '' %></li><% } %></ul>
+  </details>
+  <% } %>
+</section>
+<% } %>
+</div>
+<%- include('partials/footer') %>

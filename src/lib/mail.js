@@ -1,0 +1,134 @@
+'use strict';
+// Pulls customer emails from the company mailbox (cPanel IMAP) into the `messages` table.
+// Each enquiry's Conversation log then shows the emails whose address matches its contact's email.
+
+const KEYS = ['mail_host', 'mail_port', 'mail_user', 'mail_pass', 'mail_state', 'mail_last_sync', 'mail_last_error'];
+const FIRST_SYNC_DAYS = 30; // the first sync only reaches this far back
+const MAX_PER_RUN = 200;
+const MAX_BODY = 20000;
+
+async function getMailSettings(db) {
+  const rows = await db.all(`SELECT key, value FROM settings WHERE key IN (${KEYS.map(() => '?').join(',')})`, ...KEYS);
+  const s = Object.fromEntries(rows.map((r) => [r.key, r.value]));
+  return { host: s.mail_host || '', port: Number(s.mail_port) || 993, user: s.mail_user || '', pass: s.mail_pass || '',
+    state: safeJson(s.mail_state), lastSync: s.mail_last_sync || '', lastError: s.mail_last_error || '' };
+}
+
+async function setSetting(db, key, value) {
+  await db.run('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', key, value == null ? '' : String(value));
+}
+
+function safeJson(s) { try { return JSON.parse(s) || {}; } catch (e) { return {}; } }
+
+const lower = (s) => String(s || '').trim().toLowerCase();
+const domainOf = (addr) => lower(addr).split('@')[1] || '';
+// "2026-12-28T13:05:00.000Z" -> "2026-12-28 13:05:00" (UTC, same as datetime('now'))
+const sqlTime = (d) => (d instanceof Date && !Number.isNaN(d.getTime()) ? d : new Date()).toISOString().slice(0, 19).replace('T', ' ');
+
+// Keep the reply itself: drop the quoted earlier messages ("On ... wrote:" and "> ..." lines).
+function cleanBody(text) {
+  const lines = String(text || '').replace(/\r/g, '').split('\n');
+  const out = [];
+  for (const line of lines) {
+    if (/^\s*On .+wrote:\s*$/i.test(line) || /^-{2,}\s*Original Message\s*-{2,}/i.test(line) || (out.length && /^\s*From:\s.+/i.test(line))) break;
+    if (/^\s*>/.test(line)) continue;
+    out.push(line);
+  }
+  return out.join('\n').replace(/\n{3,}/g, '\n\n').trim().slice(0, MAX_BODY);
+}
+
+// Save one parsed email. `own` = our mailbox address: mail between our own addresses is skipped.
+// Returns true when a new message was stored.
+async function recordEmail(db, m, own) {
+  const ownDomain = domainOf(own);
+  const isOurs = (a) => !a || lower(a) === lower(own) || (ownDomain && domainOf(a) === ownDomain);
+  let party;
+  if (m.direction === 'in') party = (m.from || [])[0];
+  else party = [...(m.to || []), ...(m.cc || [])].find((p) => !isOurs(p.address));
+  if (!party || isOurs(party.address)) return false;
+  const extId = 'email:' + (m.messageId || `${m.folder}:${m.uid}`);
+  const r = await db.run(`INSERT OR IGNORE INTO messages (channel, direction, ext_id, addr, name, subject, body, sent_at)
+    VALUES ('email', ?, ?, ?, ?, ?, ?, ?)`, m.direction, extId, lower(party.address), party.name || null,
+  m.subject || null, cleanBody(m.text), sqlTime(m.date));
+  return Number(r.changes || r.rowsAffected || 0) > 0;
+}
+
+// Connects to the mailbox and stores new mail from the Inbox (customer -> us) and Sent (us -> customer).
+// `connect` can be swapped in tests.
+async function syncMail(db, { connect = imapConnect } = {}) {
+  const cfg = await getMailSettings(db);
+  if (!cfg.host || !cfg.user || !cfg.pass) return { skipped: 'not set up' };
+  let client;
+  const result = { added: 0, seen: 0 };
+  try {
+    client = await connect(cfg);
+    const folders = await client.folders();
+    const state = cfg.state;
+    for (const f of folders) {
+      const st = state[f.path] || {};
+      const box = await client.open(f.path);
+      if (st.validity && String(st.validity) !== String(box.uidValidity)) delete st.uid; // mailbox was rebuilt
+      const since = st.uid ? null : new Date(Date.now() - FIRST_SYNC_DAYS * 86400000);
+      const msgs = await client.fetchNew({ afterUid: st.uid || 0, since, limit: MAX_PER_RUN });
+      let maxUid = st.uid || 0;
+      for (const m of msgs) {
+        result.seen += 1;
+        if (await recordEmail(db, { ...m, folder: f.path, direction: f.direction }, cfg.user)) result.added += 1;
+        maxUid = Math.max(maxUid, m.uid);
+      }
+      state[f.path] = { validity: String(box.uidValidity), uid: maxUid };
+    }
+    await setSetting(db, 'mail_state', JSON.stringify(state));
+    await setSetting(db, 'mail_last_error', '');
+  } catch (e) {
+    result.error = e.responseText || e.message || String(e);
+    await setSetting(db, 'mail_last_error', result.error);
+  } finally {
+    await setSetting(db, 'mail_last_sync', sqlTime(new Date()));
+    if (client) await client.close().catch(() => {});
+  }
+  return result;
+}
+
+// Real IMAP connection (imapflow + mailparser), wrapped in the small interface syncMail uses.
+async function imapConnect(cfg) {
+  const { ImapFlow } = require('imapflow');
+  const { simpleParser } = require('mailparser');
+  const imap = new ImapFlow({ host: cfg.host, port: cfg.port, secure: cfg.port === 993, auth: { user: cfg.user, pass: cfg.pass }, logger: false });
+  await imap.connect();
+  let lock = null;
+  return {
+    async folders() {
+      const list = await imap.list();
+      const sent = list.find((b) => b.specialUse === '\\Sent') || list.find((b) => /^(inbox\.)?sent( items| messages)?$/i.test(b.path));
+      return [{ path: 'INBOX', direction: 'in' }, ...(sent ? [{ path: sent.path, direction: 'out' }] : [])];
+    },
+    async open(path) {
+      if (lock) lock.release();
+      lock = await imap.getMailboxLock(path);
+      return { uidValidity: imap.mailbox.uidValidity };
+    },
+    async fetchNew({ afterUid, since, limit }) {
+      const query = since ? { since } : { uid: `${afterUid + 1}:*` };
+      const uids = ((await imap.search(query, { uid: true })) || []).filter((u) => u > afterUid).sort((a, b) => a - b).slice(0, limit);
+      const out = [];
+      for (const uid of uids) {
+        const msg = await imap.fetchOne(String(uid), { source: true }, { uid: true });
+        if (!msg || !msg.source) continue;
+        const p = await simpleParser(msg.source);
+        const list = (a) => (a && a.value ? a.value : []).map((x) => ({ address: x.address, name: x.name }));
+        out.push({ uid, messageId: p.messageId, from: list(p.from), to: list(p.to), cc: list(p.cc), subject: p.subject, text: p.text, date: p.date });
+      }
+      return out;
+    },
+    async close() { if (lock) lock.release(); await imap.logout(); },
+  };
+}
+
+// Messages for one enquiry's contact, newest first.
+async function messagesFor(db, contact) {
+  if (!contact || !contact.email) return [];
+  return db.all(`SELECT * FROM messages WHERE channel = 'email' AND addr = ? ORDER BY sent_at DESC LIMIT 200`, lower(contact.email));
+}
+
+module.exports = { getMailSettings, setSetting, syncMail, recordEmail, cleanBody, messagesFor, sqlTime };

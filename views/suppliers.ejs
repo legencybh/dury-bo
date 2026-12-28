@@ -1,0 +1,102 @@
+<%- include('partials/header') %>
+<%
+  const state = { q, cat };
+  const link = (o) => { const qs = new URLSearchParams(Object.entries({ ...state, ...o }).filter(([, v]) => v)).toString(); return '/suppliers' + (qs ? '?' + qs : ''); };
+  const catLabel = (k) => { const c = C.SUPPLIER_CATS.find((x) => x.key === k); return c ? t(c.label) : k; };
+  const canEdit = can('supplier_edit');
+  const filtered = q || cat;
+  const cols = 6 + (seeCost ? 1 : 0) + (canEdit ? 1 : 0);
+%>
+<%- include('partials/pagehead', {
+  crumbs: [[t('供应商')]],
+  heading: t('供应商'),
+  desc: t('所有供应商都在这里：联络人、供应什么、进价、要提前几天订、付款方式。每个类别可以设一个「默认」供应商。'),
+}) %>
+
+<nav class="pills">
+  <a href="<%= link({ cat: '', page: '' }) %>" class="<%= !cat ? 'on' : '' %>"><%= t('全部') %> <em><%= all %></em></a>
+  <% for (const c of C.SUPPLIER_CATS) { %><a href="<%= link({ cat: c.key, page: '' }) %>" class="<%= cat === c.key ? 'on' : '' %>"><%= t(c.label) %> <em><%= counts[c.key] %></em></a><% } %>
+</nav>
+
+<form class="toolbar card" method="get" action="/suppliers" id="supSearch">
+  <% if (cat) { %><input type="hidden" name="cat" value="<%= cat %>"><% } %>
+  <label class="search"><%- icon('search') %><input name="q" value="<%= q %>" placeholder="<%= t('搜供应商、联络人、电话、供应的东西') %>" autocomplete="off"></label>
+  <button class="primary"><%= t('搜') %></button>
+  <% if (filtered) { %><a class="btn" href="/suppliers"><%= t('清除') %></a><% } %>
+</form>
+
+<% if (canEdit) { %>
+<div class="actionbar">
+  <a class="btn primary" href="/suppliers/new"><%= t('+ 新供应商') %></a>
+  <button type="button" class="btn danger" id="bulkDelBtn" disabled><%= t('- 删除') %> <span id="selCount"></span></button>
+</div>
+<% } %>
+
+<form class="tablecard" method="post" action="/suppliers/delete" id="bulkDel">
+<%- include('partials/csrf') %><input type="hidden" name="back" value="<%= originalUrl %>">
+<table class="data deals-table">
+  <thead><tr>
+    <% if (canEdit) { %><th class="chk"><input type="checkbox" id="chkAll" title="<%= t('全选') %>"></th><% } %>
+    <th><%= t('供应商名') %></th>
+    <th><%= t('分类') %></th>
+    <th><%= t('联系人') %></th>
+    <th><%= t('供应') %></th>
+    <% if (seeCost) { %><th><%= t('进货价') %></th><% } %>
+    <th><%= t('提前订 / 付款') %></th>
+    <th class="act"><%= t('操作') %></th>
+  </tr></thead>
+  <tbody>
+  <% for (const r of rows) { %>
+    <tr>
+      <% if (canEdit) { %><td class="chk"><input type="checkbox" name="ids" value="<%= r.id %>"></td><% } %>
+      <td><b class="cust"><%= r.name %></b><% if (r.defaults.length) { %> <span class="tag-default"><%= t('默认') %></span><% } %><% if (r.area) { %><div class="muted small"><%= r.area %></div><% } %></td>
+      <td><%= r.cats.map(catLabel).join(', ') %></td>
+      <td><%= r.contact || '' %><% if (r.phone) { %><div class="muted small"><%= r.phone %></div><% } %></td>
+      <td><%= r.supplies || '' %></td>
+      <% if (seeCost) { %><td><%= r.price || '—' %></td><% } %>
+      <td><%= r.lead_days != null ? t(r.lead_days === 1 ? '提前 1 天' : '提前 {n} 天', { n: r.lead_days }) : '' %><% if (r.payment_terms) { %><div class="muted small"><%= t(r.payment_terms) %></div><% } %></td>
+      <td class="act">
+        <a class="icon-btn view" href="/suppliers/<%= r.id %>" title="<%= t('查看') %>"><%- icon('eye') %></a>
+        <% if (canEdit) { %><a class="icon-btn edit" href="/suppliers/<%= r.id %>/edit" title="<%= t('编辑') %>"><%- icon('edit') %></a>
+        <button type="button" class="icon-btn del" data-id="<%= r.id %>" data-name="<%= r.name %>" title="<%= t('删除') %>"><%- icon('trash') %></button><% } %>
+      </td>
+    </tr>
+  <% } %>
+  <% if (!rows.length) { %><tr><td colspan="<%= cols %>" class="empty-row"><%= filtered ? t('找不到符合的供应商，试试换个关键字或清除筛选。') : t('还没有供应商，按「+ 新供应商」加第一个。') %></td></tr><% } %>
+  </tbody>
+</table>
+<% if (pages > 1) { %>
+<div class="pager"><span class="pager-links">
+  <% for (let i = 1; i <= pages; i++) { %><a class="btn <%= i === page ? 'primary' : '' %>" href="<%= link({ page: i }) %>"><%= i %></a><% } %>
+</span></div>
+<% } %>
+</form>
+<script>
+(function () {
+  var f = document.getElementById('supSearch'), q = f && f.querySelector('input[name=q]'), timer; if (!q) return;
+  q.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(function () { f.submit(); }, 600); });
+  if (q.value) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
+})();
+(function () {
+  var form = document.getElementById('bulkDel'), btn = document.getElementById('bulkDelBtn'); if (!form || !btn) return;
+  var boxes = form.querySelectorAll('input[name=ids]'), all = document.getElementById('chkAll'), count = document.getElementById('selCount');
+  function sync() {
+    var n = form.querySelectorAll('input[name=ids]:checked').length;
+    btn.disabled = !n; count.textContent = n ? '(' + n + ')' : '';
+    if (all) { all.checked = n && n === boxes.length; all.indeterminate = n > 0 && n < boxes.length; }
+    boxes.forEach(function (b) { b.closest('tr').classList.toggle('sel', b.checked); });
+  }
+  boxes.forEach(function (b) { b.addEventListener('change', sync); });
+  if (all) all.addEventListener('change', function () { boxes.forEach(function (b) { b.checked = all.checked; }); sync(); });
+  btn.addEventListener('click', function () { if (confirm(<%- JSON.stringify(t('确定删除选中的供应商吗？')) %>)) form.submit(); });
+  form.querySelectorAll('button.del').forEach(function (b) {
+    b.addEventListener('click', function () {
+      if (!confirm(<%- JSON.stringify(t('确定删除这个供应商吗？')) %> + '\n' + b.dataset.name)) return;
+      boxes.forEach(function (x) { x.checked = x.value === b.dataset.id; });
+      form.submit();
+    });
+  });
+  sync();
+})();
+</script>
+<%- include('partials/footer') %>

@@ -69,6 +69,59 @@
   </section>
 </div>
 
+<% if (orders.length || quote) { %>
+<section class="card" id="orders">
+  <div class="row-between"><h2><%= t('向供应商订货') %></h2>
+    <% if (orders.length) { const done = orders.filter((o) => o.status !== 'none').length; %><span class="tag <%= done === orders.length ? 'ok' : 'bad' %>"><%= t('已订 {n} / {m}', { n: done, m: orders.length }) %></span><% } %></div>
+  <p class="muted small"><%= t('报价里的每一项按类别分给默认供应商。按「WhatsApp 下单」会打好订单内容，状态变成「已订」。货到了按「已到货」。') %></p>
+  <% if (!orders.length) { %><p class="muted"><%= t('这张报价没有要向供应商订的东西。') %></p><% } %>
+  <div class="orders">
+  <% for (const o of orders) { const st = { none: ['未订', 'grey'], ordered: ['已订', 'orange'], delivered: ['已到货', 'green'] }[o.status]; %>
+    <div class="order-card">
+      <div class="order-head">
+        <% if (o.sup) { %><a href="/suppliers/<%= o.sup.id %>"><b><%= o.sup.name %></b></a><% } else { %><b class="red"><%= t('还没有供应商') %></b><% } %>
+        <span class="muted small"><%= t(o.label) %></span>
+        <span class="order-st <%= st[1] %>"><%= t(st[0]) %></span>
+      </div>
+      <% for (const l of o.lines) { %>
+        <div class="order-line"><span class="grow"><%= l.description %></span><span class="q"><%= Math.round(l.qty * 100) / 100 %> <%= l.unit || '' %></span>
+          <% if (seeCost) { %><span class="c muted"><%= l.cost == null ? t('看当天价') : 'RM ' + fmt(l.cost) %></span><% } %></div>
+      <% } %>
+      <div class="order-foot">
+        <% if (seeCost) { %><span><%= t('成本') %> <b><%= o.cost ? 'RM ' + fmt(o.cost) : '' %><%= o.costUnknown ? (o.cost ? ' + ' : '') + t('当天价') : '' %></b></span><% } %>
+        <% if (o.status !== 'none') { %><span class="muted small"><%= o.delivered_at ? t('{x} 到货', { x: d(o.delivered_at) }) : t('{x} 下单', { x: d(o.ordered_at) }) %></span><% } %>
+        <% if (can('event_edit')) { %>
+        <span class="order-btns">
+          <% if (!o.sup) { %><a class="btn" href="/suppliers/new"><%= t('+ 新供应商') %></a><% } %>
+          <% if (o.wa && o.status === 'none') { %><form method="post" action="/events/<%= e.id %>/orders/<%= o.cat %>" target="_blank" class="inline wa-order"><%- include('partials/csrf') %><input type="hidden" name="status" value="ordered"><input type="hidden" name="go" value="<%= o.wa %>"><button class="btn primary"><%- icon('phone') %> <%= t('WhatsApp 下单') %></button></form><% } %>
+          <% if (o.sup && !o.wa && o.status === 'none') { %><form method="post" action="/events/<%= e.id %>/orders/<%= o.cat %>" class="inline"><%- include('partials/csrf') %><input type="hidden" name="status" value="ordered"><button class="btn primary"><%= t('标记已订') %></button></form><% } %>
+          <% if (o.status === 'ordered') { %><form method="post" action="/events/<%= e.id %>/orders/<%= o.cat %>" class="inline"><%- include('partials/csrf') %><input type="hidden" name="status" value="delivered"><button class="btn good"><%= t('已到货') %></button></form><% } %>
+          <% if (o.status !== 'none') { %><form method="post" action="/events/<%= e.id %>/orders/<%= o.cat %>" class="inline"><%- include('partials/csrf') %><input type="hidden" name="status" value="none"><button class="btn link"><%= t('改回未订') %></button></form><% } %>
+          <% if (o.choices.length > 1 || (o.choices.length && !o.sup)) { %>
+          <form method="post" action="/events/<%= e.id %>/orders/<%= o.cat %>" class="inline change-sup"><%- include('partials/csrf') %>
+            <select name="supplier_id" onchange="this.form.submit()"><option value=""><%= t('换供应商') %></option>
+              <% for (const s of o.choices) { if (o.sup && s.id === o.sup.id) continue; %><option value="<%= s.id %>"><%= s.name %></option><% } %></select></form>
+          <% } %>
+        </span>
+        <% } %>
+      </div>
+      <% if (o.text && o.status === 'none') { %><details class="order-text"><summary><%= t('看订单内容') %></summary><pre><%= o.text %></pre></details><% } %>
+    </div>
+  <% } %>
+  </div>
+  <% if (seeCost && orders.length && quote) { const cost = orders.reduce((s, o) => s + o.cost, 0), unknown = orders.some((o) => o.costUnknown); %>
+  <div class="order-sum">
+    <div><span><%= t('报价总额') %></span><b>RM <%= fmt(quote.total) %></b></div>
+    <div><span><%= t('供应商成本') %></span><b>RM <%= fmt(cost) %><%= unknown ? ' + ' + t('当天价') : '' %></b></div>
+    <div><span><%= t('订货进度') %></span><b><%= orders.filter((o) => o.status !== 'none').length %> / <%= orders.length %></b></div>
+  </div>
+  <% } %>
+</section>
+<script>
+document.querySelectorAll('form.wa-order').forEach(function (f) { f.addEventListener('submit', function () { setTimeout(function () { location.reload(); }, 1200); }); });
+</script>
+<% } %>
+
 <section class="card">
   <h2><%= t('物资清单（来自报价）') %></h2>
   <% if (e.requirements) { %><p class="note"><%= t('特别要求：') %><%= e.requirements %></p><% } %>

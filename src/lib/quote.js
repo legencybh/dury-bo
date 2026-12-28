@@ -2,16 +2,17 @@
 const { round2, amountInWords } = require('./money');
 const dates = require('./dates');
 
-// QT + YYYY + MM + NNN, e.g. QT202606011. Sequence restarts each month.
+// QT + YYYYMMDD + running number for that day, e.g. QT202612281, QT202612282 ... QT2026122810.
 async function nextQuoteNumber(db, date) {
-  const prefix = 'QT' + date.slice(0, 4) + date.slice(5, 7);
-  const row = await db.get(`SELECT number FROM quotations WHERE number LIKE ? ORDER BY number DESC LIMIT 1`, prefix + '%');
+  const prefix = 'QT' + date.slice(0, 4) + date.slice(5, 7) + date.slice(8, 10);
+  const rows = await db.all(`SELECT number FROM quotations WHERE number LIKE ?`, prefix + '%');
+  // Numbers are compared as numbers (10 comes after 9), not as text.
   let seq = 1;
-  if (row) {
-    const m = row.number.slice(prefix.length).match(/^(\d+)/);
-    if (m) seq = Number(m[1]) + 1;
+  for (const r of rows) {
+    const m = r.number.slice(prefix.length).match(/^(\d+)/);
+    if (m) seq = Math.max(seq, Number(m[1]) + 1);
   }
-  return prefix + String(seq).padStart(3, '0');
+  return prefix + seq;
 }
 
 function displayNumber(q) {

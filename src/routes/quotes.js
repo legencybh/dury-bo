@@ -77,7 +77,9 @@ router.post('/deals/:id/quotes', requirePerm('quote_edit'), async (req, res) => 
   const deal = await db.get('SELECT * FROM deals WHERE id = ?', req.params.id);
   const date = dates.isValidDate(req.body.quote_date) ? req.body.quote_date : dates.today();
   let number = (str(req.body.number) || '').toUpperCase();
-  if (!/^QT\d{9}[A-Z0-9_-]*$/.test(number) || await db.get('SELECT 1 FROM quotations WHERE number = ?', number)) {
+  // The suggested number follows the quote date, so if the date was changed and the number left as suggested, renumber.
+  const keptAuto = number && number === (str(req.body.auto_number) || '').toUpperCase();
+  if (keptAuto || !/^QT\d{9}[A-Z0-9_-]*$/.test(number) || await db.get('SELECT 1 FROM quotations WHERE number = ?', number)) {
     number = await Q.nextQuoteNumber(db, date);
   }
   const pax = int(req.body.pax) || deal.pax || 0;

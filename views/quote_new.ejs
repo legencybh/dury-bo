@@ -4,7 +4,7 @@
   <%- include('partials/csrf') %>
   <label><%= t('模板') %> <select name="template">
     <% for (const tp of C.TEMPLATES) { %><option value="<%= tp.key %>" <%= (deal.setting || 'onsite') === tp.key ? 'selected' : '' %>><%= t(tp.label) %></option><% } %></select></label>
-  <label><%= t('报价编号（自动）') %> <input name="number" value="<%= number %>"></label>
+  <label><%= t('报价编号（自动）') %> <input name="number" value="<%= number %>"></label><input type="hidden" name="auto_number" value="<%= number %>">
   <label><%= t('报价日期') %> <input type="date" name="quote_date" value="<%= date %>"></label>
   <label><%= t('人数 (pax)') %> <input type="number" name="pax" value="<%= deal.pax || '' %>"></label>
   <label><%= t('方案名称（可空，例如 Pool Side / 1.5T）') %> <input name="option_label"></label>

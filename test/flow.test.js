@@ -55,7 +55,7 @@ test('full enquiry → quote → event → payment flow with roles', async (t) =
   r = await sales.post(`/deals/${dealId}/quotes`, { template: 'onsite', quote_date: today, pax: '120' });
   const quoteId = Number(r.location.split('/').pop());
   const q = await db.get('SELECT * FROM quotations WHERE id = ?', quoteId);
-  assert.match(q.number, new RegExp('^QT' + today.slice(0, 4) + today.slice(5, 7) + '001$'));
+  assert.match(q.number, new RegExp('^QT' + today.replace(/-/g, '') + '1$'), 'first quote of the day is QT<date>1');
   const kg = (await db.get(`SELECT SUM(qty) kg FROM quotation_items WHERE quotation_id = ? AND cost_group IS NOT NULL`, quoteId)).kg;
   assert.strictEqual(kg, 240);
   assert.ok(q.total_cost > 0, 'cost captured from daily wholesale price');

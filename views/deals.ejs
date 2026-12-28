@@ -49,21 +49,26 @@
 <% } %>
 
 <% if (view === 'board') { %>
+<form method="post" action="/deals/delete" id="boardDel">
+<%- include('partials/csrf') %><input type="hidden" name="back" value="<%= originalUrl %>"><% if (canDel) { %><input type="hidden" name="ids" value=""><% } %>
 <div class="board2">
   <% for (const st of (stage ? [stage] : tab.stages)) { const list = rows.filter((r) => r.stage === st); const sum = list.reduce((a, r) => a + (Number(r.amount) || 0), 0); %>
     <section class="lane st-<%= st %>">
       <header><span class="dot"></span><b><%= t(C.STAGE_LABEL[st]) %></b><em><%= list.length %></em><% if (sum) { %><small>RM <%= fmt(sum) %></small><% } %></header>
       <% for (const r of list) { %>
-        <a class="dcard" href="/deals/<%= r.id %>">
-          <div class="dcard-top"><b><%= r.company || r.title %></b><% if (r.due) { %><span class="due" title="<%= t('有到期的跟进') %>"><%- icon('bell') %><%= r.due %></span><% } %></div>
+        <div class="dcard" onclick="if (!event.target.closest('a, button')) location.href='/deals/<%= r.id %>'">
+          <div class="dcard-top"><a class="dcard-name" href="/deals/<%= r.id %>"><b><%= r.company || r.title %></b></a><% if (r.due) { %><span class="due" title="<%= t('有到期的跟进') %>"><%- icon('bell') %><%= r.due %></span><% } %></div>
           <div class="muted small"><%- icon('cal') %> <%= when(r) %><%= r.pax ? ' · ' + r.pax + ' pax' : '' %><%= r.setting === 'instore' ? ' · ' + t('店内') : '' %></div>
-          <div class="dcard-foot"><% if (r.amount) { %><span class="amt">RM <%= fmt(r.amount) %></span><% } else { %><span class="muted small"><%= t('还没报价') %></span><% } %><% if (r.owner) { %><span class="av sm" title="<%= r.owner %>"><%= r.owner.trim().charAt(0).toUpperCase() %></span><% } %></div>
-        </a>
+          <div class="dcard-foot"><% if (r.amount) { %><span class="amt">RM <%= fmt(r.amount) %></span><% } else { %><span class="muted small"><%= t('还没报价') %></span><% } %><span class="dcard-act"><% if (r.owner) { %><span class="av sm" title="<%= r.owner %>"><%= r.owner.trim().charAt(0).toUpperCase() %></span><% } %>
+            <a class="icon-btn sm" href="/deals/<%= r.id %><%= canEdit ? '/edit' : '' %>" title="<%= canEdit ? t('编辑') : t('查看') %>"><%- icon(canEdit ? 'edit' : 'search') %></a>
+            <% if (canDel) { %><button type="button" class="icon-btn sm del" data-id="<%= r.id %>" data-name="<%= r.company || r.title %>" title="<%= t('删除') %>"><%- icon('trash') %></button><% } %></span></div>
+        </div>
       <% } %>
       <% if (!list.length) { %><p class="lane-empty"><%= t('没有询问') %></p><% } %>
     </section>
   <% } %>
 </div>
+</form>
 <% } else { %>
 <form class="tablecard" method="post" action="/deals/delete" id="bulkDel">
 <%- include('partials/csrf') %><input type="hidden" name="back" value="<%= originalUrl %>">
@@ -153,6 +158,17 @@
     });
   });
   sync();
+})();
+// Board cards: the bin icon removes that one enquiry.
+(function () {
+  var form = document.getElementById('boardDel'); if (!form) return;
+  form.querySelectorAll('button.del').forEach(function (b) {
+    b.addEventListener('click', function () {
+      if (!confirm(<%- JSON.stringify(t('确定删除这笔询问吗？')) %> + '\n' + b.dataset.name + '\n\n' + <%- JSON.stringify(t('它的报价、活动、提醒和记录也会一起删除，删除后不能恢复。')) %>)) return;
+      form.querySelector('input[name=ids]').value = b.dataset.id;
+      form.submit();
+    });
+  });
 })();
 </script>
 <%- include('partials/footer') %>

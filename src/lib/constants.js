@@ -53,7 +53,7 @@ const TEMPLATES = [
   { key: 'blank', label: '空白 / 自订' },
 ];
 const ROLES = [
-  { key: 'owner', label: 'Owner（全部权限，看得到成本和毛利）' },
+  { key: 'owner', label: 'Owner（看得到成本和毛利；价钱和账号要 Super Owner 才能改）' },
   { key: 'sales', label: 'Sales（客户、报价；看不到成本和毛利）' },
   { key: 'ops', label: 'Ops（活动、人手、收款；看不到成本和毛利）' },
 ];

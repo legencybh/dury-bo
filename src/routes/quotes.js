@@ -124,7 +124,7 @@ router.post('/quotes/:id', requirePerm('quote_edit'), async (req, res) => {
   const db = req.db;
   const q = await db.get('SELECT * FROM quotations WHERE id = ?', req.params.id);
   if (!['draft', 'sent'].includes(q.status)) { req.flash('error', '这张报价已锁定，请出新版本。'); return res.redirect('/quotes/' + q.id); }
-  const seeCost = can(req.user, 'see_cost');
+  const editCost = can(req.user, 'money_edit');
   const date = dates.isValidDate(req.body.quote_date) ? req.body.quote_date : q.quote_date;
   const costs = await Q.costsOn(db, date);
   const existing = Object.fromEntries((await db.all('SELECT * FROM quotation_items WHERE quotation_id = ?', q.id)).map((i) => [i.id, i]));
@@ -139,8 +139,8 @@ router.post('/quotes/:id', requirePerm('quote_edit'), async (req, res) => {
     const old = existing[int(raw.id)];
     const costGroup = product ? product.cost_group : (old ? old.cost_group : null);
     let unitCost;
-    if (seeCost) unitCost = num(raw.unit_cost);
-    else if (old && (!product || old.product_id === product.id)) unitCost = old.unit_cost; // Sales cannot see or change cost.
+    if (editCost) unitCost = num(raw.unit_cost);
+    else if (old && (!product || old.product_id === product.id)) unitCost = old.unit_cost; // Only the Super Owner changes a cost.
     else unitCost = product ? (product.cost_group ? (costs[product.cost_group] || {}).cost : product.cost) : null;
     items.push({
       section: ['A', 'B', 'C'].includes(raw.section) ? raw.section : 'A',

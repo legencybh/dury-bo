@@ -1,27 +1,33 @@
 'use strict';
 const express = require('express');
 const bcrypt = require('bcryptjs');
-const { requirePerm } = require('../app');
+const { requirePerm, can } = require('../app');
 const { DEFAULT_SETTINGS } = require('../db');
 const { str, num, int } = require('../util');
 const dates = require('../lib/dates');
 
 const router = express.Router();
 
+// Settings only the Super Owner can change (money_edit); an Owner sees them.
+const MONEY_SETTINGS = ['margin_MK', 'margin_BT', 'margin_BRANDED', 'transport_threshold', 'transport_fee_small', 'transport_fee_large_min',
+  'transport_fee_large_max', 'deposit_percent', 'balance_working_days', 'terms', 'payment_term', 'bank_details'];
+
 router.get('/settings', requirePerm('settings'), async (req, res) => {
   const products = await req.db.all('SELECT * FROM products ORDER BY section, sort, id');
-  const users = await req.db.all('SELECT id, name, username, role, active FROM users ORDER BY active DESC, name');
+  const users = await req.db.all('SELECT id, name, username, role, active, is_super FROM users ORDER BY active DESC, name');
   const pushDevices = (await req.db.get('SELECT COUNT(*) c FROM push_subs')).c;
   const cronUrl = `${req.protocol}://${req.get('host')}/cron/push?key=${await require('../lib/push').cronKey(req.db)}`;
   const mail = await require('../lib/mail').getMailSettings(req.db);
   const mailCron = `curl -s "${cronUrl.replace('/cron/push', '/cron/mail')}" > /dev/null`;
   const wa = await require('../lib/wacloud').getWaSettings(req.db);
   const waUrl = `https://${req.get('host')}/webhooks/whatsapp`;
-  res.render('settings', { title: '设定 Settings', products, users, pushDevices, cronCmd: `curl -s "${cronUrl}" > /dev/null`, mail, mailCron, wa, waUrl });
+  res.render('settings', { title: '设定 Settings', products, users, moneySettings: MONEY_SETTINGS, pushDevices, cronCmd: `curl -s "${cronUrl}" > /dev/null`, mail, mailCron, wa, waUrl });
 });
 
 router.post('/settings', requirePerm('settings'), async (req, res) => {
+  const money = can(req.user, 'money_edit');
   for (const key of Object.keys(DEFAULT_SETTINGS)) {
+    if (!money && MONEY_SETTINGS.includes(key)) continue;
     // The logo must be a PNG/JPEG data URL (or empty to remove it).
     if (key === 'company_logo' && req.body[key] && !/^data:image\/(png|jpe?g);base64,[A-Za-z0-9+/=]+$/.test(req.body[key])) continue;
     if (req.body[key] !== undefined) {
@@ -32,7 +38,7 @@ router.post('/settings', requirePerm('settings'), async (req, res) => {
   res.redirect('/settings');
 });
 
-router.post('/products', requirePerm('settings'), async (req, res) => {
+router.post('/products', requirePerm('money_edit'), async (req, res) => {
   const b = req.body;
   if (str(b.name)) {
     const sort = (await req.db.get('SELECT COALESCE(MAX(sort),0)+1 s FROM products')).s;
@@ -42,13 +48,22 @@ router.post('/products', requirePerm('settings'), async (req, res) => {
   res.redirect('/settings#products');
 });
 
-router.post('/products/:id', requirePerm('settings'), async (req, res) => {
+router.post('/products/:id', requirePerm('money_edit'), async (req, res) => {
   const b = req.body;
   await req.db.run('UPDATE products SET name=?, details=?, unit=?, price=?, cost=?, cost_group=?, active=? WHERE id = ?', str(b.name), str(b.details), str(b.unit) || 'pcs', num(b.price, 0), num(b.cost), str(b.cost_group), b.active ? 1 : 0, req.params.id);
   res.redirect('/settings#products');
 });
 
-router.post('/users', requirePerm('settings'), async (req, res) => {
+// No Super Owner yet: an Owner can take it for their own account. After that nobody can take it over.
+router.post('/users/super', requirePerm('settings'), async (req, res) => {
+  const info = await req.db.run(`UPDATE users SET is_super = 1 WHERE id = ? AND role = 'owner' AND active = 1
+    AND NOT EXISTS (SELECT 1 FROM users WHERE is_super = 1 AND active = 1)`, req.user.id);
+  if (info.changes) req.flash('ok', '你现在是 Super Owner。');
+  else req.flash('error', '已经有 Super Owner 了。');
+  res.redirect('/settings#users');
+});
+
+router.post('/users', requirePerm('users_edit'), async (req, res) => {
   const b = req.body;
   const pw = String(b.password || '');
   if (!str(b.name) || !str(b.username) || pw.length < 8 || !['owner', 'sales', 'ops'].includes(b.role)) {
@@ -62,11 +77,13 @@ router.post('/users', requirePerm('settings'), async (req, res) => {
   res.redirect('/settings#users');
 });
 
-router.post('/users/:id', requirePerm('settings'), async (req, res) => {
+router.post('/users/:id', requirePerm('users_edit'), async (req, res) => {
   const b = req.body;
   const id = int(req.params.id);
-  const active = b.active ? 1 : 0;
-  const role = ['owner', 'sales', 'ops'].includes(b.role) ? b.role : 'sales';
+  // The Super Owner's account always stays an active Owner.
+  const isSuper = !!(await req.db.get('SELECT 1 FROM users WHERE id = ? AND is_super = 1', id));
+  const active = isSuper || b.active ? 1 : 0;
+  const role = isSuper ? 'owner' : (['owner', 'sales', 'ops'].includes(b.role) ? b.role : 'sales');
   const owners = (await req.db.get(`SELECT COUNT(*) c FROM users WHERE role = 'owner' AND active = 1 AND id != ?`, id)).c;
   if (owners === 0 && (role !== 'owner' || !active)) {
     req.flash('error', '至少要保留一个启用中的 Owner 账号。');
@@ -81,7 +98,7 @@ router.post('/users/:id', requirePerm('settings'), async (req, res) => {
 });
 
 // Download every table as one JSON file (restore with scripts/restore.js).
-router.get('/backup', requirePerm('settings'), async (req, res) => {
+router.get('/backup', requirePerm('backup'), async (req, res) => {
   const tables = ['users', 'settings', 'companies', 'contacts', 'deals', 'activities', 'products', 'daily_costs', 'quotations',
     'quotation_items', 'events', 'staff', 'event_staff', 'payments', 'reminders'];
   const dump = { app: 'dury-bo', exported_at: new Date().toISOString(), tables: {} };

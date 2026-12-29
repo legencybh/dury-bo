@@ -52,7 +52,7 @@ router.post('/payments/:id', requirePerm('payments'), async (req, res) => {
   res.redirect(req.body.back || '/deals/' + p.deal_id + '#payments');
 });
 
-// Daily wholesale durian cost (Owner only) and suggested selling prices.
+// Daily wholesale durian cost (Owners see it, the Super Owner records it) and suggested selling prices.
 router.get('/costs', requirePerm('costs'), async (req, res) => {
   const today = dates.today();
   const current = await Q.costsOn(req.db, today);
@@ -69,7 +69,7 @@ router.get('/costs', requirePerm('costs'), async (req, res) => {
   res.render('costs', { title: '每日进价 Daily Cost', history, suggestions, today });
 });
 
-router.post('/costs', requirePerm('costs'), async (req, res) => {
+router.post('/costs', requirePerm('money_edit'), async (req, res) => {
   const date = dates.isValidDate(req.body.date) ? req.body.date : dates.today();
   for (const g of C.COST_GROUPS) {
     const v = num(req.body[g.key]);

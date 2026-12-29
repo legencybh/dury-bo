@@ -3,12 +3,13 @@
 <div class="grid2">
   <section class="card">
     <h2><%= t('记录进价 RM / kg') %></h2>
-    <form method="post" action="/costs" class="grid-form">
+    <% if (!can('money_edit')) { %><p class="flash warn"><%= t('进价只有 Super Owner 能记录，你可以看。') %></p><% } %>
+    <form method="post" action="/costs"><fieldset class="lock grid-form" <%= can('money_edit') ? '' : 'disabled' %>>
       <%- include('partials/csrf') %>
       <label class="wide"><%= t('日期') %> <input type="date" name="date" value="<%= today %>"></label>
       <% for (const g of C.COST_GROUPS) { %><label><%= t(g.label) %> <input name="<%= g.key %>" inputmode="decimal" placeholder="<%= t('例如 38') %>"></label><% } %>
-      <div class="wide"><button class="primary"><%= t('保存') %></button></div>
-    </form>
+      <% if (can('money_edit')) { %><div class="wide"><button class="primary"><%= t('保存') %></button></div><% } %>
+    </fieldset></form>
   </section>
   <section class="card">
     <h2><%= t('今天建议卖价') %></h2>

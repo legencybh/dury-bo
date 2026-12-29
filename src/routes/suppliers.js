@@ -1,6 +1,6 @@
 'use strict';
 // Suppliers: list with category filter, supplier details, add/edit form and cost price list.
-// Cost prices and bank details are Owner-only (see_cost), like everywhere else in the app.
+// Cost prices and bank details: only Owners see them (see_cost), only the Super Owner changes them (money_edit).
 const express = require('express');
 const { requirePerm, can } = require('../app');
 const { str, int, num, list, waPhone } = require('../util');
@@ -85,7 +85,7 @@ async function claimDefaults(db, id, cats) {
 router.post('/suppliers', requirePerm('supplier_edit'), async (req, res) => {
   const f = formData(req);
   if (!f.name) { req.flash('error', '请填供应商名字。'); return res.redirect('/suppliers/new'); }
-  const bank = can(req.user, 'see_cost') ? str(req.body.bank) : null;
+  const bank = can(req.user, 'money_edit') ? str(req.body.bank) : null;
   const info = await req.db.run(`INSERT INTO suppliers (name, categories, default_for, contact, phone, area, supplies, lead_days, min_order, payment_terms, bank, notes)
     VALUES (@name, @categories, @default_for, @contact, @phone, @area, @supplies, @lead_days, @min_order, @payment_terms, @bank, @notes)`, { ...f, bank });
   const id = Number(info.lastInsertRowid);
@@ -129,8 +129,8 @@ router.post('/suppliers/:id', requirePerm('supplier_edit'), async (req, res) => 
   const s = await load(req, res); if (!s) return;
   const f = formData(req);
   if (!f.name) f.name = s.name;
-  // Only the Owner sees or changes bank details.
-  const bank = can(req.user, 'see_cost') ? str(req.body.bank) : s.bank;
+  // Only the Super Owner changes bank details (Owners see them).
+  const bank = can(req.user, 'money_edit') ? str(req.body.bank) : s.bank;
   await req.db.run(`UPDATE suppliers SET name=@name, categories=@categories, default_for=@default_for, contact=@contact, phone=@phone, area=@area,
     supplies=@supplies, lead_days=@lead_days, min_order=@min_order, payment_terms=@payment_terms, bank=@bank, notes=@notes WHERE id=@id`, { ...f, bank, id: s.id });
   await claimDefaults(req.db, s.id, splitCats(f.default_for));
@@ -138,7 +138,7 @@ router.post('/suppliers/:id', requirePerm('supplier_edit'), async (req, res) => 
   res.redirect('/suppliers/' + s.id);
 });
 
-router.post('/suppliers/:id/prices', requirePerm('see_cost'), async (req, res) => {
+router.post('/suppliers/:id/prices', requirePerm('money_edit'), async (req, res) => {
   const s = await load(req, res); if (!s) return;
   const product = int(req.body.product_id) ? await req.db.get('SELECT id, name, unit FROM products WHERE id = ?', int(req.body.product_id)) : null;
   const item = str(req.body.item) || (product && product.name);
@@ -149,7 +149,7 @@ router.post('/suppliers/:id/prices', requirePerm('see_cost'), async (req, res) =
   res.redirect(`/suppliers/${s.id}#prices`);
 });
 
-router.post('/suppliers/:id/prices/:pid/delete', requirePerm('see_cost'), async (req, res) => {
+router.post('/suppliers/:id/prices/:pid/delete', requirePerm('money_edit'), async (req, res) => {
   await req.db.run('DELETE FROM supplier_prices WHERE id = ? AND supplier_id = ?', req.params.pid, req.params.id);
   res.redirect(`/suppliers/${req.params.id}#prices`);
 });

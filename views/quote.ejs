@@ -61,7 +61,7 @@
         <td><input name="items[<%= i %>][qty]" value="<%= it.qty %>" class="qty num" size="6" <%= editable ? '' : 'disabled' %>></td>
         <td><input name="items[<%= i %>][unit]" value="<%= it.unit || '' %>" size="5" class="unit" <%= editable ? '' : 'disabled' %>></td>
         <td><input name="items[<%= i %>][unit_price]" value="<%= it.unit_price %>" class="price num" size="8" <%= editable ? '' : 'disabled' %>></td>
-        <% if (seeCost) { %><td class="owner"><input name="items[<%= i %>][unit_cost]" value="<%= it.unit_cost == null ? '' : it.unit_cost %>" class="cost num" size="7" <%= editable ? '' : 'disabled' %>></td><% } %>
+        <% if (seeCost) { %><td class="owner"><input name="items[<%= i %>][unit_cost]" value="<%= it.unit_cost == null ? '' : it.unit_cost %>" class="cost num" size="7" <%= !editable ? 'disabled' : can('money_edit') ? '' : 'readonly' %>></td><% } %>
         <td class="num amount"><%= fmt(it.amount) %></td>
         <% if (editable) { %><td class="rowact"><button type="button" class="small split" title="<%= t('同一个项目分两行，各用不同价钱') %>"><%= t('拆行') %></button> <label class="check small"><input type="checkbox" name="items[<%= i %>][remove]" value="1" class="rm"> <%= t('删') %></label></td><% } %>
       </tr>
@@ -104,6 +104,7 @@
 window.QUOTE = {
   products: <%- JSON.stringify(products).replace(/</g, '\\u003c') %>,
   seeCost: <%- JSON.stringify(seeCost) %>,
+  editCost: <%- JSON.stringify(can('money_edit')) %>,
   editable: <%- JSON.stringify(editable) %>,
   cutterMax: <%- JSON.stringify(Number(settings.cutter_max_kg) || 150) %>,
   kgPerPax: <%- JSON.stringify(Number(settings.default_kg_per_pax) || 2) %>,

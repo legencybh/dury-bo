@@ -27,8 +27,12 @@ function cookieLang(req) {
   return i18n.pickLang(req.settings.default_lang || 'en');
 }
 
-// Who can do what. Owner can do everything.
+// Who can do what. The Super Owner (one account, users.is_super) can do everything. An Owner sees everything,
+// but 'super' permissions stay with the Super Owner. Until someone is made Super Owner, every Owner has them.
 const PERMS = {
+  money_edit: ['super'], // product prices, price rules, wholesale and supplier costs, bank details
+  users_edit: ['super'],
+  backup: ['super'], // the backup file holds everyone's password hash
   see_cost: ['owner'],
   settings: ['owner'],
   costs: ['owner'],
@@ -42,7 +46,10 @@ const PERMS = {
 };
 
 function can(user, perm) {
-  return !!user && (PERMS[perm] || []).includes(user.role);
+  if (!user) return false;
+  const roles = PERMS[perm] || [];
+  if (roles.includes('super') && user.role === 'owner' && (user.is_super || !user.supers)) return true;
+  return roles.includes(user.role);
 }
 
 // SQLite stores UTC; show Malaysia time (UTC+8).
@@ -104,7 +111,8 @@ async function createApp(db) {
     req.db = db;
     req.settings = await getSettings(db);
     if (req.session.uid) {
-      req.user = await db.get('SELECT id, name, username, role FROM users WHERE id = ? AND active = 1', req.session.uid);
+      req.user = await db.get(`SELECT id, name, username, role, is_super,
+        (SELECT COUNT(*) FROM users WHERE is_super = 1 AND active = 1) supers FROM users WHERE id = ? AND active = 1`, req.session.uid);
       if (!req.user) req.session.uid = null;
     }
     if (!req.session.csrf) req.session.csrf = crypto.randomBytes(16).toString('hex');
@@ -117,7 +125,8 @@ async function createApp(db) {
       lang: req.lang, t: req.t, originalUrl: req.originalUrl, icon, mailUnread: 0, bell: { count: 0, items: [] },
       user: req.user, settings: req.settings, csrf: req.session.csrf, flash, path: req.path, query: req.query,
       can: (perm) => can(req.user, perm), C, fmt, d: req.lang === 'en' ? dates.display : dates.displayZh,
-      qs: (s) => req.t(QUOTE_STATUS[s] || s), roleLabel: (r) => req.t(ROLE_NAME[r] || r), groupLabel: (g) => req.t(GROUP_NAME[g] || g),
+      qs: (s) => req.t(QUOTE_STATUS[s] || s), roleLabel: (r) => req.t(ROLE_NAME[r] || r),
+      userRole: (u) => (u.is_super ? 'Super Owner' : req.t(ROLE_NAME[u.role] || u.role)), groupLabel: (g) => req.t(GROUP_NAME[g] || g),
       kindLabel: (k) => req.t(KIND_NAME[k] || k), wd: dates.weekday, today: dates.today(), dt: localTime,
     });
     if (req.user) {

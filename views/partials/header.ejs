@@ -16,7 +16,7 @@
 <body class="<%= user ? 'app' : 'plain' %>">
 <% if (user) {
   const L = (zh, en) => (lang === 'en' ? en : zh);
-  const roleName = user ? roleLabel(user.role) : '';
+  const roleName = user ? userRole(user) : '';
   const on = (href) => (href === '/' ? path === '/' : path === href || path.startsWith(href + '/') || path.startsWith(href + '?'));
   const groups = [
     [L('主要', 'Main'), [

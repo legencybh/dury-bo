@@ -444,7 +444,6 @@
  "名种": "Branded",
  "名种 (XO/D101/Red Prawn/Tekka)": "Branded (XO/D101/Red Prawn/Tekka)",
  "空白 / 自订": "Blank / custom",
- "Owner（全部权限，看得到成本和毛利）": "Owner (full access, sees cost and margin)",
  "Sales（客户、报价；看不到成本和毛利）": "Sales (customers, quotes; no cost or margin)",
  "Ops（活动、人手、收款；看不到成本和毛利）": "Ops (events, staff, payments; no cost or margin)",
  "已确认": "Confirmed",
@@ -938,5 +937,14 @@
  "新邮件": "New email",
  "打开邮件": "Open email",
  "场地地址": "Venue Address",
- "自动填的，请检查": "Filled automatically, please check"
+ "自动填的，请检查": "Filled automatically, please check",
+ "Owner（看得到成本和毛利；价钱和账号要 Super Owner 才能改）": "Owner (sees cost and margin; only the Super Owner changes prices and accounts)",
+ "Super Owner（最高权限，只有一个人；价钱、成本、银行资料和账号只有这个人能改）": "Super Owner (full access, one person; the only one who changes prices, costs, bank details and accounts)",
+ "你现在是 Super Owner。": "You are now the Super Owner.",
+ "已经有 Super Owner 了。": "There is already a Super Owner.",
+ "进价只有 Super Owner 能记录，你可以看。": "Only the Super Owner records costs. You can view them.",
+ "还没有 Super Owner，所以每个 Owner 都可以改价钱和账号。": "There is no Super Owner yet, so every Owner can change prices and accounts.",
+ "把自己的账号设为 Super Owner？设了就不能转给别人。": "Make your own account the Super Owner? It cannot be passed to someone else later.",
+ "设我的账号为 Super Owner": "Make my account the Super Owner",
+ "价钱、价钱规则、银行资料、产品和登入账号只有 Super Owner 能改，你可以看。": "Only the Super Owner can change prices, price rules, bank details, products and user accounts. You can view them."
 }

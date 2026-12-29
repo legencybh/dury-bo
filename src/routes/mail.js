@@ -1,5 +1,5 @@
 'use strict';
-// Email Inbox: customer emails pulled in from the company mailbox, and the mailbox settings (Owner).
+// Email Inbox and Sent: customer emails pulled in from the company mailbox, and the mailbox settings (Owner).
 const express = require('express');
 const { requirePerm } = require('../app');
 const { str, int, waPhone } = require('../util');
@@ -11,11 +11,18 @@ const WaCloud = require('../lib/wacloud');
 
 const router = express.Router();
 
-router.get('/email', requirePerm('crm_edit'), async (req, res) => {
+// Who pressed Send in the BO, for an outgoing message `m`. Empty = sent outside the BO (webmail, phone).
+// The reply is marked sent moments after the email goes out, so match on address, subject and time.
+const SENDER = `(SELECT u.name FROM mail_drafts d JOIN messages i ON i.id = d.message_id JOIN users u ON u.id = d.sent_by
+  WHERE d.status = 'sent' AND i.addr = m.addr AND d.subject = m.subject AND d.sent_at BETWEEN m.sent_at AND datetime(m.sent_at, '+5 minutes')
+  ORDER BY d.sent_at LIMIT 1)`;
+
+router.get(['/email', '/email/sent'], requirePerm('crm_edit'), async (req, res) => {
   const db = req.db;
+  const sent = req.path === '/email/sent';
   // Each email with the enquiries of the contact who has that address (none = not a customer yet).
-  const rows = await db.all(`SELECT m.*, (SELECT k.id FROM contacts k WHERE lower(k.email) = m.addr ORDER BY k.id DESC LIMIT 1) contact_id
-    FROM messages m WHERE m.channel = 'email' ORDER BY m.sent_at DESC LIMIT 200`);
+  const rows = await db.all(`SELECT m.*, (SELECT k.id FROM contacts k WHERE lower(k.email) = m.addr ORDER BY k.id DESC LIMIT 1) contact_id${sent ? `, ${SENDER} sender` : ''}
+    FROM messages m WHERE m.channel = 'email' AND m.direction = ? ORDER BY m.sent_at DESC LIMIT 200`, sent ? 'out' : 'in');
   for (const m of rows) {
     m.deal = m.contact_id ? await db.get('SELECT id, title FROM deals WHERE contact_id = ? ORDER BY id DESC LIMIT 1', m.contact_id) : null;
   }
@@ -28,14 +35,14 @@ router.get('/email', requirePerm('crm_edit'), async (req, res) => {
   }
   const cfg = await Mail.getMailSettings(db);
   res.set('Cache-Control', 'no-store'); // going Back from an email must show it as read
-  res.render('email_inbox', { title: '收件箱', rows, cfg, ready: !!(cfg.host && cfg.user && cfg.pass) });
+  res.render('email_inbox', { title: sent ? '已发送' : '收件箱', sent, rows, cfg, ready: !!(cfg.host && cfg.user && cfg.pass) });
 });
 
 // One whole email, as plain text only: senders are strangers, so none of their HTML, scripts or pictures are loaded.
 router.get('/email/:id', requirePerm('crm_edit'), async (req, res, next) => {
   if (!/^\d+$/.test(req.params.id)) return next(); // /email/compose
   const db = req.db;
-  const m = await db.get(`SELECT m.*, (SELECT k.id FROM contacts k WHERE lower(k.email) = m.addr ORDER BY k.id DESC LIMIT 1) contact_id
+  const m = await db.get(`SELECT m.*, (SELECT k.id FROM contacts k WHERE lower(k.email) = m.addr ORDER BY k.id DESC LIMIT 1) contact_id, ${SENDER} sender
     FROM messages m WHERE m.id = ? AND m.channel = 'email'`, Number(req.params.id));
   if (!m) return next();
   const deal = m.contact_id ? await db.get('SELECT id, title FROM deals WHERE contact_id = ? ORDER BY id DESC LIMIT 1', m.contact_id) : null;
@@ -45,7 +52,7 @@ router.get('/email/:id', requirePerm('crm_edit'), async (req, res, next) => {
     await db.run('UPDATE messages SET read_at = ? WHERE id = ? AND read_at IS NULL', Mail.sqlTime(new Date()), m.id);
     res.locals.mailUnread = await Mail.unreadCount(db);
   }
-  res.locals.navPath = '/email';
+  res.locals.navPath = m.direction === 'in' ? '/email' : '/email/sent';
   const intake = await Intake.getIntake(db, m.id);
   const cat = await E.catalogue(db);
   if (intake && intake.data) {
@@ -144,7 +151,7 @@ router.post('/settings/mail/sync', requirePerm('settings'), async (req, res) => 
   if (r.skipped) req.flash('error', '请先填好邮箱设定。');
   else if (r.error) req.flash('error', req.t('连不上邮箱：{e}', { e: r.error }));
   else req.flash('ok', req.t('邮箱同步好了：新加 {n} 封邮件。', { n: r.added }));
-  res.redirect(str(req.body.back) === '/email' ? '/email' : '/settings#mail');
+  res.redirect(['/email', '/email/sent'].includes(str(req.body.back)) ? str(req.body.back) : '/settings#mail');
 });
 
 // WhatsApp page: messages that came in through the official WhatsApp API.

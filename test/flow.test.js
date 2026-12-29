@@ -31,7 +31,7 @@ test('full enquiry → quote → event → payment flow with roles', async (t) =
 
   // Daily wholesale cost -> suggested price.
   const today = dates.today();
-  r = await owner.post('/costs', { date: today, MK: '42', BT: '50', BRANDED: '25' });
+  r = await owner.post('/costs', { date: today, MK_C: '42', mix_MK_C: '100', BT_C: '50', mix_BT_C: '100', BRANDED_C: '25', mix_BRANDED_C: '100' });
   r = await owner.get('/costs');
   assert.match(r.text, /RM 70/); // 42 / (1 - 0.4) = 70
 

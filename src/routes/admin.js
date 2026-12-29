@@ -10,10 +10,10 @@ const router = express.Router();
 
 // Settings only the Super Owner can change (money_edit); an Owner sees them.
 const MONEY_SETTINGS = ['margin_MK', 'margin_BT', 'margin_BRANDED', 'transport_threshold', 'transport_fee_small', 'transport_fee_large_min',
-  'transport_fee_large_max', 'deposit_percent', 'balance_working_days', 'terms', 'payment_term', 'bank_details'];
+  'transport_fee_large_max', 'deposit_percent', 'balance_working_days', 'terms', 'payment_term', 'bank_details',
+  'grade_mix_MK', 'grade_mix_BT', 'grade_mix_BRANDED'];
 
 router.get('/settings', requirePerm('settings'), async (req, res) => {
-  const products = await req.db.all('SELECT * FROM products ORDER BY section, sort, id');
   const users = await req.db.all('SELECT id, name, username, role, active, is_super FROM users ORDER BY active DESC, name');
   const pushDevices = (await req.db.get('SELECT COUNT(*) c FROM push_subs')).c;
   const cronUrl = `${req.protocol}://${req.get('host')}/cron/push?key=${await require('../lib/push').cronKey(req.db)}`;
@@ -21,7 +21,7 @@ router.get('/settings', requirePerm('settings'), async (req, res) => {
   const mailCron = `curl -s "${cronUrl.replace('/cron/push', '/cron/mail')}" > /dev/null`;
   const wa = await require('../lib/wacloud').getWaSettings(req.db);
   const waUrl = `https://${req.get('host')}/webhooks/whatsapp`;
-  res.render('settings', { title: '设定 Settings', products, users, moneySettings: MONEY_SETTINGS, pushDevices, cronCmd: `curl -s "${cronUrl}" > /dev/null`, mail, mailCron, wa, waUrl });
+  res.render('settings', { title: '设定 Settings', users, moneySettings: MONEY_SETTINGS, pushDevices, cronCmd: `curl -s "${cronUrl}" > /dev/null`, mail, mailCron, wa, waUrl });
 });
 
 router.post('/settings', requirePerm('settings'), async (req, res) => {
@@ -45,13 +45,13 @@ router.post('/products', requirePerm('money_edit'), async (req, res) => {
     await req.db.run('INSERT INTO products (section, category, name, unit, price, cost, cost_group, sort) VALUES (?,?,?,?,?,?,?,?)', ['A', 'B', 'C'].includes(b.section) ? b.section : 'A', str(b.category) || 'other', str(b.name), str(b.unit) || 'pcs',
         num(b.price, 0), num(b.cost), str(b.cost_group), sort);
   }
-  res.redirect('/settings#products');
+  res.redirect('/costs#products');
 });
 
 router.post('/products/:id', requirePerm('money_edit'), async (req, res) => {
   const b = req.body;
-  await req.db.run('UPDATE products SET name=?, details=?, unit=?, price=?, cost=?, cost_group=?, active=? WHERE id = ?', str(b.name), str(b.details), str(b.unit) || 'pcs', num(b.price, 0), num(b.cost), str(b.cost_group), b.active ? 1 : 0, req.params.id);
-  res.redirect('/settings#products');
+  await req.db.run('UPDATE products SET name=?, details=?, unit=?, price=?, cost=?, cost_group=?, supplier_id=?, active=? WHERE id = ?', str(b.name), str(b.details), str(b.unit) || 'pcs', num(b.price, 0), num(b.cost), str(b.cost_group), int(b.supplier_id), b.active ? 1 : 0, req.params.id);
+  res.redirect('/costs#products');
 });
 
 // No Super Owner yet: an Owner can take it for their own account. After that nobody can take it over.
@@ -99,7 +99,7 @@ router.post('/users/:id', requirePerm('users_edit'), async (req, res) => {
 
 // Download every table as one JSON file (restore with scripts/restore.js).
 router.get('/backup', requirePerm('backup'), async (req, res) => {
-  const tables = ['users', 'settings', 'companies', 'contacts', 'deals', 'activities', 'products', 'daily_costs', 'quotations',
+  const tables = ['users', 'settings', 'companies', 'contacts', 'deals', 'activities', 'products', 'daily_costs', 'daily_grade_costs', 'quotations',
     'quotation_items', 'events', 'staff', 'event_staff', 'payments', 'invoices', 'reminders']; // files (invoice PDFs, slips) are left out: too big for this backup
   const dump = { app: 'dury-bo', exported_at: new Date().toISOString(), tables: {} };
   for (const t of tables) dump.tables[t] = await req.db.all(`SELECT * FROM ${t}`);

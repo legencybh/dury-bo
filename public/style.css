@@ -681,3 +681,18 @@ html[data-theme="dark"] a.btn.primary { color: #fff; }
 .drop .ico { color: var(--green); } .drop-t { flex: 1; min-width: 0; overflow-wrap: anywhere; } .drop-t b, .drop-t small { display: block; font-size: 13px; }
 .drop input[type=file] { position: absolute; opacity: 0; width: 1px; height: 1px; }
 @media (max-width: 600px) { .dlg .g2 { grid-template-columns: 1fr; } .dlg-f { flex-wrap: wrap; } .dlg-f .hint { max-width: none; width: 100%; } .dlg-h, .dlg-b, .dlg-f { padding-left: 16px; padding-right: 16px; } .dlg-f button { padding: 9px 12px; } }
+
+/* Daily cost: durian grades, and the grades of a quotation line (Owners only) */
+.cost-date { display: inline-block; margin-bottom: 12px; }
+table.data.grades { margin-bottom: 10px; }
+.gcell { display: inline-flex; flex-direction: column; gap: 5px; }
+.gcell .gcost { width: 92px; }
+.gshare { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-size: 12px; white-space: nowrap; }
+.gshare .gmix { width: 48px; padding: 3px 6px; font-size: 12px; }
+#products .supsel { max-width: 220px; }
+#products [hidden], .mix [hidden] { display: none !important; }
+.mix { margin-top: 4px; text-align: right; }
+.mix .mixsum { font-size: 12px; white-space: nowrap; padding: 0; }
+.mixbox { display: grid; gap: 4px; margin-top: 4px; }
+.mixbox label { display: flex; align-items: center; justify-content: flex-end; gap: 6px; font-size: 12px; white-space: nowrap; }
+.mixbox input { width: 60px; padding: 3px 6px; text-align: right; }

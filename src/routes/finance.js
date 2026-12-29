@@ -314,34 +314,69 @@ router.post('/payments/:id', requirePerm('payments'), async (req, res) => {
   res.redirect(req.body.back || '/deals/' + p.deal_id + '#payments');
 });
 
-// Daily wholesale durian cost (Owners see it, the Super Owner records it) and suggested selling prices.
+// Daily wholesale durian cost per grade (Owners see it, the Super Owner records it), suggested selling prices,
+// and the products with the supplier each one is bought from.
 router.get('/costs', requirePerm('costs'), async (req, res) => {
   const today = dates.today();
-  const current = await Q.costsOn(req.db, today);
-  const history = await req.db.all(`SELECT date,
-      MAX(CASE WHEN cost_group='MK' THEN cost_per_kg END) MK,
-      MAX(CASE WHEN cost_group='BT' THEN cost_per_kg END) BT,
-      MAX(CASE WHEN cost_group='BRANDED' THEN cost_per_kg END) BRANDED
-    FROM daily_costs GROUP BY date ORDER BY date DESC LIMIT 60`);
-  const suggestions = C.COST_GROUPS.map((g) => ({
-    ...g, cost: current[g.key] && current[g.key].cost, date: current[g.key] && current[g.key].date,
-    margin: req.settings['margin_' + g.key],
-    price: current[g.key] ? Q.suggestedPrice(current[g.key].cost, req.settings['margin_' + g.key]) : null,
-  }));
-  res.render('costs', { title: '每日进价 Daily Cost', history, suggestions, today });
+  const date = dates.isValidDate(req.query.date) ? req.query.date : today;
+  const current = await Q.costsOn(req.db, date);
+  const grades = await Q.gradeCostsOn(req.db, date);
+  const varieties = C.COST_GROUPS.map((g) => {
+    const cur = current[g.key];
+    const margin = req.settings['margin_' + g.key];
+    return { ...g, cost: cur && cur.cost, date: cur && cur.date, margin, price: cur ? Q.suggestedPrice(cur.cost, margin) : null,
+      grades: grades[g.key] || {}, mix: Q.parseMix(req.settings['grade_mix_' + g.key]) };
+  });
+  const history = await req.db.all('SELECT date, cost_group, cost_per_kg FROM daily_costs WHERE date IN (SELECT DISTINCT date FROM daily_costs ORDER BY date DESC LIMIT 60) ORDER BY date DESC');
+  const byDate = new Map();
+  for (const h of history) byDate.set(h.date, { ...(byDate.get(h.date) || { date: h.date }), [h.cost_group]: { cost: h.cost_per_kg, grades: [] } });
+  for (const r of history.length ? await req.db.all('SELECT * FROM daily_grade_costs WHERE date >= ?', history[history.length - 1].date) : []) {
+    const day = byDate.get(r.date);
+    if (day && day[r.cost_group]) day[r.cost_group].grades.push(r);
+  }
+  const products = await req.db.all('SELECT * FROM products ORDER BY section, sort, id');
+  const options = await Q.supplierOptions(req.db, products.filter((p) => !p.cost_group));
+  const costs = await Q.productCosts(req.db, products, today);
+  res.render('costs', { title: '每日进价 Daily Cost', history: [...byDate.values()], varieties, GRADES: Q.GRADES, date, today, products, options, costs });
 });
 
 router.post('/costs', requirePerm('money_edit'), async (req, res) => {
   const date = dates.isValidDate(req.body.date) ? req.body.date : dates.today();
+  const back = '/costs' + (date === dates.today() ? '' : '?date=' + date);
+  const save = [];
   for (const g of C.COST_GROUPS) {
-    const v = num(req.body[g.key]);
-    if (v && v > 0) {
-      await req.db.run(`INSERT INTO daily_costs (date, cost_group, cost_per_kg, user_id) VALUES (?, ?, ?, ?)
-        ON CONFLICT(date, cost_group) DO UPDATE SET cost_per_kg = excluded.cost_per_kg, user_id = excluded.user_id`, date, g.key, v, req.user.id);
+    const costs = {}, mix = {};
+    for (const k of Q.GRADES) {
+      const cost = num(req.body[`${g.key}_${k}`]), share = num(req.body[`mix_${g.key}_${k}`]);
+      if (cost > 0) costs[k] = cost;
+      if (share > 0) mix[k] = share;
     }
+    // A form without shares keeps the usual mix.
+    const usual = Object.keys(mix).length ? mix : Q.parseMix(req.settings['grade_mix_' + g.key]);
+    const name = res.locals.groupLabel(g.key);
+    if (Math.abs(Object.values(usual).reduce((s, v) => s + v, 0) - 100) > 0.01) {
+      req.flash('error', req.t('{x} 的比例加起来要等于 100%。', { x: name }));
+      return res.redirect(back);
+    }
+    const average = Q.mixCost(costs, usual);
+    if (Object.keys(costs).length && average == null) {
+      req.flash('error', req.t('{x} 有用到的果级都要填进价。', { x: name }));
+      return res.redirect(back);
+    }
+    save.push({ key: g.key, costs, average, mix: Q.formatMix(usual) });
   }
+  await req.db.transaction(async (t) => {
+    for (const s of save) {
+      await t.run('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', 'grade_mix_' + s.key, s.mix);
+      if (s.average == null) continue;
+      await t.run(`INSERT INTO daily_costs (date, cost_group, cost_per_kg, user_id) VALUES (?, ?, ?, ?)
+        ON CONFLICT(date, cost_group) DO UPDATE SET cost_per_kg = excluded.cost_per_kg, user_id = excluded.user_id`, date, s.key, s.average, req.user.id);
+      await t.run('DELETE FROM daily_grade_costs WHERE date = ? AND cost_group = ?', date, s.key);
+      for (const [k, v] of Object.entries(s.costs)) await t.run('INSERT INTO daily_grade_costs (date, cost_group, grade, cost_per_kg) VALUES (?, ?, ?, ?)', date, s.key, k, v);
+    }
+  });
   req.flash('ok', `${dates.display(date)} 进价已记录。`);
-  res.redirect('/costs');
+  res.redirect(back);
 });
 
 module.exports = router;

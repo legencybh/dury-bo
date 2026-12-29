@@ -69,7 +69,9 @@
         <td><input name="items[<%= i %>][qty]" value="<%= it.qty %>" class="qty num" size="6" <%= editable ? '' : 'disabled' %>></td>
         <td><input name="items[<%= i %>][unit]" value="<%= it.unit || '' %>" size="5" class="unit" <%= editable ? '' : 'disabled' %>></td>
         <td><input name="items[<%= i %>][unit_price]" value="<%= it.unit_price %>" class="price num" size="8" <%= editable ? '' : 'disabled' %>></td>
-        <% if (seeCost) { %><td class="owner"><input name="items[<%= i %>][unit_cost]" value="<%= it.unit_cost == null ? '' : it.unit_cost %>" class="cost num" size="7" <%= !editable ? 'disabled' : can('money_edit') ? '' : 'readonly' %>></td><% } %>
+        <% if (seeCost) { %><td class="owner"><input name="items[<%= i %>][unit_cost]" value="<%= it.unit_cost == null ? '' : it.unit_cost %>" class="cost num" size="7" <%= !editable ? 'disabled' : can('money_edit') ? '' : 'readonly' %>>
+          <% if (it.cost_group) { const mix = parseMix(it.grade_mix); %><div class="mix"><input type="hidden" name="items[<%= i %>][grade_mix]" value="<%= it.grade_mix || '' %>" class="mixval"><button type="button" class="link small mixsum"></button>
+            <div class="mixbox" hidden><% for (const g of GRADES) { %><label><%= t('{x} 果', { x: g }) %> <input data-g="<%= g %>" value="<%= mix[g] || '' %>" inputmode="decimal" <%= editable && can('money_edit') ? '' : 'disabled' %>></label><% } %><small></small></div></div><% } %></td><% } %>
         <td class="num amount"><%= fmt(it.amount) %></td>
         <% if (editable) { %><td class="rowact"><button type="button" class="small split" title="<%= t('同一个项目分两行，各用不同价钱') %>"><%= t('拆行') %></button> <label class="check small"><input type="checkbox" name="items[<%= i %>][remove]" value="1" class="rm"> <%= t('删') %></label></td><% } %>
       </tr>
@@ -114,6 +116,8 @@ window.QUOTE = {
   seeCost: <%- JSON.stringify(seeCost) %>,
   editCost: <%- JSON.stringify(can('money_edit')) %>,
   editable: <%- JSON.stringify(editable) %>,
+  grades: <%- JSON.stringify(grades) %>,
+  gradeKeys: <%- JSON.stringify(GRADES) %>,
   cutterMax: <%- JSON.stringify(Number(settings.cutter_max_kg) || 150) %>,
   kgPerPax: <%- JSON.stringify(Number(settings.default_kg_per_pax) || 2) %>,
   transport: { threshold: <%- JSON.stringify(Number(settings.transport_threshold) || 20000) %>, small: <%- JSON.stringify(Number(settings.transport_fee_small) || 150) %>, largeMin: <%- JSON.stringify(Number(settings.transport_fee_large_min) || 500) %>, largeMax: <%- JSON.stringify(Number(settings.transport_fee_large_max) || 800) %> },

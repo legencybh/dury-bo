@@ -1,33 +1,108 @@
 <%- include('partials/header') %>
-<%- include('partials/pagehead', { crumbs: [[t('每日进价')]], heading: t('每日进价'), desc: t('记录每天的榴莲进价，系统自动算出建议卖价。只有老板看得到。'), actions: '' }) %>
-<div class="grid2">
-  <section class="card">
-    <h2><%= t('记录进价 RM / kg') %></h2>
-    <% if (!can('money_edit')) { %><p class="flash warn"><%= t('进价只有 Super Owner 能记录，你可以看。') %></p><% } %>
-    <form method="post" action="/costs"><fieldset class="lock grid-form" <%= can('money_edit') ? '' : 'disabled' %>>
-      <%- include('partials/csrf') %>
-      <label class="wide"><%= t('日期') %> <input type="date" name="date" value="<%= today %>"></label>
-      <% for (const g of C.COST_GROUPS) { %><label><%= t(g.label) %> <input name="<%= g.key %>" inputmode="decimal" placeholder="<%= t('例如 38') %>"></label><% } %>
-      <% if (can('money_edit')) { %><div class="wide"><button class="primary"><%= t('保存') %></button></div><% } %>
-    </fieldset></form>
-  </section>
-  <section class="card">
-    <h2><%= t('今天建议卖价') %></h2>
-    <table class="data">
-      <thead><tr><th><%= t('品种') %></th><th class="num"><%= t('进价') %></th><th class="num"><%= t('目标毛利') %></th><th class="num"><%= t('建议卖价 /kg') %></th></tr></thead>
-      <% for (const s of suggestions) { %>
-        <tr><td><%= t(s.label) %></td><td class="num"><%= s.cost ? fmt(s.cost) : '-' %> <span class="muted small"><%= s.date && s.date !== today ? '(' + d(s.date) + ')' : '' %></span></td>
-          <td class="num"><%= s.margin %>%</td><td class="num"><b><%= s.price ? 'RM ' + s.price : '-' %></b></td></tr>
-      <% } %>
-    </table>
-    <p class="muted small"><%= t('建议卖价 = 进价 ÷ (1 − 毛利率)，进位到整数。毛利率在「设定」里改。报价时 Sales 只看到建议卖价，看不到进价。') %></p>
-  </section>
-</div>
+<%- include('partials/pagehead', { crumbs: [[t('每日进价')]], heading: t('每日进价'), desc: t('记录每天的榴莲进价，管理产品和卖价，系统自动算出建议卖价。只有老板看得到。'), actions: '' }) %>
+<% const edit = can('money_edit'); %>
 <section class="card">
-  <h2><%= t('最近 60 天') %></h2>
+  <h2><%= t('记录榴莲进价 RM / kg') %></h2>
+  <% if (!edit) { %><p class="flash warn"><%= t('进价只有 Super Owner 能记录，你可以看。') %></p><% } %>
+  <form method="post" action="/costs" id="costForm"><fieldset class="lock" <%= edit ? '' : 'disabled' %>>
+    <%- include('partials/csrf') %>
+    <label class="cost-date"><%= t('日期') %> <input type="date" name="date" value="<%= date %>" required></label>
+    <table class="data grades">
+      <thead><tr><th><%= t('品种') %></th><% for (const k of GRADES) { %><th><%= t('{x} 果', { x: k }) %></th><% } %><th class="num"><%= t('平均进价') %></th><th class="num"><%= t('目标毛利') %></th><th class="num"><%= t('建议卖价 /kg') %></th></tr></thead>
+      <tbody>
+      <% for (const s of varieties) { %>
+        <tr data-margin="<%= s.margin %>"><td><b><%= t(s.label) %></b><% if (s.date && s.date !== date) { %><br><span class="muted small"><%= t('上次：{x}', { x: d(s.date) }) %></span><% } %></td>
+          <% for (const k of GRADES) { %><td><span class="gcell"><input name="<%= s.key %>_<%= k %>" value="<%= s.grades[k] == null ? '' : s.grades[k] %>" inputmode="decimal" class="num gcost" aria-label="<%= groupLabel(s.key) %> <%= k %> RM" placeholder="RM">
+            <span class="gshare"><input name="mix_<%= s.key %>_<%= k %>" value="<%= s.mix[k] || 0 %>" inputmode="decimal" class="num gmix" aria-label="<%= groupLabel(s.key) %> <%= k %> %"> %</span></span></td><% } %>
+          <td class="num"><b class="gavg"><%= s.cost ? fmt(s.cost) : '-' %></b></td><td class="num"><%= s.margin %>%</td><td class="num"><b class="gprice"><%= s.price ? 'RM ' + s.price : '-' %></b></td></tr>
+      <% } %>
+      </tbody>
+    </table>
+    <p class="muted small"><%= t('上次的进价已经填好，有变才改，然后按保存。每个品种的比例加起来是 100%；0% 的果级可以不填进价。') %><br>
+      <%= t('建议卖价 = 平均进价 ÷ (1 − 毛利率)，进位到整数。毛利率在「设定」里改。报价时 Sales 只看到建议卖价，看不到进价和果级。') %></p>
+    <p class="red small" id="costMsg" hidden></p>
+    <% if (edit) { %><button class="primary"><%= t('保存') %></button><% } %>
+  </fieldset></form>
+</section>
+<section class="card" id="products">
+  <h2><%= t('产品与价格') %></h2>
+  <% if (!can('money_edit')) { %><p class="flash warn"><%= t('产品和卖价只有 Super Owner 能改，你可以看。') %></p><% } %>
+  <fieldset class="lock" <%= can('money_edit') ? '' : 'disabled' %>>
+  <p class="muted small"><%= t('榴莲的成本来自上面的每日进价。其他产品选一个供应商，成本会自动用那家的最新价；没有供应商价钱的，可以自己填成本。') %></p>
+  <table class="data">
+    <thead><tr><th><%= t('段') %></th><th><%= t('名称 / 报价上的说明') %></th><th><%= t('单位') %></th><th class="num"><%= t('卖价') %></th><th><%= t('用哪个供应商') %></th><th class="num"><%= t('成本') %></th><th><%= t('成本组') %></th><th><%= t('启用') %></th><th></th></tr></thead>
+    <% for (const p of products) { const fid = 'p' + p.id; %>
+      <tr><td><%= p.section %></td>
+        <td><input form="<%= fid %>" name="name" value="<%= p.name %>" class="grow">
+          <textarea form="<%= fid %>" name="details" rows="1" class="details grow" placeholder="<%= t('印在报价项目下面的说明（可留空）') %>"><%= p.details || '' %></textarea></td>
+        <td><input form="<%= fid %>" name="unit" value="<%= p.unit %>" size="5"></td>
+        <td><input form="<%= fid %>" name="price" value="<%= p.price %>" size="7" class="num"></td>
+        <% const opts = options[p.id] || [], cur = opts.find((o) => o.supplier_id === p.supplier_id); %>
+        <td><% if (p.cost_group) { %><span class="muted"><%= t('每日进价') %></span><input type="hidden" form="<%= fid %>" name="supplier_id" value="<%= p.supplier_id || '' %>"><% } else if (!opts.length) { %><a class="small" href="/suppliers"><%= t('还没有供应商价钱') %></a><input type="hidden" form="<%= fid %>" name="supplier_id" value="<%= p.supplier_id || '' %>"><% } else { %>
+          <select form="<%= fid %>" name="supplier_id" class="supsel"><option value=""><%= t('还没选') %></option><% for (const o of opts) { %><option value="<%= o.supplier_id %>" data-cost="<%= o.usable ? fmt(o.cost) : '' %>" <%= o === cur ? 'selected' : '' %>><%= o.supplier %> · <%= o.cost == null ? t('看当天价') : 'RM ' + fmt(o.cost) + (o.usable ? '' : ' / ' + o.unit + t('（单位不同，要自己填成本）')) %></option><% } %></select><% } %></td>
+        <td class="num"><% const auto = p.cost_group ? costs[p.id] : cur && cur.usable ? cur.cost : null; %><b class="autocost" <%= p.cost_group || auto != null ? '' : 'hidden' %>><%= auto == null ? '-' : 'RM ' + fmt(auto) %></b><input form="<%= fid %>" name="cost" value="<%= p.cost == null ? '' : p.cost %>" size="7" class="num" <%= p.cost_group || auto != null ? 'hidden' : '' %>></td>
+        <td><select form="<%= fid %>" name="cost_group"><option value=""></option><% for (const g of C.COST_GROUPS) { %><option value="<%= g.key %>" <%= p.cost_group === g.key ? 'selected' : '' %>><%= groupLabel(g.key) %></option><% } %></select></td>
+        <td><input form="<%= fid %>" type="checkbox" name="active" value="1" <%= p.active ? 'checked' : '' %>></td>
+        <td><form method="post" action="/products/<%= p.id %>" id="<%= fid %>"><%- include('partials/csrf') %><% if (can('money_edit')) { %><button class="small"><%= t('保存') %></button><% } %></form></td></tr>
+    <% } %>
+  </table>
+  </fieldset>
+  <% if (can('money_edit')) { %>
+  <h3><%= t('加产品') %></h3>
+  <form method="post" action="/products" class="inline-form">
+    <%- include('partials/csrf') %>
+    <select name="section"><option value="A"><%= t('A 食物') %></option><option value="B"><%= t('B 服务') %></option><option value="C"><%= t('C 免费') %></option></select>
+    <select name="category"><option value="durian"><%= t('榴莲') %></option><option value="fruit"><%= t('水果') %></option><option value="dessert"><%= t('甜品饮料') %></option><option value="service"><%= t('服务') %></option><option value="complimentary"><%= t('免费') %></option></select>
+    <input name="name" placeholder="<%= t('名称') %>" required><input name="unit" placeholder="<%= t('单位') %>" size="5"><input name="price" placeholder="<%= t('卖价') %>" size="7"><input name="cost" placeholder="<%= t('成本') %>" size="7">
+    <select name="cost_group"><option value=""><%= t('成本组') %></option><% for (const g of C.COST_GROUPS) { %><option value="<%= g.key %>"><%= groupLabel(g.key) %></option><% } %></select>
+    <button class="small primary"><%= t('加') %></button>
+  </form>
+  <% } %>
+</section>
+<section class="card">
+  <h2><%= t('最近 60 天（平均进价）') %></h2>
   <table class="data">
     <thead><tr><th><%= t('日期') %></th><% for (const g of C.COST_GROUPS) { %><th class="num"><%= t(g.label) %></th><% } %></tr></thead>
-    <% for (const h of history) { %><tr><td><%= d(h.date) %></td><% for (const g of C.COST_GROUPS) { %><td class="num"><%= h[g.key] != null ? fmt(h[g.key]) : '' %></td><% } %></tr><% } %>
+    <% for (const h of history) { %><tr><td><%= d(h.date) %></td><% for (const g of C.COST_GROUPS) { const c = h[g.key]; %><td class="num"><% if (c) { %><b><%= fmt(c.cost) %></b><% if (c.grades.length) { %><br><span class="muted small"><%= GRADES.map((k) => c.grades.find((r) => r.grade === k)).filter(Boolean).map((r) => r.grade + ' ' + fmt(r.cost_per_kg)).join(' · ') %></span><% } } %></td><% } %></tr><% } %>
   </table>
 </section>
+<script>
+(function () {
+  var form = document.getElementById('costForm'), msg = document.getElementById('costMsg');
+  function num(v) { var x = parseFloat(String(v || '').replace(/,/g, '')); return isFinite(x) ? x : 0; }
+  // Average cost and suggested price while typing (same sums as src/lib/quote.js). Returns what is wrong, if anything.
+  function row(tr) {
+    var costs = tr.querySelectorAll('.gcost'), mix = tr.querySelectorAll('.gmix'), share = 0, sum = 0, filled = 0, missing = false;
+    mix.forEach(function (m, i) {
+      var s = num(m.value), c = num(costs[i].value);
+      share += s; if (c > 0) filled++;
+      if (s > 0) { if (c > 0) sum += s * c; else missing = true; }
+    });
+    var name = tr.cells[0].querySelector('b').textContent;
+    if (Math.abs(share - 100) > 0.01) return name + <%- JSON.stringify(t('：比例加起来要等于 100%，现在是 ')) %> + Math.round(share * 100) / 100 + '%';
+    if (!filled) return '';
+    if (missing) return name + <%- JSON.stringify(t('：有用到的果级都要填进价')) %>;
+    var avg = Math.round(sum / share * 100) / 100;
+    tr.querySelector('.gavg').textContent = avg.toFixed(2);
+    tr.querySelector('.gprice').textContent = 'RM ' + Math.ceil(avg / (1 - num(tr.dataset.margin) / 100));
+    return '';
+  }
+  function check() {
+    var bad = Array.prototype.map.call(form.querySelectorAll('tbody tr'), row).filter(Boolean);
+    msg.textContent = bad.join('；'); msg.hidden = !bad.length;
+    return !bad.length;
+  }
+  form.addEventListener('input', check);
+  form.addEventListener('submit', function (e) { if (!check()) e.preventDefault(); });
+  form.elements.date.addEventListener('change', function () { if (this.value) location.href = '/costs?date=' + this.value; });
+  // Choosing a supplier shows its price as the cost straight away (Save keeps it).
+  document.querySelectorAll('.supsel').forEach(function (s) {
+    s.addEventListener('change', function () {
+      var cost = s.selectedOptions[0].dataset.cost, td = s.closest('tr').querySelector('.autocost');
+      td.hidden = !cost; td.textContent = cost ? 'RM ' + cost : '';
+      td.nextElementSibling.hidden = !!cost;
+    });
+  });
+})();
+</script>
 <%- include('partials/footer') %>

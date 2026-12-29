@@ -7,7 +7,7 @@ const dates = require('../lib/dates');
 const Q = require('../lib/quote');
 const R = require('../lib/reminders');
 const { round2, fmt } = require('../lib/money');
-const { setStage, logActivity, acceptQuote, quoteLabel } = require('../services');
+const { setStage, logActivity, acceptQuote, quoteLabel, resolveCustomer } = require('../services');
 const { renderPdf } = require('../lib/pdf');
 
 const router = express.Router();
@@ -160,6 +160,37 @@ router.post('/quotes/:id', requirePerm('quote_edit'), async (req, res) => {
     await saveTotals(t, q.id);
   });
   req.flash('ok', '报价已保存。');
+  res.redirect('/quotes/' + q.id);
+});
+
+// Edit Customer: the company and contact belong to the enquiry, so the enquiry and every PDF follow.
+router.get('/quotes/:id/customer', requirePerm('crm_edit'), async (req, res) => {
+  const q = await loadQuote(req.db, req.params.id);
+  if (!q) return res.status(404).render('message', { title: '找不到', message: '没有这张报价。' });
+  res.render('quote_customer', {
+    title: '编辑客户', q,
+    company: q.deal.company_id ? await req.db.get('SELECT * FROM companies WHERE id = ?', q.deal.company_id) : null,
+    contact: q.deal.contact_id ? await req.db.get('SELECT * FROM contacts WHERE id = ?', q.deal.contact_id) : null,
+    companies: await req.db.all('SELECT name, address FROM companies ORDER BY name COLLATE NOCASE'),
+  });
+});
+
+router.post('/quotes/:id/customer', requirePerm('crm_edit'), async (req, res) => {
+  const q = await loadQuote(req.db, req.params.id);
+  if (!q) return res.status(404).render('message', { title: '找不到', message: '没有这张报价。' });
+  const name = str(req.body.company_name);
+  if (!name && !str(req.body.contact_name)) {
+    req.flash('error', '请填公司名称或联络人全名。');
+    return res.redirect(`/quotes/${q.id}/customer`);
+  }
+  const deal = q.deal;
+  await req.db.transaction(async (t) => {
+    const { companyId, contactId } = await resolveCustomer(t, { ...req.body, region: deal.region, source: deal.source }, deal);
+    // The enquiry title usually starts with the company name ("ABC Company 12 Aug 2027"): keep it in step.
+    const title = name && deal.company && deal.title.startsWith(deal.company) ? name + deal.title.slice(deal.company.length) : deal.title;
+    await t.run(`UPDATE deals SET company_id = ?, contact_id = ?, title = ?, updated_at = datetime('now') WHERE id = ?`, companyId, contactId, title, deal.id);
+  });
+  req.flash('ok', '客户资料已更新，询问和 PDF 也一起更新了。');
   res.redirect('/quotes/' + q.id);
 });
 

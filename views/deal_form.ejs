@@ -1,11 +1,6 @@
 <%- include('partials/header') %>
 <%
-  const k = contact || {};
-  const companyName = company ? company.name : '';
   const pax = deal.pax || '';
-  // Step 1 fields are required on a new enquiry only; older enquiries can still be edited with gaps.
-  const star = deal.id ? '' : ' <b class="req">*</b>';
-  const reqAttr = deal.id ? '' : ' required';
   // One checklist row: tick box + quantity + unit. Ticked rows become quotation lines.
   const itemRow = (p, opts = {}) => {
     const on = items[p.id] !== undefined;
@@ -33,19 +28,7 @@
   <!-- ========== Step 1 ========== -->
   <h2 class="step-title" id="step1"><%= t('Step 1 · 客户详情') %></h2>
   <section class="card block">
-    <div class="grid-form">
-      <label class="wide"><span><%= t('公司名称') %><%- star %></span> <input name="company_name"<%= reqAttr %> id="companyName" list="companies" value="<%= companyName %>" placeholder="ABC Company / ABC Company Sdn Bhd" autocomplete="off"></label>
-      <datalist id="companies"><% for (const c of companies) { %><option value="<%= c.name %>"><% } %></datalist>
-      <label class="wide"><span><%= t('公司地址') %><%- star %></span> <textarea name="company_address" id="companyAddress"<%= reqAttr %> rows="3" placeholder="No. 1, Jalan Ampang, 50250 Kuala Lumpur, Wilayah Persekutuan Kuala Lumpur."><%= company ? (company.address || '') : '' %></textarea></label>
-    </div>
-    <div class="grid-form contact-row">
-      <label><span><%= t('称呼') %><%- star %></span> <select name="contact_salutation"<%= reqAttr %>><option value=""><%= t('请选择') %></option>
-        <% for (const s of C.SALUTATIONS) { %><option <%= k.salutation === s ? 'selected' : '' %>><%= s %></option><% } %></select></label>
-      <label><span><%= t('全名 Full Name') %><%- star %></span> <input name="contact_name"<%= reqAttr %> value="<%= k.name || '' %>" placeholder="Ellison Roy"></label>
-      <label><span><%= t('电话号码') %><%- star %></span> <input name="contact_phone"<%= reqAttr %> value="<%= k.phone || '' %>" placeholder="012-3456789" inputmode="tel"></label>
-      <label><span><%= t('电邮地址') %><%- star %></span> <input name="contact_email"<%= reqAttr %> type="email" value="<%= k.email || '' %>" placeholder="sample@gmail.com"></label>
-      <label class="wide"><span><%= t('职位') %><%- star %></span> <input name="contact_position"<%= reqAttr %> value="<%= k.position || '' %>" placeholder="HR Executive"></label>
-    </div>
+    <%- include('partials/customer_fields', { company, contact, companies, required: !deal.id }) %>
   </section>
 
   <!-- ========== Step 2 ========== -->
@@ -138,5 +121,4 @@
   </div>
 </form>
 <script src="/static/enquiry.js?v=<%= v %>"></script>
-<script>window.COMPANY_ADDR = <%- JSON.stringify(Object.fromEntries(companies.map((c) => [c.name.toLowerCase(), c.address || '']))).replace(/</g, '\\u003c') %>;</script>
 <%- include('partials/footer') %>

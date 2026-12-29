@@ -75,15 +75,5 @@
     });
   });
   paxInput.addEventListener('input', refresh);
-
-  // Picking a known customer brings in their billing address.
-  var name = document.getElementById('companyName');
-  var addr = document.getElementById('companyAddress');
-  if (name && addr) {
-    name.addEventListener('change', function () {
-      var known = (window.COMPANY_ADDR || {})[name.value.trim().toLowerCase()];
-      if (known && !addr.value.trim()) addr.value = known;
-    });
-  }
   refresh();
 })();

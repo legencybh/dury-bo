@@ -2,6 +2,7 @@
 const dates = require('./lib/dates');
 const R = require('./lib/reminders');
 const { round2 } = require('./lib/money');
+const { str } = require('./util');
 const { STAGE_LABEL } = require('./lib/constants');
 const { displayNumber } = require('./lib/quote');
 
@@ -94,4 +95,44 @@ async function autoNextTime(db, settings, today = dates.today()) {
   return rows.length;
 }
 
-module.exports = { autoNextTime, logActivity, setStage, acceptQuote, refreshPaid, quoteLabel };
+// Find or create the company and contact typed on the enquiry form or on a quotation's Edit Customer page.
+// `current` is the deal being edited: its contact is updated in place rather than duplicated.
+async function resolveCustomer(db, b, current = {}) {
+  let companyId = null;
+  const companyName = str(b.company_name);
+  const address = str(b.company_address);
+  if (companyName) {
+    const found = await db.get('SELECT id FROM companies WHERE name = ? COLLATE NOCASE ORDER BY id = ? DESC LIMIT 1', companyName, current.company_id || 0);
+    companyId = found ? found.id : Number((await db.run('INSERT INTO companies (name, address, region, source) VALUES (?, ?, ?, ?)', companyName, address, str(b.region), str(b.source))).lastInsertRowid);
+    // Still the same company: save exactly what was typed (capital letters fixed, address emptied).
+    if (found && found.id === current.company_id) await db.run(`UPDATE companies SET name = ?, address = ${b.company_address === undefined ? 'COALESCE(?, address)' : '?'} WHERE id = ?`, companyName, address, companyId);
+    else if (found && address) await db.run('UPDATE companies SET address = ? WHERE id = ?', address, companyId);
+  }
+  const k = {
+    salutation: str(b.contact_salutation), name: str(b.contact_name), phone: str(b.contact_phone),
+    email: str(b.contact_email), position: str(b.contact_position),
+  };
+  let contactId = current.contact_id || null;
+  if (!k.name && !k.phone) return { companyId, contactId: null };
+  const old = contactId ? await db.get('SELECT * FROM contacts WHERE id = ?', contactId) : null;
+  // Same phone, or same name with no other phone: the same person, update. Otherwise a different contact.
+  const samePerson = old && ((k.phone && old.phone === k.phone) || (!k.phone || !old.phone || old.phone === k.phone) && (!k.name || old.name.toLowerCase() === k.name.toLowerCase() || old.name === old.phone));
+  if (old && samePerson) {
+    await db.run('UPDATE contacts SET company_id = COALESCE(?, company_id), salutation = ?, name = ?, phone = ?, email = ?, position = ? WHERE id = ?',
+      companyId, k.salutation, k.name || old.name, k.phone, k.email, k.position, old.id);
+    return { companyId, contactId: old.id };
+  }
+  const found = k.phone ? await db.get('SELECT * FROM contacts WHERE phone = ?', k.phone)
+    : await db.get('SELECT * FROM contacts WHERE name = ? COLLATE NOCASE AND company_id IS ?', k.name, companyId);
+  if (found) {
+    await db.run(`UPDATE contacts SET company_id = COALESCE(company_id, ?), salutation = COALESCE(?, salutation), name = COALESCE(?, name),
+      email = COALESCE(?, email), position = COALESCE(?, position) WHERE id = ?`, companyId, k.salutation, k.name, k.email, k.position, found.id);
+    contactId = found.id;
+  } else {
+    contactId = Number((await db.run('INSERT INTO contacts (company_id, salutation, name, phone, email, position) VALUES (?,?,?,?,?,?)',
+      companyId, k.salutation, k.name || k.phone, k.phone, k.email, k.position)).lastInsertRowid);
+  }
+  return { companyId, contactId };
+}
+
+module.exports = { autoNextTime, resolveCustomer, logActivity, setStage, acceptQuote, refreshPaid, quoteLabel };

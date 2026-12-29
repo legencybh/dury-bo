@@ -503,7 +503,7 @@
  "至少要保留一个启用中的 Owner 账号。": "Keep at least one active Owner account. ",
  "账号已更新。": "Account updated. ",
  "新客户": "New customer",
- "编辑客户": "Edit customer",
+ "编辑客户": "Edit Customer",
  "请填公司/客户名。": "Please fill in the company / customer name. ",
  "找不到": "Not found",
  "没有这个客户。": "No such customer. ",
@@ -879,5 +879,9 @@
  "这封邮件没有文字内容。": "This email has no text.",
  "为了安全，这里只显示文字，不载入图片。不认识的人发来的链接，请不要随便点。": "For safety, only text is shown here and pictures are not loaded. Be careful with links from people you don't know.",
  "未读": "Unread",
- "{n} 封未读邮件": "{n} unread email(s)"
+ "{n} 封未读邮件": "{n} unread email(s)",
+ "询问、报价单和 PDF 会一起更新。地址、电邮和职位会连这个客户的其他单一起改；公司名称和电话只改这一张单。": "The enquiry, quotation and PDF all update together. Address, email and position also change on this customer's other enquiries; company name and phone change on this enquiry only.",
+ "请填公司名称或联络人全名。": "Please enter the company name or the contact's full name.",
+ "客户资料已更新，询问和 PDF 也一起更新了。": "Customer details updated, on the enquiry and the PDF too.",
+ "报价还有没保存的改动，离开会不见。要继续吗？": "This quotation has changes that are not saved yet. They will be lost if you leave. Continue?"
 }

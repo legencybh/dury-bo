@@ -18,6 +18,8 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # The cPanel secrets belong in this environment, limited to main, so that no other branch can use them.
+    environment: production
     env:
       HOST: ${{ secrets.CPANEL_HOST }}
       CP_USER: ${{ secrets.CPANEL_USER }}

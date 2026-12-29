@@ -348,6 +348,9 @@ const ADDED_COLUMNS = [
   ['products', 'details', 'TEXT'],
   ['quotation_items', 'details', 'TEXT'],
   ['quotations', 'share_token', 'TEXT'],
+  // The whole email (body is shortened for the Conversation log) and its attachment names.
+  ['messages', 'full_text', 'TEXT'],
+  ['messages', 'attachments', 'TEXT'],
 ];
 
 // Lines printed under an item on the quotation, by product name.
@@ -415,6 +418,12 @@ async function migrate(db) {
     await db.run(`UPDATE products SET sort = sort + 1 WHERE section = 'A' AND cost_group IS NULL AND sort > ? AND name <> 'Fresh Coconut' COLLATE NOCASE`, d);
     await db.run(`UPDATE products SET sort = ? WHERE name = 'Fresh Coconut' COLLATE NOCASE AND section = 'A'`, d + 1);
     await db.run(`INSERT INTO settings (key, value) VALUES ('coconut_first_v2', '1')`);
+  }
+  // Emails saved before full_text existed: read the last 30 days of the mailbox once more to fill it in
+  // (nothing is added twice, see recordEmail).
+  if (!(await db.get(`SELECT 1 FROM settings WHERE key = 'mail_full_text_v1'`))) {
+    await db.run(`UPDATE settings SET value = '{}' WHERE key = 'mail_state'`);
+    await db.run(`INSERT INTO settings (key, value) VALUES ('mail_full_text_v1', '1')`);
   }
 }
 

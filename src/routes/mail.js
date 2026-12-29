@@ -20,6 +20,20 @@ router.get('/email', requirePerm('crm_edit'), async (req, res) => {
   res.render('email_inbox', { title: '收件箱', rows, cfg, ready: !!(cfg.host && cfg.user && cfg.pass) });
 });
 
+// One whole email, as plain text only: senders are strangers, so none of their HTML, scripts or pictures are loaded.
+router.get('/email/:id', requirePerm('crm_edit'), async (req, res, next) => {
+  if (!/^\d+$/.test(req.params.id)) return next(); // /email/compose
+  const db = req.db;
+  const m = await db.get(`SELECT m.*, (SELECT k.id FROM contacts k WHERE lower(k.email) = m.addr ORDER BY k.id DESC LIMIT 1) contact_id
+    FROM messages m WHERE m.id = ? AND m.channel = 'email'`, Number(req.params.id));
+  if (!m) return next();
+  const deal = m.contact_id ? await db.get('SELECT id, title FROM deals WHERE contact_id = ? ORDER BY id DESC LIMIT 1', m.contact_id) : null;
+  let files = [];
+  try { files = JSON.parse(m.attachments) || []; } catch (e) { /* none saved */ }
+  res.locals.navPath = '/email';
+  res.render('email_view', { title: '邮件', m, deal, files, bodyHtml: Mail.textToHtml(m.full_text || m.body) });
+});
+
 router.post('/settings/mail', requirePerm('settings'), async (req, res) => {
   const b = req.body;
   await Mail.setSetting(req.db, 'mail_host', str(b.mail_host) || '');

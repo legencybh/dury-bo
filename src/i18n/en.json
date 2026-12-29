@@ -869,5 +869,13 @@
  "正在连接，请稍等…": "Connecting, please wait…",
  "连接好了！": "Connected!",
  "连接失败：": "Could not connect: ",
- "已取消。": "Cancelled."
+ "已取消。": "Cancelled.",
+ "（没有主题）": "(No subject)",
+ "查看邮件": "View Email",
+ "返回收件箱": "Back to Inbox",
+ "附件": "Attachments",
+ "打开询问": "Open Enquiry",
+ "附件请到公司邮箱里打开。": "Open attachments in the company mailbox.",
+ "这封邮件没有文字内容。": "This email has no text.",
+ "为了安全，这里只显示文字，不载入图片。不认识的人发来的链接，请不要随便点。": "For safety, only text is shown here and pictures are not loaded. Be careful with links from people you don't know."
 }

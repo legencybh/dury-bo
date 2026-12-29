@@ -58,4 +58,33 @@ test('customer emails land in the enquiry Conversation log', async (t) => {
   assert.match(r.text, /href="\/deals\/new\?email=new%40stranger.com&name=New%20Person"/, 'unknown sender: start an enquiry');
   r = await owner.get('/deals/new?email=new%40stranger.com&name=New%20Person');
   assert.match(r.text, /name="contact_email"[^>]*value="new@stranger.com"/);
+
+  // Opening one email shows all of it, quoted part included, as escaped text.
+  const row = await db.get(`SELECT id FROM messages WHERE ext_id = 'email:<a1@x>'`);
+  r = await owner.get('/email');
+  assert.match(r.text, new RegExp(`href="/email/${row.id}"`));
+  r = await owner.get(`/email/${row.id}`);
+  assert.strictEqual(r.status, 200);
+  assert.match(r.text, /Hi, can you quote\?[\s\S]*&gt; old/);
+  assert.match(r.text, new RegExp(`href="/deals/${dealId}#activity"`));
+  assert.strictEqual((await owner.get('/email/99999')).status, 404);
+  assert.strictEqual((await owner.get('/email/compose')).status, 200);
+  assert.strictEqual((await client(app.base).get(`/email/${row.id}`)).location, '/login', 'needs a login');
+
+  // An email saved before full_text existed is filled in by the next read, without a second copy.
+  await db.run('UPDATE messages SET full_text = NULL, attachments = NULL WHERE id = ?', row.id);
+  await Mail.setSetting(db, 'mail_state', '{}');
+  boxes.INBOX[0].attachments = [{ name: 'floor plan.pdf', size: 2048 }];
+  res = await Mail.syncMail(db, { connect: fakeMailbox(boxes) });
+  assert.strictEqual(res.added, 0);
+  r = await owner.get(`/email/${row.id}`);
+  assert.match(r.text, /&gt; old/);
+  assert.match(r.text, /floor plan\.pdf/);
+});
+
+test('email text is shown safely', () => {
+  const html = Mail.textToHtml('<script>alert(1)</script> <img src=x> see https://a.com/x?a=1&b=2. javascript:alert(1) [https://b.com/"onclick=x]');
+  assert.doesNotMatch(html, /<script|<img|"onclick/);
+  assert.match(html, /<a href="https:\/\/a\.com\/x\?a=1&amp;b=2" target="_blank" rel="noopener noreferrer nofollow">/);
+  assert.strictEqual((html.match(/<a /g) || []).length, 2);
 });

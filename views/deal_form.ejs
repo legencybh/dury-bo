@@ -99,37 +99,36 @@
   <!-- ========== Step 3 ========== -->
   <h2 class="step-title" id="step3"><%= t('Step 3 · 服务和免费项目') %></h2>
   <section class="card block">
-    <div class="block-head"><span class="badge">1</span><b><%= t('服务（印在 Section B）') %></b><span class="to">→ Section B</span></div>
+    <div class="block-head"><span class="badge">1</span><b><%= t('服务') %></b></div>
     <div class="picks cols">
       <% for (const p of cat.service) { %><%- itemRow(p, { kind: /Manpower/i.test(p.name) ? 'manpower' : '' }) %><% } %>
     </div>
     <p class="hint" id="manHint"><%= t('Event Manpower 按人数和榴莲 kg 自动算：刀手（每人最多') %> <%= settings.cutter_max_kg %> <%= t('kg）+ Service Crew（每') %> <%= settings.crew_pax_per_person %> <%= t('pax 1 人）+ 1 位 PIC。') %><span id="manNow"></span></p>
-  </section>
 
-  <section class="card block">
-    <div class="block-head"><span class="badge">2</span><b><%= t('免费项目（印在 FREE OF CHARGE）') %></b><span class="to">→ FREE OF CHARGE</span></div>
+    <div class="block-head sub-part"><span class="badge">2</span><b><%= t('免费项目') %></b></div>
     <div class="picks">
       <% for (const p of cat.foc) { %><%- itemRow(p, { kind: /Water/i.test(p.name) ? 'pax' : '' }) %><% } %>
     </div>
     <p class="hint"><%= t('餐具耗材、Takeaway 30 套默认勾好。矿泉水要的话勾上，数量 = 人数。') %></p>
-  </section>
 
-  <section class="card block">
-    <div class="block-head"><span class="badge">3</span><b><%= t('其他特别要求') %></b></div>
-    <textarea name="requirements" rows="3" aria-label="<%= t('特别要求') %>"><%= deal.requirements || '' %></textarea>
-    <p class="hint"><%= t('只写勾选里没有的东西，只给自己人看，不会印在报价单。') %></p>
-    <% if (!deal.id) { %><label class="stack-label"><%= t('第一条备注（客户原话、WhatsApp 内容）') %> <textarea name="first_note" rows="3"></textarea></label><% } %>
+    <div class="block-head sub-part"><span class="badge">3</span><b><%= t('其他特别要求') %></b></div>
+    <div class="grid-form">
+      <label class="wide"><span><%= t('特别要求（只给自己人看）') %></span> <textarea name="requirements" rows="3" placeholder="<%= t('例如：客户要 VIP 摆设，8pm 前要开好榴莲') %>"><%= deal.requirements || '' %></textarea>
+        <span class="hint"><%= t('只写勾选里没有的东西，只给自己人看，不会印在报价单。') %></span></label>
+      <% if (!deal.id) { %><label class="wide"><%= t('第一条备注（客户原话、WhatsApp 内容）') %> <textarea name="first_note" rows="3" placeholder="<%= t('把客户的 WhatsApp 或电邮贴在这里') %>"></textarea></label><% } %>
+    </div>
   </section>
 
   <!-- ========== Step 4 ========== -->
   <h2 class="step-title" id="step4"><%= t('Step 4 · 询问来源') %></h2>
   <section class="card block">
-    <div class="block-head"><span class="badge">1</span><b><%= t('询问来源') %></b></div>
-    <div class="grid-form">
-      <label><%= t('来源') %> <select name="source"><option value=""><%= t('请选择') %></option><% for (const s of C.SOURCES) { %><option value="<%= s %>" <%= deal.source === s ? 'selected' : '' %>><%= t(s) %></option><% } %></select></label>
+    <div class="grid-form cols-3">
+      <label><%= t('来源渠道') %> <select name="source"><option value=""><%= t('请选择') %></option><% for (const s of C.SOURCES) { %><option value="<%= s %>" <%= deal.source === s ? 'selected' : '' %>><%= t(s) %></option><% } %></select></label>
       <label><%= t('询问日期') %> <input type="date" name="enquiry_date" value="<%= deal.enquiry_date || '' %>"></label>
-      <label><%= t('负责人') %> <select name="owner_id"><% for (const u of users) { %><option value="<%= u.id %>" <%= deal.owner_id === u.id ? 'selected' : '' %>><%= u.name %></option><% } %></select></label>
-      <label class="wide"><%= t('标题（不填会自动用 客户名 + 日期）') %> <input name="title" value="<%= deal.title || '' %>"></label>
+      <label><%= t('负责同事') %> <select name="owner_id"><% for (const u of users) { %><option value="<%= u.id %>" <%= deal.owner_id === u.id ? 'selected' : '' %>><%= u.name %></option><% } %></select></label>
+    </div>
+    <div class="grid-form">
+      <label class="wide"><%= t('询问标题') %> <input name="title" value="<%= deal.title || '' %>" placeholder="<%= t('不填会自动用 客户名 + 日期') %>"></label>
     </div>
   </section>
 

@@ -70,8 +70,9 @@ async function recordEmail(db, m, own) {
     VALUES ('email', ?, ?, ?, ?, ?, ?, ?, ?, ?)`, m.direction, extId, lower(party.address), party.name || null,
   m.subject || null, cleanBody(m.text), sqlTime(m.date), full, files);
   if (Number(r.changes || 0) > 0) return true;
-  // Already saved before full_text existed: fill it in.
-  await db.run('UPDATE messages SET full_text = ?, attachments = ? WHERE ext_id = ? AND full_text IS NULL', full, files, extId);
+  // Already saved before full_text existed: fill it in (and the preview, if it was empty).
+  await db.run(`UPDATE messages SET full_text = ?, attachments = ?, body = CASE WHEN COALESCE(body, '') = '' THEN ? ELSE body END
+    WHERE ext_id = ? AND full_text IS NULL`, full, files, cleanBody(m.text), extId);
   return false;
 }
 
@@ -112,6 +113,15 @@ async function syncMail(db, { connect = imapConnect } = {}) {
   return result;
 }
 
+// mailparser gives no text for a multipart email that only has an HTML part, so turn that HTML into text
+// (by parsing it again as a plain text/html email). Pictures are dropped.
+async function plainText(p) {
+  if ((p.text && p.text.trim()) || !p.html) return p.text || '';
+  const html = p.html.replace(/<img\b[^>]*>/gi, '');
+  const again = await require('mailparser').simpleParser(Buffer.from('Content-Type: text/html; charset=utf-8\r\n\r\n' + html));
+  return again.text || '';
+}
+
 // Real IMAP connection (imapflow + mailparser), wrapped in the small interface syncMail uses.
 async function imapConnect(cfg) {
   const { ImapFlow } = require('imapflow');
@@ -139,7 +149,7 @@ async function imapConnect(cfg) {
         if (!msg || !msg.source) continue;
         const p = await simpleParser(msg.source);
         const list = (a) => (a && a.value ? a.value : []).map((x) => ({ address: x.address, name: x.name }));
-        out.push({ uid, messageId: p.messageId, from: list(p.from), to: list(p.to), cc: list(p.cc), subject: p.subject, text: p.text, date: p.date,
+        out.push({ uid, messageId: p.messageId, from: list(p.from), to: list(p.to), cc: list(p.cc), subject: p.subject, text: await plainText(p), date: p.date,
           // Names only; pictures inside the text (logos in signatures) are left out.
           attachments: (p.attachments || []).filter((a) => !a.related).map((a) => ({ name: a.filename || a.contentType || 'file', size: a.size || 0 })) });
       }
@@ -160,4 +170,4 @@ async function messagesFor(db, contact) {
   return out;
 }
 
-module.exports = { getMailSettings, setSetting, syncMail, recordEmail, cleanBody, textToHtml, messagesFor, sqlTime };
+module.exports = { getMailSettings, setSetting, syncMail, recordEmail, cleanBody, textToHtml, plainText, messagesFor, sqlTime };

@@ -88,3 +88,11 @@ test('email text is shown safely', () => {
   assert.match(html, /<a href="https:\/\/a\.com\/x\?a=1&amp;b=2" target="_blank" rel="noopener noreferrer nofollow">/);
   assert.strictEqual((html.match(/<a /g) || []).length, 2);
 });
+
+test('an email with only an HTML part still has text', async () => {
+  const { simpleParser } = require('mailparser');
+  const p = await simpleParser(['From: a@b.com', 'MIME-Version: 1.0', 'Content-Type: multipart/mixed; boundary=B', '', '--B',
+    'Content-Type: text/html; charset=utf-8', '', '<style>p{color:red}</style><p>Price for 80 pax? 榴莲</p><script>alert(1)</script><img src="https://t.example/p.gif">', '--B--', ''].join('\r\n'));
+  assert.strictEqual((await Mail.plainText(p)).trim(), 'Price for 80 pax? 榴莲');
+  assert.strictEqual(await Mail.plainText({ text: 'Hi', html: '<p>Hi</p>' }), 'Hi');
+});

@@ -70,7 +70,13 @@ test('every page can switch to English and back', async (t) => {
   await db.run(`INSERT INTO messages (id, channel, direction, ext_id, addr, name, subject, body, full_text, sent_at) VALUES (903, 'email', 'out', 'email:<i3@x>', 'bob@abc.com', 'Bob Lim', 'Re: Durian buffet', 'Hi Bob', 'Hi Bob', datetime('now'))`);
   await require('../src/lib/intake').processNew(db);
 
-  const pages = ['/', '/deals/new?mail=901', '/email/901', '/email/901/reply', '/email/902', '/deals', '/deals?view=list', '/deals/new', `/deals/${dealId}`, `/deals/${dealId}/edit`, `/deals/${lostId}`,
+  const pay = (await db.all('SELECT id FROM payments WHERE deal_id = ? ORDER BY id', dealId)).map((x) => x.id);
+  await u.post(`/payments/${pay[0]}/number`, { number: 'INV-1' });
+  await u.post(`/payments/${pay[0]}/send-invoice`, { other: '1' });
+  await u.post(`/payments/${pay[1]}/request`, { text: 'x' });
+  await u.post(`/payments/${pay[1]}/void-invoice`, {});
+
+  const pages = [`/payments?open=${pay[1]}&step=request`, `/payments?open=${pay[1]}&step=number`, `/payments?open=${pay[0]}&step=number`, `/payments?open=${pay[0]}&step=send`, `/payments?open=${pay[0]}&step=paid`, '/payments?tab=p', '/', '/deals/new?mail=901', '/email/901', '/email/901/reply', '/email/902', '/deals', '/deals?view=list', '/deals/new', `/deals/${dealId}`, `/deals/${dealId}/edit`, `/deals/${lostId}`,
     '/companies', '/companies/new', '/quotes', `/quotes/${quoteId}`, `/quotes/${quoteId}/customer`, `/deals/${dealId}/quotes/new`, '/events', `/events/${ev.id}`,
     '/payments', '/reminders', '/staff', '/costs', '/settings', '/account', '/whatsapp', '/email', '/email/sent', '/email/903', '/suppliers', '/suppliers/new', `/suppliers/${sup.id}`, `/suppliers/${sup.id}/edit`, '/nope'];
   const report = {};

@@ -114,8 +114,9 @@ router.get('/', async (req, res) => {
   // ---- 2. Funnel with amounts (latest live quote per deal)
   const latestQuote = `(SELECT total FROM quotations q WHERE q.deal_id = d.id AND q.status NOT IN ('superseded','rejected') ORDER BY q.id DESC LIMIT 1)`;
   const funnel = [];
-  for (const stage of C.PIPELINE_STAGES) {
+  for (const stage of ['new', ...C.PIPELINE_STAGES]) {
     const r = await db.get(`SELECT COUNT(*) n, COALESCE(SUM(${latestQuote}), 0) amount FROM deals d WHERE stage = ?`, stage);
+    if (stage === 'new' && !r.n) continue; // only while old enquiries still hold it
     funnel.push({ stage, label: C.STAGE_LABEL[stage], ...r });
   }
   const maxN = Math.max(1, ...funnel.map((f) => f.n));

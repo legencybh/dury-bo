@@ -41,4 +41,4 @@ Environment variables:
 - Transport: RM150 when food + services ≤ RM20,000; above that "Transport & Workmanship" RM500–800.
 - Staffing: cutters = ceil(durian kg ÷ 150), service crew = ceil(pax ÷ 50) (min 1), 1 customer PIC. An event cannot be marked "ready" until all three are filled.
 - Accepting a quote confirms the deal, creates the event, a 50% deposit (due now) and the balance (due 5 working days before the event).
-- Reminders: 2 days without info, quote day 2 and 5, deposit, event −7 days, balance due, event −1 day, review +2 days, anniversary −2 months, and "Next Time" customers on 1 May (one month before the Jun–Aug season) unless another date is set.
+- Reminders: 2 days without info, quote day 2 and 5, deposit, event −7 days, balance due, event −1 day, review +2 days, anniversary −2 months, and "Future Follow Up" customers on 1 May (one month before the Jun–Aug season) unless another date is set.

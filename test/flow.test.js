@@ -161,7 +161,7 @@ test('full enquiry → quote → event → payment flow with roles', async (t) =
   const lostId = Number(r.location.split('/').pop());
   await sales.get(`/deals/${lostId}`);
   await sales.post(`/deals/${lostId}/stage`, { stage: 'lost' });
-  assert.strictEqual((await db.get('SELECT stage FROM deals WHERE id = ?', lostId)).stage, 'new');
+  assert.strictEqual((await db.get('SELECT stage FROM deals WHERE id = ?', lostId)).stage, 'qualifying');
   await sales.post(`/deals/${lostId}/stage`, { stage: 'next_time', reasons: ['价格太高', '没货/不是季节'] });
   const nt = await db.get('SELECT * FROM deals WHERE id = ?', lostId);
   assert.strictEqual(nt.stage, 'next_time');

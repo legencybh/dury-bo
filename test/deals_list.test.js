@@ -26,7 +26,8 @@ test('enquiries list: date from today, 10 per page, owner-only delete', async (t
   r = await owner.get(`/deals/all?from=${dates.today()}`);
   assert.doesNotMatch(r.text, /Old Past Co/, 'a date shows events from that day on');
   r = await owner.get('/deals/all');
-  assert.strictEqual((r.text.match(/name="ids"/g) || []).length, 10, '10 rows per page');
+  assert.strictEqual((r.text.match(/class="icon-btn view"/g) || []).length, 10, '10 rows per page');
+  assert.doesNotMatch(r.text, /name="ids"|icon-btn del|bulkDelBtn|\/deals\/delete/, 'no delete controls on the list, even for the Owner');
   // Pager: 13 enquiries = 2 pages; first and last page always shown.
   r = await owner.get('/deals/all?page=2');
   assert.match(r.text, /Showing 11–13 of 13|显示 11–13，共 13 笔/);
@@ -47,7 +48,6 @@ test('enquiries list: date from today, 10 per page, owner-only delete', async (t
   r = await sales.get('/deals/all');
   assert.strictEqual(r.status, 200);
   assert.match(r.text, /Co 0/);
-  assert.doesNotMatch(r.text, /name="ids"/);
   r = await sales.post('/deals/delete', { ids: [ids[0]] });
   assert.strictEqual(r.status, 403);
   assert.ok(await db.get('SELECT id FROM deals WHERE id = ?', ids[0]));

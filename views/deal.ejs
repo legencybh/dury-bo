@@ -57,7 +57,7 @@
       <% } %>
     </table>
 
-    <h2 id="payments"><%= t('收款') %></h2>
+    <div class="row-between"><h2 id="payments"><%= t('收款') %></h2><% if (payments.length) { %><a class="small" href="/payments"><%= t('发票与付款') %> →</a><% } %></div>
     <% if (!payments.length) { %><p class="muted"><%= t('客户接受报价后会自动排订金和尾款。') %></p><% } %>
     <% for (const p of payments) { const owe = p.amount_due - p.amount_paid; %>
       <form method="post" action="/payments/<%= p.id %>" class="inline-form pay <%= owe <= 0.004 ? 'paid' : (p.due_date < today ? 'overdue' : '') %>">
@@ -71,6 +71,7 @@
         <input name="reference" value="<%= p.reference || '' %>" placeholder="<%= t('参考号') %>" size="10">
         <% if (can('payments')) { %><button class="small"><%= t('保存') %></button><% } %>
         <% if (owe <= 0.004) { %><span class="tag ok"><%= t('已收齐') %></span><% } %>
+        <% if (p.invoice_no) { %><span class="tag"><%= t('发票') %> <%= p.invoice_no %></span><% } %>
       </form>
     <% } %>
     <% if (can('payments') && payments.length) { %>

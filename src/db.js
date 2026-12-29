@@ -267,6 +267,36 @@ CREATE TABLE IF NOT EXISTS mail_drafts (
   sent_at TEXT,
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+-- One row per invoice we ask acc to issue. scope: deposit | balance | other | full (deposit + balance on one invoice).
+-- payments.invoice_id points here. Acc issues the invoice in their own system; the number and PDF are typed in afterwards.
+-- void = 1: the amount changed or the request was taken back, so a new invoice is needed.
+CREATE TABLE IF NOT EXISTS invoices (
+  id INTEGER PRIMARY KEY,
+  deal_id INTEGER NOT NULL REFERENCES deals(id) ON DELETE CASCADE,
+  quotation_id INTEGER REFERENCES quotations(id) ON DELETE SET NULL,
+  scope TEXT NOT NULL,
+  amount REAL NOT NULL,
+  requested_at TEXT NOT NULL DEFAULT (datetime('now')),
+  requested_by INTEGER REFERENCES users(id),
+  number TEXT, invoice_date TEXT,
+  share_token TEXT,
+  sent_at TEXT, sent_via TEXT,
+  void INTEGER NOT NULL DEFAULT 0
+);
+-- Invoice PDFs and payment slips, kept as base64 text (at most 5 MB each).
+CREATE TABLE IF NOT EXISTS files (
+  id INTEGER PRIMARY KEY,
+  invoice_id INTEGER REFERENCES invoices(id) ON DELETE CASCADE,
+  payment_id INTEGER REFERENCES payments(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  mime TEXT NOT NULL,
+  size INTEGER NOT NULL,
+  data TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_files_invoice ON files(invoice_id);
+CREATE INDEX IF NOT EXISTS idx_files_payment ON files(payment_id);
+CREATE INDEX IF NOT EXISTS idx_invoices_deal ON invoices(deal_id);
 CREATE INDEX IF NOT EXISTS idx_messages_addr ON messages(channel, addr, sent_at);
 CREATE INDEX IF NOT EXISTS idx_deals_stage ON deals(stage);
 CREATE INDEX IF NOT EXISTS idx_quotes_deal ON quotations(deal_id);
@@ -381,6 +411,8 @@ const ADDED_COLUMNS = [
   // Emails we sent: everyone in To and Cc ({"to":[{address,name}],"cc":[...]}), and who pressed Send in the BO.
   ['messages', 'recipients', 'TEXT'],
   ['messages', 'sent_by', 'INTEGER'],
+  // The invoice that covers this deposit or balance (see the invoices table).
+  ['payments', 'invoice_id', 'INTEGER'],
   // 1 = Super Owner: the one account above every Owner (see src/lib/perms.js).
   ['users', 'is_super', 'INTEGER NOT NULL DEFAULT 0'],
 ];

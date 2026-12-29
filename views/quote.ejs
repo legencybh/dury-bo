@@ -32,6 +32,14 @@
   </div>
 </div>
 
+<% if (pays.length) { const first = pays.find((p) => p.step === 'n'); %>
+<section class="card inv-strip" id="invoice">
+  <h2><%= t('发票与付款') %></h2>
+  <% for (const p of pays) { %><span class="inv-item"><%= t({ deposit: '订金', balance: '尾款', other: '其他' }[p.kind]) %> <b>RM <%= fmt(p.amount_due) %></b> <%- include('partials/invoice_status', { p }) %></span><% } %>
+  <span class="inv-end"><a href="/payments"><%= t('看全部 →') %></a>
+    <% if (first && can('payments')) { %><a class="btn whatsapp" href="/payments?open=<%= first.id %>&step=request"><%- icon('whatsapp') %><%= t('请求开发票') %></a><% } %></span>
+</section>
+<% } %>
 <% if (expired) { %><div class="flash warn"><%= t('这张报价已过有效期（') %><%= d(q.valid_until) %><%= t('）。榴莲进价可能变了，建议「出新版本」用最新进价重新报价。') %></div><% } %>
 <% if (versions.length > 1) { %>
   <p class="muted"><%= t('同一笔询问的报价：') %><% for (const v of versions) { %> <a href="/quotes/<%= v.id %>" class="<%= v.id === q.id ? 'active' : '' %>"><%= v.label %></a> (<%= v.status %>, RM <%= fmt(v.total) %>) <% } %></p>

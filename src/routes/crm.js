@@ -196,6 +196,9 @@ async function formOptions(db) {
   };
 }
 
+// "Save & Create Quotation" goes straight to the new quotation of this enquiry; plain Save opens the enquiry.
+const afterSave = (req, id) => `/deals/${id}${req.body.next === 'quote' && can(req.user, 'quote_edit') ? '/quotes/new' : ''}`;
+
 router.get('/deals/new', requirePerm('crm_edit'), async (req, res) => {
   const company = req.query.company ? await req.db.get('SELECT * FROM companies WHERE id = ?', req.query.company) : null;
   const opts = await formOptions(req.db);
@@ -210,7 +213,7 @@ router.get('/deals/new', requirePerm('crm_edit'), async (req, res) => {
     const known = f.company_name ? await req.db.get('SELECT address FROM companies WHERE name = ? COLLATE NOCASE', f.company_name) : null;
     if (known && known.address && !f.company_address) f.company_address = known.address;
     return res.render('deal_form', {
-      fromTab, title: '添加新询问', ...opts, mail,
+      fromTab, title: '添加新询问', ...opts, mail, canQuote: can(req.user, 'quote_edit'),
       deal: { ...f, owner_id: req.user.id, source: 'Email', enquiry_date: Intake.sentDay(mail), event_time: ET.toText(f.event_start, f.event_end) },
       company: { name: f.company_name, address: f.company_address },
       contact: { salutation: f.contact_salutation, name: f.contact_name || mail.name, phone: f.contact_phone, email: mail.addr, position: f.contact_position },
@@ -219,7 +222,7 @@ router.get('/deals/new', requirePerm('crm_edit'), async (req, res) => {
     });
   }
   res.render('deal_form', {
-    fromTab,
+    fromTab, canQuote: can(req.user, 'quote_edit'),
     title: '添加新询问', deal: { owner_id: req.user.id, enquiry_date: dates.today(), company_id: company && company.id },
     // "+ New Enquiry" from the Email Inbox fills in the sender.
     company, contact: (req.query.email || req.query.phone) ? { email: String(req.query.email || '').slice(0, 200), phone: String(req.query.phone || '').slice(0, 40), name: String(req.query.name || '').slice(0, 200) } : null,
@@ -246,7 +249,7 @@ router.post('/deals', requirePerm('crm_edit'), async (req, res) => {
   if (str(req.body.first_note)) await logActivity(req.db, id, req.user.id, 'note', str(req.body.first_note));
   await R.onDealCreated(req.db, { id });
   if (int(req.body.mail_id)) await Intake.finish(req.db, int(req.body.mail_id), id);
-  res.redirect('/deals/' + id);
+  res.redirect(afterSave(req, id));
 });
 
 function missingInfo(deal) {
@@ -291,7 +294,9 @@ router.get('/deals/:id/edit', requirePerm('crm_edit'), async (req, res) => {
   if (!deal) return res.status(404).render('message', { title: '找不到', message: '没有这笔询问。' });
   const company = deal.company_id ? await req.db.get('SELECT * FROM companies WHERE id = ?', deal.company_id) : null;
   const contact = deal.contact_id ? await req.db.get('SELECT * FROM contacts WHERE id = ?', deal.contact_id) : null;
-  res.render('deal_form', { title: '编辑询问', deal, company, contact, items: await E.loadItems(req.db, deal.id), ...(await formOptions(req.db)) });
+  // Editing offers "Save & Create Quotation" only while the enquiry has no quotation yet.
+  const canQuote = can(req.user, 'quote_edit') && !await req.db.get('SELECT 1 FROM quotations WHERE deal_id = ?', deal.id);
+  res.render('deal_form', { title: '编辑询问', canQuote, deal, company, contact, items: await E.loadItems(req.db, deal.id), ...(await formOptions(req.db)) });
 });
 
 router.post('/deals/:id', requirePerm('crm_edit'), async (req, res) => {
@@ -317,7 +322,7 @@ router.post('/deals/:id', requirePerm('crm_edit'), async (req, res) => {
     await R.onEventScheduled(req.db, req.settings, { ...ev, event_date: f.event_date }, balanceDue);
     await logActivity(req.db, old.id, req.user.id, 'note', `活动日期改为 ${dates.display(f.event_date)}`);
   }
-  res.redirect('/deals/' + old.id);
+  res.redirect(afterSave(req, old.id));
 });
 
 router.post('/deals/:id/activities', async (req, res) => {

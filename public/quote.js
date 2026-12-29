@@ -77,6 +77,7 @@
     document.getElementById('quoteForm').addEventListener('change', recalc);
     // Edit Customer opens another page: warn when the quotation has changes that are not saved yet.
     var dirty = false;
+    Q.isDirty = function () { return dirty; };
     var edit = document.getElementById('editCustomer');
     document.getElementById('quoteForm').addEventListener('input', function () { dirty = true; });
     document.getElementById('quoteForm').addEventListener('click', function (e) { if (e.target.closest('.split, #addTransport')) dirty = true; });

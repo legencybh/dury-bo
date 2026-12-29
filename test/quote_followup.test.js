@@ -63,24 +63,33 @@ test('quote details, split line, PDF, WhatsApp send, follow-ups and auto next-ti
   r = await owner.get(`/quotes/${quoteId}/pdf`);
   assert.strictEqual(r.status, 200);
 
-  // WhatsApp: redirect to wa.me with the share link, quote marked sent, follow-ups on day 1, 3, 7.
+  // WhatsApp: redirect to wa.me with the message (no link: the PDF goes as a file), quote marked sent, follow-ups on day 1, 3, 7.
   await owner.get(`/quotes/${quoteId}`);
   r = await owner.post(`/quotes/${quoteId}/whatsapp`, {});
   assert.strictEqual(r.status, 302);
   assert.match(r.location, /^https:\/\/wa\.me\/60122148856\?text=/);
   const sent = await db.get('SELECT * FROM quotations WHERE id = ?', quoteId);
   assert.strictEqual(sent.status, 'sent');
-  assert.ok(sent.share_token);
-  assert.match(decodeURIComponent(r.location), new RegExp('/q/' + sent.share_token));
+  const text = decodeURIComponent(r.location.split('?text=')[1]);
+  assert.match(text, /^Hi Ms Elvina Ting, .*\nAttached is our quotation QT\w+ \(PDF\) for your durian buffet on /);
+  assert.doesNotMatch(text, /https?:|\/q\//);
   assert.strictEqual((await db.get('SELECT stage FROM deals WHERE id = ?', dealId)).stage, 'quoted');
   const rem = await db.all(`SELECT auto_key, due_date, title FROM reminders WHERE deal_id = ? AND auto_key LIKE 'quote:%' ORDER BY due_date`, dealId);
   assert.deepStrictEqual(rem.map((x) => x.auto_key), [1, 3, 7].map((d) => `quote:${quoteId}:d${d}`));
   assert.match(rem[0].title, /收到报价吗/);
   assert.match(rem[2].title, /最后一次/);
 
-  // The customer link works without login; a wrong token does not.
+  // The page carries the PDF name and message for wasend.js; after sharing from a phone it comes back to the quotation.
+  r = await owner.get(`/quotes/${quoteId}`);
+  assert.match(r.text, /data-file="QT\w+_Hannover-re_Malaysia\.pdf"/);
+  r = await owner.post(`/quotes/${quoteId}/whatsapp`, { shared: '1' });
+  assert.strictEqual(r.location, `/quotes/${quoteId}`);
+
+  // Links sent to customers earlier still work without login; a wrong token does not.
+  const oldToken = 'a'.repeat(24);
+  await db.run('UPDATE quotations SET share_token = ? WHERE id = ?', oldToken, quoteId);
   const anon = client(app.base);
-  r = await anon.get('/q/' + sent.share_token);
+  r = await anon.get('/q/' + oldToken);
   assert.strictEqual(r.status, 200);
   r = await anon.get('/q/' + 'x'.repeat(24));
   assert.strictEqual(r.status, 404);

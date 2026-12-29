@@ -11,7 +11,8 @@
     <a class="btn" href="/quotes/<%= q.id %>/pdf" target="_blank"><%= t('看 PDF') %></a>
     <a class="btn" href="/quotes/<%= q.id %>/pdf?download=1"><%= t('下载 PDF') %></a>
     <% if (can('quote_edit') && ['draft','sent'].includes(q.status)) { %>
-      <form method="post" action="/quotes/<%= q.id %>/whatsapp" class="inline" target="_blank" onsubmit="setTimeout(function () { location.reload(); }, 1500)"><%- include('partials/csrf') %><button class="whatsapp" title="<%= t('开 WhatsApp，信息里有报价 PDF 链接；系统记下发出日期并开始跟进提醒') %>"><%= t('WhatsApp 发给客户') %><%= q.deal.phone ? '' : t('（没电话）') %></button></form>
+      <form method="post" action="/quotes/<%= q.id %>/whatsapp" class="inline" target="_blank" id="waForm"
+        data-pdf="/quotes/<%= q.id %>/pdf?download=1" data-file="<%= wa.file %>" data-text="<%= wa.text %>" data-unsaved="<%= t('报价还有没保存的改动，PDF 里不会有这些改动。要继续发送吗？') %>" data-again="<%= t('PDF 准备好了，请再按一次。') %>"><%- include('partials/csrf') %><button class="whatsapp" title="<%= t('把报价 PDF 发到客户的 WhatsApp；系统记下发出日期并开始跟进提醒') %>"><%= t('WhatsApp 发给客户') %><%= q.deal.phone ? '' : t('（没电话）') %></button></form>
     <% } %>
     <% if (can('quote_edit')) { %>
       <% if (q.status === 'draft') { %>
@@ -31,6 +32,21 @@
     <% } %>
   </div>
 </div>
+
+<dialog id="waDialog" class="wa-dialog" aria-labelledby="waTitle">
+  <h2 id="waTitle"><%= t('用 WhatsApp 发报价 PDF') %></h2>
+  <ol>
+    <li><b><%= t('PDF 已下载') %></b>
+      <span class="wa-file"><i>PDF</i><span><%= wa.file %></span></span>
+      <a href="/quotes/<%= q.id %>/pdf?download=1" download="<%= wa.file %>"><%= t('再下载一次') %></a></li>
+    <li><b><%= q.deal.phone ? t('WhatsApp 已打开客户的聊天，信息已写好') : t('WhatsApp 已打开，信息已写好，请选客户') %></b>
+      <% if (q.deal.phone) { %><span class="muted"><%= [q.deal.salutation, q.deal.contact].filter(Boolean).join(' ') %> · <%= q.deal.phone %></span><% } %>
+      <a href="<%= wa.url %>" target="_blank" rel="noopener"><%= t('再打开一次') %></a></li>
+    <li><b><%= t('把 PDF 放进聊天，再按发送') %></b>
+      <span class="muted"><%= t('从浏览器的下载列表把文件拖进聊天，或在聊天里按 +，选「文件」，再选「下载」文件夹里的这个 PDF。') %></span></li>
+  </ol>
+  <form method="dialog"><button class="primary"><%= t('完成') %></button></form>
+</dialog>
 
 <% if (expired) { %><div class="flash warn"><%= t('这张报价已过有效期（') %><%= d(q.valid_until) %><%= t('）。榴莲进价可能变了，建议「出新版本」用最新进价重新报价。') %></div><% } %>
 <% if (versions.length > 1) { %>
@@ -112,5 +128,6 @@ window.QUOTE = {
 </script>
 <script src="/static/words.js?v=<%= v %>"></script>
 <script src="/static/quote.js?v=<%= v %>"></script>
+<script src="/static/wasend.js?v=<%= v %>"></script>
 <% if (q.sent_at) { %><p class="muted small"><%= t('发出日期：') %><%= d(q.sent_at) %><% if (q.share_token) { %> <%= t('· 客户看的 PDF 链接：') %><a href="/q/<%= q.share_token %>" target="_blank">/q/<%= q.share_token %></a><% } %></p><% } %>
 <%- include('partials/footer') %>

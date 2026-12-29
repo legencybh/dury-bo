@@ -230,6 +230,16 @@ label.pick .pick-unit { width: 44px; font-size: 12px; color: #6b6b6b; }
 #items textarea.details { display: block; width: 100%; margin-top: 3px; font-size: 12px; color: #555; min-height: 1.6em; resize: vertical; }
 #items td.rowact { white-space: nowrap; }
 button.whatsapp { background: #1fa855; color: #fff; border-color: #1a9049; }
+.wa-dialog { width: min(480px, calc(100vw - 32px)); border: 1px solid var(--line); border-radius: 14px; padding: 22px 24px; background: var(--card, #fff); color: var(--text); box-shadow: 0 18px 50px rgba(0,0,0,.25); }
+.wa-dialog::backdrop { background: rgba(0,0,0,.4); }
+.wa-dialog h2 { margin: 0 0 14px; }
+.wa-dialog ol { margin: 0 0 18px; padding-left: 20px; }
+.wa-dialog li { margin-bottom: 14px; line-height: 1.5; }
+.wa-dialog li > * { display: block; }
+.wa-dialog li > a { display: inline-block; font-size: 13px; }
+.wa-file { display: flex !important; align-items: center; gap: 8px; margin: 6px 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 13px; overflow-wrap: anywhere; }
+.wa-file i { font-style: normal; font-size: 11px; font-weight: 700; color: #fff; background: #d93025; border-radius: 4px; padding: 2px 5px; }
+.wa-dialog form { text-align: right; }
 .logo-box { display: flex; flex-direction: column; gap: 6px; }
 .logo-preview { max-height: 64px; max-width: 200px; border: 1px solid #ddd; padding: 4px; background: #fff; }
 textarea.details { font-size: 12px; }

@@ -1,5 +1,4 @@
 'use strict';
-const crypto = require('crypto');
 const express = require('express');
 const { requirePerm, can } = require('../app');
 const { str, num, int, list, waPhone } = require('../util');
@@ -111,6 +110,7 @@ router.get('/quotes/:id', async (req, res) => {
   const foodServices = q.items.filter((i) => i.section !== 'C' && !/^Transport/i.test(i.description)).reduce((s, i) => s + i.amount, 0);
   res.render('quote', {
     title: q.displayNumber, q, totals, editable, seeCost, versions,
+    wa: { text: whatsappText(q), url: whatsappUrl(q), file: pdfName(q) },
     products: editable ? await pickerProducts(req.db, req.settings, q.quote_date, seeCost) : [],
     transport: Q.transportSuggestion(req.settings, foodServices),
     hasTransport: q.items.some((i) => /^Transport/i.test(i.description)),
@@ -208,25 +208,21 @@ async function markSent(db, settings, q, user, how) {
   });
 }
 
-async function shareToken(db, q) {
-  if (q.share_token) return q.share_token;
-  const token = crypto.randomBytes(18).toString('base64url');
-  await db.run('UPDATE quotations SET share_token = ? WHERE id = ?', token, q.id);
-  q.share_token = token;
-  return token;
-}
-
-function whatsappText(q, link) {
+// The PDF goes with this message as a file, so there is no link in it.
+function whatsappText(q) {
   const deal = q.deal;
   const who = [deal.salutation, deal.contact].filter(Boolean).join(' ');
   const when = deal.event_date ? dates.display(deal.event_date) : (deal.event_date_text || '');
   return [
     `Hi ${who || 'there'}, thank you for your enquiry.`,
-    `Here is our quotation ${q.displayNumber} for your durian buffet${when ? ' on ' + when : ''}${q.pax ? ' (' + q.pax + ' pax)' : ''}:`,
-    link,
+    `Attached is our quotation ${q.displayNumber} (PDF) for your durian buffet${when ? ' on ' + when : ''}${q.pax ? ' (' + q.pax + ' pax)' : ''}.`,
     `Total: RM ${fmt(q.total)}. This quotation is valid until ${dates.display(q.valid_until)}.`,
     'Please let us know if you have any questions. Thank you!',
   ].join('\n');
+}
+
+function whatsappUrl(q) {
+  return `https://wa.me/${waPhone(q.deal.phone) || ''}?text=${encodeURIComponent(whatsappText(q))}`;
 }
 
 router.post('/quotes/:id/send', requirePerm('quote_edit'), async (req, res) => {
@@ -236,16 +232,18 @@ router.post('/quotes/:id/send', requirePerm('quote_edit'), async (req, res) => {
   res.redirect('/quotes/' + q.id);
 });
 
-// Open WhatsApp with a message and a link to the PDF, and record the quotation as sent.
+// Record the quotation as sent and open the customer's WhatsApp chat with the message typed in.
+// A wa.me link can only carry text, so public/wasend.js downloads the PDF at the same moment (computer),
+// or shares the PDF file itself from the phone and then posts here with shared=1.
 router.post('/quotes/:id/whatsapp', requirePerm('quote_edit'), async (req, res) => {
   const q = await loadQuote(req.db, req.params.id);
   if (!q) return res.status(404).end();
-  const token = await shareToken(req.db, q);
-  const link = `${req.protocol}://${req.get('host')}/q/${token}`;
   await markSent(req.db, req.settings, q, req.user, 'WhatsApp');
-  const phone = waPhone(q.deal.phone);
-  const text = encodeURIComponent(whatsappText(q, link));
-  res.redirect(phone ? `https://wa.me/${phone}?text=${text}` : `https://wa.me/?text=${text}`);
+  if (req.body.shared === '1') {
+    req.flash('ok', '已标记为已发出，系统会在第 ' + req.settings.followup_days + ' 天提醒跟进。');
+    return res.redirect('/quotes/' + q.id);
+  }
+  res.redirect(whatsappUrl(q));
 });
 
 // New version (V2, V3...) of the same quotation number, or a new option with its own number.
@@ -308,11 +306,14 @@ router.post('/quotes/:id/delete', requirePerm('quote_edit'), async (req, res) =>
   res.redirect('/deals/' + q.deal_id);
 });
 
+function pdfName(q) {
+  return `${q.displayNumber}${q.deal.company ? '_' + q.deal.company.replace(/[^\w.-]+/g, '_') : ''}.pdf`;
+}
+
 function sendPdf(req, res, q, inline) {
   const totals = Q.computeTotals(q.items.map((i) => ({ ...i })), q.discount);
   res.setHeader('Content-Type', 'application/pdf');
-  const name = `${q.displayNumber}${q.deal.company ? '_' + q.deal.company.replace(/[^\w.-]+/g, '_') : ''}.pdf`;
-  res.setHeader('Content-Disposition', `${inline ? 'inline' : 'attachment'}; filename="${name}"`);
+  res.setHeader('Content-Disposition', `${inline ? 'inline' : 'attachment'}; filename="${pdfName(q)}"`);
   renderPdf(res, { q, totals, settings: req.settings });
 }
 
@@ -322,7 +323,7 @@ router.get('/quotes/:id/pdf', async (req, res) => {
   sendPdf(req, res, q, !req.query.download);
 });
 
-// The link sent to the customer on WhatsApp. No login; the token is random and only this quotation's.
+// PDF links sent to customers before the PDF itself was sent; they must keep working. No login; the token is random and only this quotation's.
 async function publicPdf(req, res) {
   const token = String(req.params.token || '');
   const row = token.length >= 20 && await req.db.get('SELECT id FROM quotations WHERE share_token = ?', token);

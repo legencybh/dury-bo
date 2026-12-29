@@ -7,6 +7,7 @@
     <a href="/deals/<%= q.deal_id %>"><%= q.deal.title %></a>
   </div>
   <div class="actions">
+    <% if (can('crm_edit')) { %><a class="btn" id="editCustomer" href="/quotes/<%= q.id %>/customer" data-unsaved="<%= t('报价还有没保存的改动，离开会不见。要继续吗？') %>"><%= t('编辑客户') %></a><% } %>
     <a class="btn" href="/quotes/<%= q.id %>/pdf" target="_blank"><%= t('看 PDF') %></a>
     <a class="btn" href="/quotes/<%= q.id %>/pdf?download=1"><%= t('下载 PDF') %></a>
     <% if (can('quote_edit') && ['draft','sent'].includes(q.status)) { %>

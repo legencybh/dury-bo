@@ -1,0 +1,16 @@
+<%- include('partials/header') %>
+<%- include('partials/pagehead', {
+  crumbs: [[t('报价单 Quotations'), '/quotes'], [q.displayNumber, '/quotes/' + q.id], [t(title)]],
+  heading: t(title),
+  desc: t('询问、报价单和 PDF 会一起更新。地址、电邮和职位会连这个客户的其他单一起改；公司名称和电话只改这一张单。'),
+}) %>
+<form method="post" action="/quotes/<%= q.id %>/customer" class="enquiry">
+  <%- include('partials/csrf') %>
+  <section class="card block">
+    <%- include('partials/customer_fields', { company, contact, companies, required: false }) %>
+  </section>
+  <div class="formbar">
+    <span class="formbar-btns"><a class="btn" href="/quotes/<%= q.id %>"><%= t('取消 Cancel') %></a><button class="primary"><%= t('保存') %></button></span>
+  </div>
+</form>
+<%- include('partials/footer') %>

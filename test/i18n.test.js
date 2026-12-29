@@ -66,7 +66,7 @@ test('every page can switch to English and back', async (t) => {
   await u.post(`/suppliers/${sup.id}/prices`, { item: 'Musang King', unit: 'kg', cost: '42' });
 
   const pages = ['/', '/deals', '/deals?view=list', '/deals/new', `/deals/${dealId}`, `/deals/${dealId}/edit`, `/deals/${lostId}`,
-    '/companies', '/companies/new', '/quotes', `/quotes/${quoteId}`, `/deals/${dealId}/quotes/new`, '/events', `/events/${ev.id}`,
+    '/companies', '/companies/new', '/quotes', `/quotes/${quoteId}`, `/quotes/${quoteId}/customer`, `/deals/${dealId}/quotes/new`, '/events', `/events/${ev.id}`,
     '/payments', '/reminders', '/staff', '/costs', '/settings', '/account', '/whatsapp', '/email', '/suppliers', '/suppliers/new', `/suppliers/${sup.id}`, `/suppliers/${sup.id}/edit`, '/nope'];
   const report = {};
   for (const p of pages) {

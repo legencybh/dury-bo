@@ -1,5 +1,5 @@
 <%- include('partials/header') %>
-<%- include('partials/pagehead', { crumbs: [[t('每日进价')]], heading: t('每日进价'), desc: t('记录每天的榴莲进价，管理产品和卖价，系统自动算出建议卖价。只有老板看得到。'), actions: '' }) %>
+<%- include('partials/pagehead', { crumbs: [[t('每日进价')]], heading: t('每日进价'), desc: t('记录每天的榴莲进价，管理产品和报价用的卖价。只有老板看得到。'), actions: '' }) %>
 <% const edit = can('money_edit'); %>
 <section class="card">
   <h2><%= t('记录榴莲进价 RM / kg') %></h2>
@@ -8,18 +8,21 @@
     <%- include('partials/csrf') %>
     <label class="cost-date"><%= t('日期') %> <input type="date" name="date" value="<%= date %>" required></label>
     <table class="data grades">
-      <thead><tr><th><%= t('品种') %></th><% for (const k of GRADES) { %><th><%= t('{x} 果', { x: k }) %></th><% } %><th class="num"><%= t('平均进价') %></th><th class="num"><%= t('目标毛利') %></th><th class="num"><%= t('建议卖价 /kg') %></th></tr></thead>
+      <thead><tr><th><%= t('品种') %></th><% for (const k of GRADES) { %><th><%= t('{x} 果', { x: k }) %></th><% } %><th class="num"><%= t('平均进价') %></th><th class="num"><%= t('报价用的卖价') %></th><th class="num refcol"><%= t('参考价') %></th></tr></thead>
       <tbody>
       <% for (const s of varieties) { %>
-        <tr data-margin="<%= s.margin %>"><td><b><%= t(s.label) %></b><% if (s.date && s.date !== date) { %><br><span class="muted small"><%= t('上次：{x}', { x: d(s.date) }) %></span><% } %></td>
+        <% const own = s.selling, m = own.length ? marginOf(own[0], s.cost) : null; %>
+        <tr data-margin="<%= s.margin %>" data-price="<%= own[0] || '' %>"><td><b><%= t(s.label) %></b><% if (s.date && s.date !== date) { %><br><span class="muted small"><%= t('上次：{x}', { x: d(s.date) }) %></span><% } %></td>
           <% for (const k of GRADES) { %><td><span class="gcell"><input name="<%= s.key %>_<%= k %>" value="<%= s.grades[k] == null ? '' : s.grades[k] %>" inputmode="decimal" class="num gcost" aria-label="<%= groupLabel(s.key) %> <%= k %> RM" placeholder="RM">
             <span class="gshare"><input name="mix_<%= s.key %>_<%= k %>" value="<%= s.mix[k] || 0 %>" inputmode="decimal" class="num gmix" aria-label="<%= groupLabel(s.key) %> <%= k %> %"> %</span></span></td><% } %>
-          <td class="num"><b class="gavg"><%= s.cost ? fmt(s.cost) : '-' %></b></td><td class="num"><%= s.margin %>%</td><td class="num"><b class="gprice"><%= s.price ? 'RM ' + s.price : '-' %></b></td></tr>
+          <td class="num"><b class="gavg"><%= s.cost ? fmt(s.cost) : '-' %></b></td>
+          <td class="num"><b class="ownprice"><%= own.length ? 'RM ' + own[0] + (own[own.length - 1] !== own[0] ? ' – ' + own[own.length - 1] : '') : '-' %></b><br><span class="small gmargin <%= m != null && m < s.margin ? 'red' : 'muted' %>"><%= m == null ? '' : t('利润 {x}%', { x: m }) + (m < s.margin ? ' · ' + t('不够 {x}%', { x: s.margin }) : '') %></span></td>
+          <td class="num refcol"><span class="gprice"><%= s.price ? 'RM ' + s.price : '-' %></span><br><span class="small"><%= t('利润 {x}%', { x: s.margin }) %></span></td></tr>
       <% } %>
       </tbody>
     </table>
     <p class="muted small"><%= t('上次的进价已经填好，有变才改，然后按保存。每个品种的比例加起来是 100%；0% 的果级可以不填进价。') %><br>
-      <%= t('建议卖价 = 平均进价 ÷ (1 − 毛利率)，进位到整数。毛利率在「设定」里改。报价时 Sales 只看到建议卖价，看不到进价和果级。') %></p>
+      <%= t('开新报价时，用的是「报价用的卖价」，在下面的「产品与价格」改。参考价只告诉你：照今天的进价，要赚到目标利润最少要卖多少。它不会放进报价。目标利润在「设定」改。') %></p>
     <p class="red small" id="costMsg" hidden></p>
     <% if (edit) { %><button class="primary"><%= t('保存') %></button><% } %>
   </fieldset></form>
@@ -30,13 +33,13 @@
   <fieldset class="lock" <%= can('money_edit') ? '' : 'disabled' %>>
   <p class="muted small"><%= t('榴莲的成本来自上面的每日进价。其他产品选一个供应商，成本会自动用那家的最新价；没有供应商价钱的，可以自己填成本。') %></p>
   <table class="data">
-    <thead><tr><th><%= t('段') %></th><th><%= t('名称 / 报价上的说明') %></th><th><%= t('单位') %></th><th class="num"><%= t('卖价') %></th><th><%= t('用哪个供应商') %></th><th class="num"><%= t('成本') %></th><th><%= t('成本组') %></th><th><%= t('启用') %></th><th></th></tr></thead>
+    <thead><tr><th><%= t('段') %></th><th><%= t('名称 / 报价上的说明') %></th><th><%= t('单位') %></th><th class="num"><%= t('卖价（报价用）') %></th><th><%= t('用哪个供应商') %></th><th class="num"><%= t('成本') %></th><th><%= t('成本组') %></th><th><%= t('启用') %></th><th></th></tr></thead>
     <% for (const p of products) { const fid = 'p' + p.id; %>
       <tr><td><%= p.section %></td>
         <td><input form="<%= fid %>" name="name" value="<%= p.name %>" class="grow">
           <textarea form="<%= fid %>" name="details" rows="1" class="details grow" placeholder="<%= t('印在报价项目下面的说明（可留空）') %>"><%= p.details || '' %></textarea></td>
         <td><input form="<%= fid %>" name="unit" value="<%= p.unit %>" size="5"></td>
-        <td><input form="<%= fid %>" name="price" value="<%= p.price %>" size="7" class="num"></td>
+        <td><input form="<%= fid %>" name="price" value="<%= p.price %>" size="7" class="num"><% if (belowTarget(p, costs[p.id])) { %><br><small class="lowprice"><%= t('不够目标利润') %></small><% } %></td>
         <% const opts = options[p.id] || [], cur = opts.find((o) => o.supplier_id === p.supplier_id); %>
         <td><% if (p.cost_group) { %><span class="muted"><%= t('每日进价') %></span><input type="hidden" form="<%= fid %>" name="supplier_id" value="<%= p.supplier_id || '' %>"><% } else if (!opts.length) { %><a class="small" href="/suppliers"><%= t('还没有供应商价钱') %></a><input type="hidden" form="<%= fid %>" name="supplier_id" value="<%= p.supplier_id || '' %>"><% } else { %>
           <select form="<%= fid %>" name="supplier_id" class="supsel"><option value=""><%= t('还没选') %></option><% for (const o of opts) { %><option value="<%= o.supplier_id %>" data-cost="<%= o.usable ? fmt(o.cost) : '' %>" <%= o === cur ? 'selected' : '' %>><%= o.supplier %> · <%= o.cost == null ? t('看当天价') : 'RM ' + fmt(o.cost) + (o.usable ? '' : ' / ' + o.unit + t('（单位不同，要自己填成本）')) %></option><% } %></select><% } %></td>
@@ -69,8 +72,9 @@
 <script>
 (function () {
   var form = document.getElementById('costForm'), msg = document.getElementById('costMsg');
+  var T = { margin: <%- JSON.stringify(t('利润 {x}%')) %>, low: <%- JSON.stringify(t('不够 {x}%')) %> };
   function num(v) { var x = parseFloat(String(v || '').replace(/,/g, '')); return isFinite(x) ? x : 0; }
-  // Average cost and suggested price while typing (same sums as src/lib/quote.js). Returns what is wrong, if anything.
+  // Average cost, our margin and the reference price while typing (same sums as src/lib/quote.js). Returns what is wrong, if anything.
   function row(tr) {
     var costs = tr.querySelectorAll('.gcost'), mix = tr.querySelectorAll('.gmix'), share = 0, sum = 0, filled = 0, missing = false;
     mix.forEach(function (m, i) {
@@ -84,7 +88,13 @@
     if (missing) return name + <%- JSON.stringify(t('：有用到的果级都要填进价')) %>;
     var avg = Math.round(sum / share * 100) / 100;
     tr.querySelector('.gavg').textContent = avg.toFixed(2);
-    tr.querySelector('.gprice').textContent = 'RM ' + Math.ceil(avg / (1 - num(tr.dataset.margin) / 100));
+    var target = num(tr.dataset.margin), own = num(tr.dataset.price), el = tr.querySelector('.gmargin');
+    tr.querySelector('.gprice').textContent = 'RM ' + Math.ceil(avg / (1 - target / 100));
+    if (own) {
+      var m = Math.round((own - avg) / own * 1000) / 10, low = m < target;
+      el.textContent = T.margin.replace('{x}', m) + (low ? ' · ' + T.low.replace('{x}', target) : '');
+      el.classList.toggle('red', low); el.classList.toggle('muted', !low);
+    }
     return '';
   }
   function check() {

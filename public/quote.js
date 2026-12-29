@@ -10,6 +10,12 @@
   function num(v) { var x = parseFloat(String(v || '').replace(/,/g, '')); return isFinite(x) ? x : 0; }
   function fmt(v) { return (Math.round(v * 100) / 100).toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
 
+  // Durian under the target margin: Owners see it while typing. Sales get it from the server after saving.
+  function showLow(tr, price, cost, section) {
+    var el = tr.querySelector('.lowprice');
+    if (el) el.hidden = !(section !== 'C' && price > 0 && cost !== '' && (price - num(cost)) / price * 100 < Q.targets[tr.dataset.group] - 1e-9);
+  }
+
   function recalc() {
     var subtotal = 0, cost = 0, kg = 0, foodServices = 0;
     Array.prototype.forEach.call(table.rows, function (tr) {
@@ -25,6 +31,7 @@
       var section = tr.querySelector('select').value;
       if (section !== 'C' && !/^Transport/i.test(desc)) foodServices += amount;
       var c = tr.querySelector('.cost');
+      if (c) showLow(tr, price, c.value, section);
       if (c && c.value !== '') cost += qty * num(c.value);
       if (tr.dataset.group && tr.querySelector('.unit').value === 'kg') kg += qty;
     });
@@ -89,13 +96,14 @@
   table.addEventListener('input', function (e) {
     if (e.target.matches('.mix [data-g]')) changeMix(e.target.closest('tr'));
     else if (e.target.matches('.qty')) showMix(e.target.closest('tr'));
+    else if (e.target.matches('.price') && !Q.seeCost) { var low = e.target.parentNode.querySelector('.lowprice'); if (low) low.hidden = true; }
   });
 
   function addRow(p) {
     var i = n++;
     var tr = document.createElement('tr');
     tr.dataset.group = p.cost_group || '';
-    var price = p.suggested || p.price || 0;
+    var price = p.price || 0;
     var qtyVal = p.qty === 0 ? 0 : (p.qty || 1);
     tr.innerHTML =
       '<td><input type="hidden" name="items[' + i + '][product_id]" value="' + esc(p.id || '') + '">' +
@@ -104,7 +112,7 @@
       '<textarea name="items[' + i + '][details]" rows="1" class="details grow" placeholder="' + L('印在项目下面的说明（可留空）', 'Notes printed under the item (optional)') + '">' + esc(p.details || '') + '</textarea></td>' +
       '<td><input name="items[' + i + '][qty]" value="' + esc(qtyVal) + '" class="qty num" size="6"></td>' +
       '<td><input name="items[' + i + '][unit]" value="' + esc(p.unit || '') + '" size="5" class="unit"></td>' +
-      '<td><input name="items[' + i + '][unit_price]" value="' + esc(price) + '" class="price num" size="8"></td>' +
+      '<td><input name="items[' + i + '][unit_price]" value="' + esc(price) + '" class="price num" size="8">' + (p.cost_group ? '<small class="lowprice" hidden>' + L('不够目标利润', 'Below target margin') + '</small>' : '') + '</td>' +
       (Q.seeCost ? '<td class="owner"><input name="items[' + i + '][unit_cost]" value="' + esc(p.cost == null ? '' : p.cost) + '" class="cost num" size="7"' + (Q.editCost ? '' : ' readonly') + '>' + (p.cost_group ? mixHtml(i, p.grade_mix) : '') + '</td>' : '') +
       '<td class="num amount"></td>' +
       '<td class="rowact"><button type="button" class="small split" title="' + L('同一个项目分两行，各用不同价钱', 'Split this item into two lines with different prices') + '">' + L('拆行', 'Split') + '</button> <label class="check small"><input type="checkbox" name="items[' + i + '][remove]" value="1" class="rm"> ' + L('删', 'Delete') + '</label></td>';
@@ -157,7 +165,7 @@
       var large = fs > Q.transport.threshold;
       var name = large ? 'Transport & Workmanship' : 'Transport';
       var p = Q.products.find(function (x) { return x.name === name; }) || { name: name, section: 'B', unit: 'lot' };
-      addRow(Object.assign({}, p, { qty: 1, suggested: large ? Q.transport.largeMin : Q.transport.small }));
+      addRow(Object.assign({}, p, { qty: 1, price: large ? Q.transport.largeMin : Q.transport.small }));
       t.remove();
     });
   }

@@ -46,7 +46,7 @@ test('durian grades: usual mix gives the average cost; a line can have its own g
   await boss.post('/costs', { date: today, MK_C: '32' });
   assert.strictEqual((await db.get('SELECT COUNT(*) n FROM daily_costs')).n, 0);
 
-  // 10% x 40 + 60% x 32 + 30% x 28 = 31.60, the usual mix; suggested price 31.6 / 0.6 -> 53.
+  // 10% x 40 + 60% x 32 + 30% x 28 = 31.60, the usual mix; reference price 31.6 / 0.6 -> 53.
   await boss.post('/costs', { date: today, MK_B: '40', MK_C: '32', MK_CC: '28' });
   assert.strictEqual((await db.get(`SELECT cost_per_kg c FROM daily_costs WHERE cost_group = 'MK'`)).c, 31.6);
   let r = await boss.get('/costs');
@@ -62,13 +62,29 @@ test('durian grades: usual mix gives the average cost; a line can have its own g
   r = await sales.post(`/deals/${deal}/quotes`, { template: 'onsite', pax: '50' });
   const quote = r.location;
   let line = await db.get('SELECT * FROM quotation_items');
-  assert.deepStrictEqual([line.unit_price, line.unit_cost, line.grade_mix], [53, 31.6, 'B:10,C:60,CC:30']);
+  assert.deepStrictEqual([line.unit_price, line.unit_cost, line.grade_mix], [68, 31.6, 'B:10,C:60,CC:30']);
   r = await sales.get(quote);
   assert.doesNotMatch(r.text, /31\.6|B:10|class="mix"/);
   const form = (extra) => ({ 'items[0][id]': line.id, 'items[0][product_id]': mk.id, 'items[0][section]': 'A', 'items[0][description]': 'Musang King', 'items[0][qty]': '100', 'items[0][unit]': 'kg', 'items[0][unit_price]': '64', ...extra });
   await sales.post(quote, form({ 'items[0][grade_mix]': 'A:1', 'items[0][unit_cost]': '1' }));
   line = await db.get('SELECT * FROM quotation_items');
   assert.deepStrictEqual([line.unit_cost, line.grade_mix], [31.6, 'B:10,C:60,CC:30'], 'Sales cannot change grades or cost');
+
+  // Under the target margin (40%): Sales get a warning without any number, Owners see why.
+  assert.ok(!Q.belowTarget({ margin_MK: '40' }, 'MK', 68, 31.6) && Q.belowTarget({ margin_MK: '40' }, 'MK', 50, 31.6));
+  assert.ok(!Q.belowTarget({ margin_MK: '40' }, 'MK', 100, 60), 'exactly on target is fine');
+  const warned = /lowprice" >价钱偏低，请先问老板/;
+  assert.doesNotMatch((await sales.get(quote)).text, warned);
+  await sales.post(quote, form({ 'items[0][unit_price]': '50' }));
+  line = await db.get('SELECT * FROM quotation_items');
+  r = await sales.get(quote);
+  assert.match(r.text, warned);
+  assert.doesNotMatch(r.text, /31\.6|"MK":|RM ?53|suggested/);
+  // The dashboard tells Owners only when the price in the products table is under target.
+  await db.run("UPDATE products SET price = 50 WHERE cost_group = 'MK'");
+  assert.match((await boss.get('/')).text, /卖价不够目标利润：Musang King/);
+  assert.doesNotMatch((await sales.get('/')).text, /卖价不够目标利润/);
+  await db.run("UPDATE products SET price = 68 WHERE cost_group = 'MK'");
 
   // Jimmy's example: 100 kg = 20 kg B + 80 kg C. One price for the customer.
   await boss.post(quote, form({ 'items[0][grade_mix]': 'B:20,C:80', 'items[0][unit_cost]': '33.6' }));

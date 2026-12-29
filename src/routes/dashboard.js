@@ -2,6 +2,7 @@
 const express = require('express');
 const { can } = require('../app');
 const dates = require('../lib/dates');
+const Q = require('../lib/quote');
 const C = require('../lib/constants');
 const { waPhone } = require('../util');
 const { linkFor } = require('../lib/reminders');
@@ -105,6 +106,13 @@ router.get('/', async (req, res) => {
 
   // ---- Alert strip
   const needCost = seeCost && !(await db.get('SELECT 1 FROM daily_costs WHERE date = ?', today));
+  // Owners: durian whose own selling price no longer reaches the target margin at the latest cost.
+  const lowPrices = [];
+  if (seeCost) {
+    const durian = await db.all('SELECT * FROM products WHERE active = 1 AND cost_group IS NOT NULL ORDER BY sort');
+    const cost = await Q.productCosts(db, durian, today);
+    lowPrices.push(...durian.filter((p) => Q.belowTarget(req.settings, p.cost_group, p.price, cost[p.id])).map((p) => p.name));
+  }
   const alerts = [];
   const expTomorrow = expiring.filter((q) => q.valid_until === tomorrow).length;
   if (expTomorrow) alerts.push(`${expTomorrow} 张报价明天到期。`);
@@ -196,7 +204,7 @@ router.get('/', async (req, res) => {
   const recallTotal = closed.next_time || 0;
 
   res.render('dashboard', {
-    title: '总览', countdown: seasonCountdown(today), needCost, alerts, todo, upcomingReminders,
+    title: '总览', countdown: seasonCountdown(today), needCost, lowPrices, alerts, todo, upcomingReminders,
     funnel, maxN, closed, avgDays, wonMonth, talking, winRate, receivable, next14, money, month,
     upcoming, orderRows, seeCost, sources, lost, lostMax, recall, recallTotal,
   });

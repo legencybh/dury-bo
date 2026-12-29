@@ -15,7 +15,9 @@ router.get('/settings', requirePerm('settings'), async (req, res) => {
   const cronUrl = `${req.protocol}://${req.get('host')}/cron/push?key=${await require('../lib/push').cronKey(req.db)}`;
   const mail = await require('../lib/mail').getMailSettings(req.db);
   const mailCron = `curl -s "${cronUrl.replace('/cron/push', '/cron/mail')}" > /dev/null`;
-  res.render('settings', { title: '设定 Settings', products, users, pushDevices, cronCmd: `curl -s "${cronUrl}" > /dev/null`, mail, mailCron });
+  const wa = await require('../lib/wacloud').getWaSettings(req.db);
+  const waUrl = `https://${req.get('host')}/webhooks/whatsapp`;
+  res.render('settings', { title: '设定 Settings', products, users, pushDevices, cronCmd: `curl -s "${cronUrl}" > /dev/null`, mail, mailCron, wa, waUrl });
 });
 
 router.post('/settings', requirePerm('settings'), async (req, res) => {

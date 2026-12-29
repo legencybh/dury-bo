@@ -133,6 +133,88 @@
   <p class="small" style="margin-top:12px"><%= t('在 cPanel › Cron Jobs 加一个「每 5 分钟」的定时任务，命令是：') %></p>
   <input class="wide" readonly value="<%= mailCron %>" onclick="this.select()" style="width:100%;font-family:monospace">
 </section>
+<section class="card" id="whatsapp">
+  <h2><%= t('WhatsApp 官方 API') %></h2>
+  <p class="muted small"><%= t('直接接 Meta 的 WhatsApp Cloud API，不经过中间公司。客户发来的讯息（还有用手机 App 回的讯息）会按电话号码自动放进那位客户询问的「对话记录」。') %></p>
+  <p class="small"><b><%= t('第一步：在 Meta 开发者后台 › WhatsApp › Configuration › Webhook，填这两个：') %></b></p>
+  <div class="grid-form cols-2">
+    <label><%= t('Callback URL') %> <input readonly value="<%= waUrl %>" onclick="this.select()" style="font-family:monospace"></label>
+    <label><%= t('Verify token') %> <input readonly value="<%= wa.verifyToken %>" onclick="this.select()" style="font-family:monospace"></label>
+  </div>
+  <p class="muted small"><%= t('然后在 Webhook fields 勾选 messages、smb_message_echoes、history、smb_app_state_sync 和 account_update。') %></p>
+  <p class="small" style="margin-top:12px"><b><%= t('第二步：把 Meta 给的资料填进来：') %></b></p>
+  <form method="post" action="/settings/whatsapp" class="grid-form cols-3" autocomplete="off">
+    <%- include('partials/csrf') %>
+    <label><%= t('App ID') %> <input name="wa_app_id" inputmode="numeric" value="<%= wa.appId %>"></label>
+    <label><%= t('App Secret（应用密钥）') %> <input name="wa_app_secret" type="password" autocomplete="new-password" placeholder="<%= wa.appSecret ? t('已保存，不改就留空') : '' %>"></label>
+    <label><%= t('Configuration ID（Embedded Signup）') %> <input name="wa_config_id" inputmode="numeric" value="<%= wa.configId %>"></label>
+    <details class="wide"><summary class="small muted"><%= t('手动填写（一般不用）') %></summary>
+      <div class="grid-form cols-3" style="margin-top:8px">
+        <label><%= t('Access token（永久）') %> <input name="wa_token" type="password" autocomplete="new-password" placeholder="<%= wa.token ? t('已保存，不改就留空') : '' %>"></label>
+        <label><%= t('Phone number ID') %> <input name="wa_phone_id" inputmode="numeric" value="<%= wa.phoneId %>"></label>
+        <label><%= t('公司 WhatsApp 号码') %> <input name="wa_business_phone" value="<%= wa.businessPhone ? '+' + wa.businessPhone : '' %>" placeholder="+60 11-1302 9885"></label>
+      </div>
+    </details>
+    <div class="wide"><button class="primary"><%= t('保存') %></button></div>
+  </form>
+  <p class="small" style="margin-top:12px"><b><%= t('第三步：连接公司 WhatsApp 号码（手机 App 照用）') %></b></p>
+  <% if (wa.appId && wa.configId && wa.appSecret) { %>
+    <p class="muted small"><%= t('按下面的按钮，跟着 Meta 的视窗走，选「连接现有的 WhatsApp Business App」，再用手机 App 扫 QR 码。过程中请把手机 App 开着。') %></p>
+    <button type="button" class="primary" id="waConnect"><%= wa.connectedAt ? t('重新连接 WhatsApp') : t('连接 WhatsApp') %></button>
+    <span class="small" id="waMsg"></span>
+  <% } else { %>
+    <p class="muted small"><%= t('先在第二步填好 App ID、App Secret 和 Configuration ID，这里就会出现连接按钮。') %></p>
+  <% } %>
+  <% if (wa.connectedAt) { %>
+    <p class="small" style="margin-top:8px">✅ <%= t('已连接：') %><%= wa.businessPhone ? '+' + wa.businessPhone : wa.phoneId %> · <%= dt(wa.connectedAt) %><% if (wa.sync) { %> <span class="muted">· <%= t('同步：') %><%= wa.sync %></span><% } %></p>
+  <% } %>
+  <p class="muted small" style="margin-top:10px"><%= t('上次收到：') %><%= wa.lastEvent ? dt(wa.lastEvent) : '-' %><% if (wa.lastError) { %> · <span style="color:var(--red)"><%= wa.lastError %></span><% } %></p>
+</section>
+<% if (wa.appId && wa.configId && wa.appSecret) { %>
+<script>
+(function () {
+  var btn = document.getElementById('waConnect'), msg = document.getElementById('waMsg');
+  var info = {}, code = null, sent = false;
+  var T = { wait: <%- JSON.stringify(t('正在连接，请稍等…')) %>, ok: <%- JSON.stringify(t('连接好了！')) %>, fail: <%- JSON.stringify(t('连接失败：')) %>, cancel: <%- JSON.stringify(t('已取消。')) %> };
+  window.fbAsyncInit = function () { FB.init({ appId: <%- JSON.stringify(wa.appId) %>, autoLogAppEvents: true, xfbml: false, version: 'v25.0' }); };
+  var sdk = document.createElement('script'); sdk.async = true; sdk.defer = true; sdk.crossOrigin = 'anonymous';
+  sdk.src = 'https://connect.facebook.net/en_US/sdk.js'; document.body.appendChild(sdk);
+  window.addEventListener('message', function (e) {
+    if (!/(^|\.)facebook\.com$/.test(new URL(e.origin).hostname)) return;
+    try {
+      var d = JSON.parse(e.data);
+      if (d.type === 'WA_EMBEDDED_SIGNUP') {
+        if (/^FINISH/.test(d.event || '')) { info = d.data || {}; finish(); }
+        else if (d.event === 'CANCEL') { msg.textContent = T.cancel; }
+      }
+    } catch (err) { /* not ours */ }
+  });
+  function finish() {
+    if (sent || !code) return;
+    if (!info.waba_id) { setTimeout(function () { if (!sent) { info.waba_id = info.waba_id || ''; post(); } }, 4000); return; }
+    post();
+  }
+  function post() {
+    if (sent) return; sent = true;
+    msg.textContent = T.wait;
+    var body = new URLSearchParams({ _csrf: <%- JSON.stringify(csrf) %>, code: code, waba_id: info.waba_id || '', phone_number_id: info.phone_number_id || '' });
+    fetch('/settings/whatsapp/connect', { method: 'POST', body: body, credentials: 'same-origin' })
+      .then(function (r) { return r.json(); })
+      .then(function (r) { if (r.ok) { msg.textContent = T.ok; setTimeout(function () { location.reload(); }, 1500); } else { msg.textContent = T.fail + r.error; sent = false; } })
+      .catch(function (err) { msg.textContent = T.fail + err; sent = false; });
+  }
+  btn.addEventListener('click', function () {
+    if (!window.FB) { msg.textContent = T.fail + 'Facebook SDK'; return; }
+    sent = false; code = null; info = {};
+    FB.login(function (resp) {
+      if (resp.authResponse && resp.authResponse.code) { code = resp.authResponse.code; finish(); }
+      else msg.textContent = T.cancel;
+    }, { config_id: <%- JSON.stringify(wa.configId) %>, response_type: 'code', override_default_response_type: true,
+      extras: { setup: {}, featureType: 'whatsapp_business_app_onboarding', sessionInfoVersion: '3' } });
+  });
+})();
+</script>
+<% } %>
 <script>
 (function () {
   var f = document.getElementById('logoFile');

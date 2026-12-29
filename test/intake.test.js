@@ -132,6 +132,23 @@ test('a new enquiry email fills the form, writes a draft and tells the team, but
   assert.strictEqual((await db.get(`SELECT COUNT(*) c FROM reminders WHERE auto_key LIKE 'mail:%' AND done = 0`)).c, 0);
   assert.strictEqual((await db.get(`SELECT COUNT(*) c FROM messages WHERE direction = 'out' AND addr = 'han@gmail.com'`)).c, 1);
 
+  // Sent shows who it went to and who pressed Send; the Inbox has only what customers sent.
+  const reply = await db.get(`SELECT id FROM messages WHERE direction = 'out' AND addr = 'han@gmail.com'`);
+  const line = (html, x) => (html.match(/<tr[ >][\s\S]*?<\/tr>/g) || []).find((l) => l.includes(`href="/email/${x}"`));
+  const sentRow = line((await owner.get('/email/sent')).text, reply.id);
+  assert.match(sentRow, /han@gmail\.com[\s\S]*<td>CC<\/td>/);
+  assert.strictEqual(line((await owner.get('/email/sent')).text, id), undefined);
+  r = await owner.get('/email');
+  assert.ok(line(r.text, id));
+  assert.strictEqual(line(r.text, reply.id), undefined);
+  r = await owner.get(`/email/${reply.id}`);
+  assert.match(r.text, /寄给 han@gmail\.com[^<]*CC 寄出/);
+  assert.match(r.text, /href="\/email\/sent">返回已发送/);
+  assert.match((await owner.get(`/email/${id}`)).text, /寄给 han@gmail\.com · CC/);
+  // The same subject sent from webmail another time has no sender name.
+  await db.run(`INSERT INTO messages (id, channel, direction, ext_id, addr, subject, sent_at) SELECT 990, 'email', 'out', 'email:<web@x>', addr, subject, datetime(sent_at, '-1 day') FROM messages WHERE id = ?`, reply.id);
+  assert.match(line((await owner.get('/email/sent')).text, 990), /在系统外寄出/);
+
   // The customer types the answers into our quoted questions: they are added to what was known.
   const id2 = await arrive(HAN, 'Re: Durian buffet', `Please see below.
 

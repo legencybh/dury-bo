@@ -1,17 +1,18 @@
 <%- include('partials/header') %>
-<%- include('partials/pagehead', { crumbs: [[t('邮件'), '/email'], [t('收件箱'), '/email'], [t('查看邮件')]], heading: m.subject || t('（没有主题）') }) %>
+<% const box = m.direction === 'in' ? { name: '收件箱', href: '/email', back: '返回收件箱' } : { name: '已发送', href: '/email/sent', back: '返回已发送' }; %>
+<%- include('partials/pagehead', { crumbs: [[t('邮件'), '/email'], [t(box.name), box.href], [t('查看邮件')]], heading: m.subject || t('（没有主题）') }) %>
 <div class="card mail-view">
   <div class="mail-head">
     <span class="av"><%= (m.name || m.addr).trim().charAt(0).toUpperCase() %></span>
     <div class="mail-who"><b><%= m.name || m.addr %></b>
-      <span class="muted small"><%= m.direction === 'in' ? t('客户发来') : t('我们发出') %> · <%= m.addr %> · <%= dt(m.sent_at) %></span></div>
+      <span class="muted small"><%= m.direction === 'in' ? t('客户发来') + ' ·' : t('寄给') %> <%= m.addr %> · <%= dt(m.sent_at) %><% if (m.direction === 'out') { %> · <%= m.sender ? t('{x} 寄出', { x: m.sender }) : t('在系统外寄出') %><% } %></span></div>
     <div class="mail-actions">
-      <a class="btn" href="/email"><%= t('返回收件箱') %></a>
+      <a class="btn" href="<%= box.href %>"><%= t(box.back) %></a>
       <% if (m.direction === 'in' && !(draft && draft.status === 'sent')) { %><a class="btn" href="/email/<%= m.id %>/reply"><%= t('回复') %></a><% } %>
       <% if (deal) { %><a class="btn primary" href="/deals/<%= deal.id %>#activity"><%= t('打开询问') %></a><% } else { %><a class="btn primary" href="<%= m.direction === 'in' ? '/deals/new?mail=' + m.id : '/deals/new?email=' + encodeURIComponent(m.addr) + '&name=' + encodeURIComponent(m.name || '') %>"><%= t('+ 新询问') %></a><% } %>
     </div>
   </div>
-  <% if (draft && draft.status === 'sent') { %><div class="mail-sent"><b><%= t('已回复') %></b> <span class="muted small"><%= draft.sender || '' %> · <%= dt(draft.sent_at) %></span><details><summary><%= t('看回信') %></summary><div class="mail-text"><%= draft.body %></div></details></div><% } %>
+  <% if (draft && draft.status === 'sent') { %><div class="mail-sent"><b><%= t('已回复') %></b> <span class="muted small"><%= t('寄给') %> <%= m.addr %> · <%= draft.sender || '' %> · <%= dt(draft.sent_at) %></span><details><summary><%= t('看回信') %></summary><div class="mail-text"><%= draft.body %></div></details></div><% } %>
 <% if (intake && intake.data && ['open', 'asked', 'done', 'merged'].includes(intake.status)) {
   const f = intake.data.fields;
   const show = { event_date: (v) => d(v), setting: (v) => (v === 'instore' ? 'In-Store' : 'On-Site'), budget: (v) => fmt(v), event_type: (v) => t(v), guest_type: (v) => t(v), durian_allowed: (v) => t(v) };

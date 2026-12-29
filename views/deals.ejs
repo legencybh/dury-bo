@@ -1,12 +1,12 @@
 <%- include('partials/header') %>
 <%
   const base = '/deals/' + tab.path;
-  const state = { q: q || '', stage, setting, owner, from, sort, dir };
+  const state = { q: q || '', stage, setting, owner, from, show, sort, dir };
   const link = (o) => { const qs = new URLSearchParams(Object.entries({ ...state, ...o }).filter(([, v]) => v)).toString(); return base + (qs ? '?' + qs : ''); };
   const sortLink = (key) => link({ sort: key, dir: sort === key && dir === 'asc' ? 'desc' : 'asc', page: '' });
   const arrow = (key) => (sort === key ? (dir === 'asc' ? ' ↑' : ' ↓') : '');
   const when = (r) => r.event_date ? d(r.event_date) : (r.event_date_text || t('日期未定'));
-  const filtered = q || stage || setting || owner || from;
+  const filtered = q || stage || setting || owner || from || show;
   // No delete controls on this page (canDel is not used here). POST /deals/delete still exists, Owner only.
   const canDel = can('deal_delete'), canEdit = can('crm_edit');
   // New enquiries start from All (search first to avoid duplicates) or In Discussion, where new ones land.
@@ -18,15 +18,19 @@
   desc: t(tab.desc),
 }) %>
 
+<%
+  // Each card opens the enquiries it counts, on this page and with the current filters.
+  const card = (key) => `href="${link({ show: key, page: '' }).replace(/&/g, '&amp;')}"${show === key ? ' aria-current="true"' : ''}`;
+%>
 <div class="kpis">
-  <div class="kpi k-green"><div class="kpi-top"><span><%= t('询问总数') %></span><i><%- icon('inbox') %></i></div><b><%= stats.n %></b><small><%= t('本月新增 {n} 笔', { n: stats.newmonth || 0 }) %></small></div>
-  <div class="kpi k-orange"><div class="kpi-top"><span><%= t('报价总值') %></span><i><%- icon('wallet') %></i></div><b>RM <%= fmt(stats.amount) %></b><small><%= t('{n} 笔询问的最新报价', { n: stats.quoted || 0 }) %></small></div>
-  <div class="kpi k-red"><div class="kpi-top"><span><%= t('需要跟进') %></span><i><%- icon('bell') %></i></div><b><%= stats.due || 0 %></b><small><%= t('跟进日期已到或已过') %></small></div>
-  <div class="kpi k-brown"><div class="kpi-top"><span><%= t('等待报价') %></span><i><%- icon('file') %></i></div><b><%= stats.noquote || 0 %></b><small><%= t('还在进行、还没报价的询问') %></small></div>
+  <a class="kpi k-green" <%- card('') %>><div class="kpi-top"><span><%= t('询问总数') %></span><i><%- icon('inbox') %></i></div><b><%= stats.n %></b><div class="kpi-foot"><small><%= t('本月新增 {n} 笔', { n: stats.newmonth || 0 }) %></small><em><%= t('查看') %> →</em></div></a>
+  <a class="kpi k-orange <%= show === 'quoted' ? 'on' : '' %>" <%- card('quoted') %>><div class="kpi-top"><span><%= t('报价总值') %></span><i><%- icon('wallet') %></i></div><b>RM <%= fmt(stats.amount) %></b><div class="kpi-foot"><small><%= t('{n} 笔询问的最新报价', { n: stats.quoted || 0 }) %></small><em><%= t('查看') %> →</em></div></a>
+  <a class="kpi k-red <%= show === 'due' ? 'on' : '' %>" <%- card('due') %>><div class="kpi-top"><span><%= t('需要跟进') %></span><i><%- icon('bell') %></i></div><b><%= stats.due || 0 %></b><div class="kpi-foot"><small><%= t('跟进日期已到或已过') %></small><em><%= t('查看') %> →</em></div></a>
+  <a class="kpi k-brown <%= show === 'noquote' ? 'on' : '' %>" <%- card('noquote') %>><div class="kpi-top"><span><%= t('等待报价') %></span><i><%- icon('file') %></i></div><b><%= stats.noquote || 0 %></b><div class="kpi-foot"><small><%= t('还在进行、还没报价的询问') %></small><em><%= t('查看') %> →</em></div></a>
 </div>
 
 <form class="toolbar card" method="get" action="<%= base %>" id="dealSearch">
-  <input type="hidden" name="sort" value="<%= sort %>"><input type="hidden" name="dir" value="<%= dir %>">
+  <% if (show) { %><input type="hidden" name="show" value="<%= show %>"><% } %><input type="hidden" name="sort" value="<%= sort %>"><input type="hidden" name="dir" value="<%= dir %>">
   <label class="search"><%- icon('search') %><input name="q" value="<%= q || '' %>" placeholder="<%= t('搜客户、联络人、电话、地点') %>" autocomplete="off"></label>
   <% if (tab.stages.length > 1) { %>
   <select name="stage"><option value=""><%= t('全部阶段') %></option><% for (const s of tab.stages) { %><option value="<%= s %>" <%= stage === s ? 'selected' : '' %>><%= t(C.STAGE_LABEL[s]) %></option><% } %></select>
@@ -82,9 +86,9 @@
   <% if (!rows.length) { %><tr><td colspan="9" class="empty-row"><%= filtered ? t('找不到符合的询问，试试换个关键字或清除筛选。') : t('这里还没有询问。') %></td></tr><% } %>
   </tbody>
 </table>
-<% if (stats.n) { %>
+<% if (total) { %>
 <div class="pager">
-  <span class="muted"><%= t('显示 {a}–{b}，共 {n} 笔', { a: (page - 1) * pageSize + 1, b: Math.min(page * pageSize, stats.n), n: stats.n }) %></span>
+  <span class="muted"><%= t('显示 {a}–{b}，共 {n} 笔', { a: (page - 1) * pageSize + 1, b: Math.min(page * pageSize, total), n: total }) %></span>
   <% if (pages > 1) { %><span class="pager-links">
     <% if (page > 1) { %><a class="btn" href="<%= link({ page: page - 1 }) %>">‹</a><% } %>
     <%

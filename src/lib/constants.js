@@ -3,7 +3,6 @@
 // The stage next_time is shown as 日后回访 / Future Follow Up (see src/i18n). Its label here stays the same because
 // the activity log already holds it.
 const STAGES = [
-  { key: 'new', label: '新询问 New', open: true },
   { key: 'qualifying', label: '收集资料 Qualifying', open: true },
   { key: 'quoted', label: '已报价 Quoted', open: true },
   { key: 'negotiating', label: '跟进/修改 Negotiating', open: true },
@@ -15,8 +14,13 @@ const STAGES = [
   { key: 'next_time', label: '等下次 Next Time', open: false },
   { key: 'cancelled', label: '取消 Cancelled', open: false },
 ];
-const STAGE_LABEL = Object.fromEntries(STAGES.map((s) => [s.key, s.label]));
-const PIPELINE_STAGES = ['new', 'qualifying', 'quoted', 'negotiating', 'confirmed', 'preparing', 'done'];
+// "New" is no longer a stage: a new enquiry starts at 收集资料 Qualifying. Enquiries saved before that can still hold
+// 'new' in the database; they count and show as Qualifying, and really move the next time they are saved.
+const OLD_STAGE = { new: 'qualifying' };
+const stageNow = (key) => OLD_STAGE[key] || key;
+const withOldStages = (keys) => [...keys, ...Object.keys(OLD_STAGE).filter((k) => keys.includes(OLD_STAGE[k]))];
+const STAGE_LABEL = { new: '新询问 New', ...Object.fromEntries(STAGES.map((s) => [s.key, s.label])) };
+const PIPELINE_STAGES = ['qualifying', 'quoted', 'negotiating', 'confirmed', 'preparing', 'done'];
 const WON_STAGES = ['confirmed', 'preparing', 'done', 'paid'];
 
 const LOST_REASONS = [
@@ -68,14 +72,14 @@ const EVENT_STATUS = {
 // Paths stay as they were, so old bookmarks keep working.
 const DEAL_TABS = [
   { key: 'all', path: 'all', label: '所有询问', desc: '所有询问，不分阶段。客户来电不记得是哪个阶段时，在这里搜名字或电话。', stages: STAGES.map((x) => x.key) },
-  { key: 'sales', path: 'sales', label: '洽谈中', desc: '还在谈的询问：新询问、收集资料、已报价、跟进/修改。', stages: ['new', 'qualifying', 'quoted', 'negotiating'] },
+  { key: 'sales', path: 'sales', label: '洽谈中', desc: '还在谈的询问：收集资料、已报价、跟进/修改。', stages: ['qualifying', 'quoted', 'negotiating'] },
   { key: 'events', path: 'events', label: '待举办活动', desc: '客户已确认、还没举办的活动。', stages: ['confirmed', 'preparing'] },
   { key: 'follow_up', path: 'next-time', label: '日后回访', desc: '这次没做成的询问，留记录给客服日后再联络。有回访日期的排在前面。', stages: ['next_time', 'lost', 'cancelled'] },
   { key: 'closed', path: 'closed', label: '已完成活动', desc: '已经办完的活动，包括还在等收齐款的。', stages: ['done', 'paid'] },
 ];
 
 module.exports = {
-  STAGES, STAGE_LABEL, PIPELINE_STAGES, DEAL_TABS, WON_STAGES, LOST_REASONS, SOURCES, EVENT_TYPES,
+  STAGES, STAGE_LABEL, stageNow, withOldStages, PIPELINE_STAGES, DEAL_TABS, WON_STAGES, LOST_REASONS, SOURCES, EVENT_TYPES,
   SETTINGS_TYPES, GUEST_TYPES, SALUTATIONS, DURIAN_ALLOWED, DURIAN_PREFS, REGIONS, COST_GROUPS, TEMPLATES, ROLES,
   STAFF_ROLES, EVENT_STATUS, SUPPLIER_CATS, PAY_TERMS,
 };

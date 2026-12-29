@@ -21,7 +21,7 @@ test('Enquiries sub menu: every stage sits on exactly one page besides All', asy
     await db.run('UPDATE deals SET stage = ?, recall_date = ? WHERE id = ?', s.key, s.key === 'next_time' ? '2031-05-01' : '2030-03-04', Number(r.location.split('/').pop()));
   }
   const on = async (url) => [...(await owner.get(url)).text.matchAll(/class="cust">Co-(\w+)\./g)].map((m) => m[1]);
-  assert.deepStrictEqual((await on('/deals/sales')).sort(), ['negotiating', 'new', 'qualifying', 'quoted']);
+  assert.deepStrictEqual((await on('/deals/sales')).sort(), ['negotiating', 'qualifying', 'quoted']);
   assert.deepStrictEqual((await on('/deals/events')).sort(), ['confirmed', 'preparing']);
   assert.deepStrictEqual((await on('/deals/closed')).sort(), ['done', 'paid']);
   const later = await on('/deals/next-time');
@@ -41,4 +41,72 @@ test('Enquiries sub menu: every stage sits on exactly one page besides All', asy
       assert.doesNotMatch((await owner.get(p)).text, /等下次|Next Time|In Sales|Confirmed Events|销售中/, `${lang} ${p}`);
     }
   }
+});
+
+test('New is merged into Qualifying, also for enquiries saved before', async (t) => {
+  const app = await startApp();
+  t.after(app.close);
+  const db = app.db;
+  const owner = client(app.base);
+  await owner.get('/setup');
+  await owner.post('/setup', { name: 'CC', username: 'cc', password: 'secret123' });
+  const form = { company_name: 'Bare Co', contact_name: 'P', contact_phone: '012-3456789' };
+  const id = Number((await owner.post('/deals', form)).location.split('/').pop());
+  const stage = async () => (await db.get('SELECT stage FROM deals WHERE id = ?', id)).stage;
+  assert.strictEqual(await stage(), 'qualifying', 'a new enquiry starts at Qualifying');
+
+  await db.run("UPDATE deals SET stage = 'new' WHERE id = ?", id);
+  for (const url of ['/deals/all', '/deals/sales', '/deals/sales?stage=qualifying', '/deals?f=new', '/deals?f=qualifying']) {
+    const r = await owner.get(url);
+    assert.match(r.text, /Bare Co/, url);
+    assert.match(r.text, /class="stage s-qualifying">收集资料</, url);
+    assert.doesNotMatch(r.text, /s-new|value="new"/, url);
+  }
+  const dash = await owner.get('/');
+  assert.match(dash.text, /class="flabel" href="\/deals\?f=new/, 'the dashboard still counts it');
+  assert.doesNotMatch((await owner.get('/deals/' + id)).text, /<option value="new"/);
+  await owner.post('/deals/' + id, form);
+  assert.strictEqual(await stage(), 'qualifying', 'saving an old one moves it');
+  assert.doesNotMatch((await owner.get('/')).text, /deals\?f=new/);
+});
+
+test('Enquiries summary cards open the enquiries they count', async (t) => {
+  const app = await startApp();
+  t.after(app.close);
+  const db = app.db;
+  const owner = client(app.base);
+  await owner.get('/setup');
+  await owner.post('/setup', { name: 'CC', username: 'cc', password: 'secret123' });
+  const mk = (await db.all('SELECT * FROM products')).find((x) => /Musang King/.test(x.name));
+  const add = async (name, stage) => {
+    const id = Number((await owner.post('/deals', { company_name: `Co-${name}.`, contact_name: 'P', contact_phone: '012-3456789', pax: '30', pick: [mk.id], ['qty_' + mk.id]: '20' })).location.split('/').pop());
+    await db.run('UPDATE deals SET stage = ? WHERE id = ?', stage, id);
+    await db.run('UPDATE reminders SET done = 1 WHERE deal_id = ?', id);
+    return id;
+  };
+  const quoted = await add('quoted', 'quoted');
+  const due = await add('due', 'qualifying');
+  await add('plain', 'negotiating');
+  await add('gone', 'lost');
+  await owner.post(`/deals/${quoted}/quotes`, { template: 'onsite', pax: '30' });
+  const q = await db.get('SELECT total FROM quotations WHERE deal_id = ?', quoted);
+  assert.ok(q.total > 0);
+  await db.run("UPDATE reminders SET done = 0, due_date = '2026-01-02' WHERE deal_id = ?", due);
+
+  const page = async (url) => (await owner.get(url)).text;
+  const names = (html) => [...html.matchAll(/class="cust">Co-(\w+)\./g)].map((m) => m[1]).sort();
+  const cards = (html) => [...html.matchAll(/<a class="kpi [^>]*href="([^"]+)"[^>]*>[\s\S]*?<b>([^<]+)<\/b>/g)].map((m) => ({ url: m[1].replace(/&amp;/g, '&'), n: m[2] }));
+  const all = cards(await page('/deals/all'));
+  assert.deepStrictEqual([all[0].n, all[2].n, all[3].n], ['4', '1', '2']);
+  assert.deepStrictEqual(names(await page(all[0].url)), ['due', 'gone', 'plain', 'quoted']);
+  assert.deepStrictEqual(names(await page(all[1].url)), ['quoted']);
+  assert.deepStrictEqual(names(await page(all[2].url)), ['due']);
+  assert.deepStrictEqual(names(await page(all[3].url)), ['due', 'plain'], 'lost enquiries are not waiting for a quotation');
+  // The numbers stay the same after a click, and the pager counts what is shown.
+  const after = await page(all[3].url);
+  assert.deepStrictEqual(cards(after).map((c) => c.n), all.map((c) => c.n));
+  assert.match(after, /显示 1–2，共 2 笔/);
+  assert.match(after, /class="kpi k-brown on"/);
+  // Cards keep the page they are on.
+  assert.match(cards(await page('/deals/sales'))[2].url, /^\/deals\/sales\?.*show=due/);
 });

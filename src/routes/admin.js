@@ -10,7 +10,8 @@ const router = express.Router();
 
 // Settings only the Super Owner can change (money_edit); an Owner sees them.
 const MONEY_SETTINGS = ['margin_MK', 'margin_BT', 'margin_BRANDED', 'transport_threshold', 'transport_fee_small', 'transport_fee_large_min',
-  'transport_fee_large_max', 'deposit_percent', 'balance_working_days', 'terms', 'payment_term', 'bank_details'];
+  'transport_fee_large_max', 'deposit_percent', 'balance_working_days', 'terms', 'payment_term', 'bank_details',
+  'grade_mix_MK', 'grade_mix_BT', 'grade_mix_BRANDED'];
 
 router.get('/settings', requirePerm('settings'), async (req, res) => {
   const users = await req.db.all('SELECT id, name, username, role, active, is_super FROM users ORDER BY active DESC, name');
@@ -49,7 +50,7 @@ router.post('/products', requirePerm('money_edit'), async (req, res) => {
 
 router.post('/products/:id', requirePerm('money_edit'), async (req, res) => {
   const b = req.body;
-  await req.db.run('UPDATE products SET name=?, details=?, unit=?, price=?, cost=?, cost_group=?, active=? WHERE id = ?', str(b.name), str(b.details), str(b.unit) || 'pcs', num(b.price, 0), num(b.cost), str(b.cost_group), b.active ? 1 : 0, req.params.id);
+  await req.db.run('UPDATE products SET name=?, details=?, unit=?, price=?, cost=?, cost_group=?, supplier_id=?, active=? WHERE id = ?', str(b.name), str(b.details), str(b.unit) || 'pcs', num(b.price, 0), num(b.cost), str(b.cost_group), int(b.supplier_id), b.active ? 1 : 0, req.params.id);
   res.redirect('/costs#products');
 });
 
@@ -98,7 +99,7 @@ router.post('/users/:id', requirePerm('users_edit'), async (req, res) => {
 
 // Download every table as one JSON file (restore with scripts/restore.js).
 router.get('/backup', requirePerm('backup'), async (req, res) => {
-  const tables = ['users', 'settings', 'companies', 'contacts', 'deals', 'activities', 'products', 'daily_costs', 'quotations',
+  const tables = ['users', 'settings', 'companies', 'contacts', 'deals', 'activities', 'products', 'daily_costs', 'daily_grade_costs', 'quotations',
     'quotation_items', 'events', 'staff', 'event_staff', 'payments', 'invoices', 'reminders']; // files (invoice PDFs, slips) are left out: too big for this backup
   const dump = { app: 'dury-bo', exported_at: new Date().toISOString(), tables: {} };
   for (const t of tables) dump.tables[t] = await req.db.all(`SELECT * FROM ${t}`);

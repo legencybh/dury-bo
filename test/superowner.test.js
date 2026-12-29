@@ -19,7 +19,7 @@ async function setup(t) {
 test('an Owner sees the money parts but only the Super Owner changes them', async (t) => {
   const { db, boss, two, id } = await setup(t);
   assert.strictEqual((await db.get(`SELECT is_super s FROM users WHERE username = 'boss'`)).s, 1, 'the first account is the Super Owner');
-  await boss.post('/costs', { date: '2026-12-01', MK: '38' });
+  await boss.post('/costs', { date: '2026-12-01', MK_C: '38', mix_MK_C: '100' });
   await boss.post('/settings', { margin_MK: '45', bank_details: 'Maybank 1', company_phone: '1' });
   await boss.post('/suppliers', { name: 'Raub', categories: ['durian'], bank: 'CIMB 9' });
   const sup = (await db.get('SELECT id FROM suppliers')).id;
@@ -51,7 +51,7 @@ test('an Owner sees the money parts but only the Super Owner changes them', asyn
   assert.strictEqual(s.company_phone, '222', 'other settings still save');
   const p = await db.get('SELECT * FROM products LIMIT 1');
   const bossId = await id('boss');
-  for (const [url, form] of [['/costs', { MK: '1' }], [`/products/${p.id}`, { name: 'x', price: '1' }], ['/products', { name: 'x' }],
+  for (const [url, form] of [['/costs', { MK_C: '1', mix_MK_C: '100' }], [`/products/${p.id}`, { name: 'x', price: '1' }], ['/products', { name: 'x' }],
     [`/suppliers/${sup}/prices`, { item: 'MK', cost: '1' }], [`/suppliers/${sup}/prices/1/delete`, {}],
     ['/users', { name: 'n', username: 'n', role: 'owner', password: 'secret789' }], [`/users/${bossId}`, { name: 'Boss', role: 'ops', password: 'hacked12345' }]]) {
     assert.strictEqual((await two.post(url, form)).status, 403, url);

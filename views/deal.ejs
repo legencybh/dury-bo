@@ -126,6 +126,50 @@
     <input name="body" placeholder="<%= t('客户说了什么 / 我们回了什么') %>" class="grow" required>
     <button class="small primary"><%= t('记录') %></button>
   </form>
+  <% if (can('crm_edit')) { %>
+  <details class="wa-import"<%= deal.phone ? '' : ' data-nophone' %>>
+    <summary><%= t('导入 WhatsApp 对话') %></summary>
+    <p class="hint"><%= t('在手机打开这位客户的 WhatsApp 对话 › 右上角 ⋮（iPhone 按名字）› 更多 › 导出聊天 › 不含媒体，把文件存到电脑，再在这里选文件。') %></p>
+    <form method="post" action="/deals/<%= deal.id %>/whatsapp" id="waForm">
+      <%- include('partials/csrf') %>
+      <textarea name="text" hidden></textarea>
+      <input type="file" id="waFile" accept=".txt,.zip,text/plain,application/zip">
+      <button class="small primary" id="waGo" disabled><%= t('读取文件') %></button>
+      <span class="muted small" id="waMsg"></span>
+    </form>
+  </details>
+  <script>
+  (function () {
+    var f = document.getElementById('waFile'), go = document.getElementById('waGo'), form = document.getElementById('waForm'), msg = document.getElementById('waMsg');
+    if (!f) return;
+    // iPhone exports a .zip with _chat.txt inside: read it in the browser (no upload of photos).
+    async function unzipText(buf) {
+      var v = new DataView(buf), u8 = new Uint8Array(buf), i = 0, best = null;
+      while (i + 30 <= u8.length && v.getUint32(i, true) === 0x04034b50) {
+        var method = v.getUint16(i + 8, true), size = v.getUint32(i + 18, true), nlen = v.getUint16(i + 26, true), xlen = v.getUint16(i + 28, true);
+        var name = new TextDecoder().decode(u8.subarray(i + 30, i + 30 + nlen)), start = i + 30 + nlen + xlen;
+        if (/\.txt$/i.test(name) && (!best || /_chat\.txt$/i.test(name))) best = { method: method, data: u8.subarray(start, start + size) };
+        i = start + size;
+      }
+      if (!best) throw new Error('no txt');
+      if (best.method === 0) return new TextDecoder().decode(best.data);
+      var ds = new Response(new Blob([best.data]).stream().pipeThrough(new DecompressionStream('deflate-raw')));
+      return await ds.text();
+    }
+    f.addEventListener('change', function () { go.disabled = !f.files.length; msg.textContent = ''; });
+    form.addEventListener('submit', async function (ev) {
+      ev.preventDefault();
+      var file = f.files[0]; if (!file) return;
+      try {
+        var buf = await file.arrayBuffer(), u8 = new Uint8Array(buf);
+        var text = (u8[0] === 0x50 && u8[1] === 0x4b) ? await unzipText(buf) : new TextDecoder().decode(buf);
+        form.querySelector('textarea[name=text]').value = text;
+        form.submit();
+      } catch (e) { msg.textContent = <%- JSON.stringify(t('这个文件读不到，请用 WhatsApp「导出聊天」的 .txt 或 .zip。')) %>; }
+    });
+  })();
+  </script>
+  <% } %>
   <ul class="timeline">
     <% for (const e of log) { if (e.type === 'activity') { const a = e.a; %>
       <li><span class="muted"><%= dt(a.created_at) %> · <%= a.user || t('系统') %> · <%= kindLabel(a.kind) %></span><br><%= t(a.body) %></li>

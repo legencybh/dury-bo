@@ -823,5 +823,19 @@
  "来源渠道": "Lead Source",
  "负责同事": "Person in Charge",
  "询问标题": "Enquiry Title",
- "不填会自动用 客户名 + 日期": "Leave blank to use customer name + date"
+ "不填会自动用 客户名 + 日期": "Leave blank to use customer name + date",
+ "这个询问的联系人没有电话，先在编辑里填电话。": "This enquiry's contact has no phone number. Add one in Edit first.",
+ "读不到讯息。请用手机 WhatsApp 的「导出聊天」文件（.txt 或 .zip）。": "No messages found. Please use the file from WhatsApp \"Export chat\" on the phone (.txt or .zip).",
+ "导入 WhatsApp 对话": "Import WhatsApp Chat",
+ "已导入 {n} 条 WhatsApp 讯息（{m} 条之前已经有了）。": "Imported {n} WhatsApp messages ({m} were already there).",
+ "找到 {n} 条讯息，从 {a} 到 {b}。选哪一个名字是我们，再按导入。": "Found {n} messages, from {a} to {b}. Pick which name is us, then press Import.",
+ "哪一个是我们？": "Which One Is Us?",
+ "{n} 条": "{n} messages",
+ "其他名字会当成客户发来的。同一个文件导入两次不会重复。": "Other names count as the customer. Importing the same file twice does not duplicate anything.",
+ "先看看": "Preview",
+ "只显示最新 8 条，导入时全部 {n} 条都会进去。": "Showing the latest 8; all {n} messages will be imported.",
+ "导入": "Import",
+ "在手机打开这位客户的 WhatsApp 对话 › 右上角 ⋮（iPhone 按名字）› 更多 › 导出聊天 › 不含媒体，把文件存到电脑，再在这里选文件。": "On the phone, open this customer's WhatsApp chat › ⋮ at the top right (iPhone: tap the name) › More › Export chat › Without media. Save the file to the computer, then choose it here.",
+ "读取文件": "Read File",
+ "这个文件读不到，请用 WhatsApp「导出聊天」的 .txt 或 .zip。": "This file cannot be read. Please use the .txt or .zip from WhatsApp \"Export chat\"."
 }

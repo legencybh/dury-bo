@@ -126,9 +126,14 @@ async function imapConnect(cfg) {
 }
 
 // Messages for one enquiry's contact, newest first.
+// Emails (by the contact's email) and WhatsApp messages (by the contact's phone) with this customer.
 async function messagesFor(db, contact) {
-  if (!contact || !contact.email) return [];
-  return db.all(`SELECT * FROM messages WHERE channel = 'email' AND addr = ? ORDER BY sent_at DESC LIMIT 200`, lower(contact.email));
+  if (!contact) return [];
+  const out = [];
+  if (contact.email) out.push(...await db.all(`SELECT * FROM messages WHERE channel = 'email' AND addr = ? ORDER BY sent_at DESC LIMIT 200`, lower(contact.email)));
+  const phone = require('../util').waPhone(contact.phone);
+  if (phone) out.push(...await db.all(`SELECT * FROM messages WHERE channel = 'whatsapp' AND addr = ? ORDER BY sent_at DESC LIMIT 500`, phone));
+  return out;
 }
 
 module.exports = { getMailSettings, setSetting, syncMail, recordEmail, cleanBody, messagesFor, sqlTime };

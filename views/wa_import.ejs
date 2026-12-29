@@ -1,0 +1,40 @@
+<%- include('partials/header') %>
+<%- include('partials/pagehead', { crumbs: [[t('询问'), '/deals'], [deal.title, '/deals/' + deal.id], [t('导入 WhatsApp 对话')]], heading: t('导入 WhatsApp 对话'),
+  desc: t('找到 {n} 条讯息，从 {a} 到 {b}。选哪一个名字是我们，再按导入。', { n: msgs.length, a: dt(msgs[0].at), b: dt(msgs[msgs.length - 1].at) }) }) %>
+<form method="post" action="/deals/<%= deal.id %>/whatsapp" class="enquiry">
+  <%- include('partials/csrf') %>
+  <textarea name="text" hidden><%= text %></textarea>
+  <h2 class="step-title"><%= t('哪一个是我们？') %></h2>
+  <section class="card block">
+    <div class="wa-people">
+      <% for (const n of people) { const c = msgs.filter((m) => m.name === n).length; %>
+        <label class="check cat-pick"><input type="radio" name="ours" value="<%= n %>" required <%= n === ours ? 'checked' : '' %>> <b><%= n %></b> <span class="muted small"><%= t('{n} 条', { n: c }) %></span></label>
+      <% } %>
+    </div>
+    <p class="hint"><%= t('其他名字会当成客户发来的。同一个文件导入两次不会重复。') %></p>
+  </section>
+  <h2 class="step-title"><%= t('先看看') %></h2>
+  <section class="card block">
+    <ul class="timeline wa-preview">
+      <% for (const m of msgs.slice(-8).reverse()) { %>
+        <li class="msg" data-name="<%= m.name %>"><span class="muted"><%= dt(m.at) %> · <%= m.name %></span><div class="msg-body"><%= m.body %></div></li>
+      <% } %>
+    </ul>
+    <% if (msgs.length > 8) { %><p class="hint"><%= t('只显示最新 8 条，导入时全部 {n} 条都会进去。', { n: msgs.length }) %></p><% } %>
+  </section>
+  <div class="formbar">
+    <span class="hint"></span>
+    <span class="formbar-btns"><a class="btn" href="/deals/<%= deal.id %>#activity"><%= t('取消 Cancel') %></a><button class="primary"><%= t('导入') %></button></span>
+  </div>
+</form>
+<script>
+(function () {
+  function paint() {
+    var ours = (document.querySelector('input[name=ours]:checked') || {}).value;
+    document.querySelectorAll('.wa-preview li').forEach(function (li) { li.className = 'msg ' + (li.dataset.name === ours ? 'msg-out' : 'msg-in'); });
+  }
+  document.querySelectorAll('input[name=ours]').forEach(function (r) { r.addEventListener('change', paint); });
+  paint();
+})();
+</script>
+<%- include('partials/footer') %>

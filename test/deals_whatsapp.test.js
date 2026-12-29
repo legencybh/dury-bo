@@ -30,15 +30,15 @@ test('enquiries list: the WhatsApp button opens the right chat, and is off witho
   for (const [name, why] of [['NoneCo', '没有电话'], ['TwoCo', '电话不对'], ['ShortCo', '电话不对']]) {
     const html = await row(name);
     assert.doesNotMatch(html, /web\.whatsapp\.com/, name + ' has no link');
-    assert.match(html, /class="wa-btn off"/);
-    assert.ok(html.includes(why), name + ' says why');
+    assert.match(html, new RegExp(`class="icon-btn wa off"[^>]*title="${why}[^"]*"[^>]*aria-label="${why}`), name + ' says why on hover');
+    assert.doesNotMatch(html, new RegExp(`>\\s*${why}`), name + ' shows no text under the icon');
   }
 
   // Follow-ups due show no number on the button; the date is in the tooltip.
   await db.run('UPDATE reminders SET done = 0, due_date = ? WHERE deal_id = ?', '2026-01-02', local);
   assert.ok((await db.get('SELECT COUNT(*) n FROM reminders WHERE deal_id = ?', local)).n > 0);
   const due = await row('LocalCo');
-  assert.doesNotMatch(due, /wa-due|项到期/);
+  assert.doesNotMatch(due, /<i\b|项到期/);
   assert.match(due, /title="[^"]*跟进日期[^"]*2026/);
 
   // Next Time keeps its recall date next to the button.

@@ -623,11 +623,9 @@ html[data-theme="dark"] .enquiry label.from-mail :is(input, select, textarea) { 
 html[data-theme="dark"] .enquiry label.mail-missing :is(input, select, textarea) { background: #2f2717; border-color: #6b5325; }
 html[data-theme="dark"] .mail-missing .from-note { color: #f7c877; }
 
-/* Enquiries list: WhatsApp button in the Follow up column */
-.wa-btn { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 50%; background: #1fa855; color: #fff; vertical-align: middle; }
-.wa-btn .ico { width: 19px; height: 19px; }
-html a.wa-btn, html[data-theme="dark"] a.wa-btn { color: #fff; }
-a.wa-btn:hover { background: #178a45; text-decoration: none; }
-a.wa-btn:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
-.wa-btn.off { background: var(--line); color: var(--muted); cursor: not-allowed; }
+/* Enquiries list: WhatsApp button in the Follow up column, same button as View and Edit with a green icon */
+.icon-btn.wa, html[data-theme="dark"] a.icon-btn.wa { color: #1fa855; }
+.icon-btn.wa .ico { width: 16px; height: 16px; }
+.icon-btn.wa:hover, html[data-theme="dark"] a.icon-btn.wa:hover { color: #fff; background: #1fa855; border-color: #1fa855; }
+.icon-btn.wa.off, .icon-btn.wa.off:hover { color: var(--muted); background: var(--line); border-color: var(--line); opacity: .55; cursor: not-allowed; }
 .wa-cell .small { margin-top: 3px; }

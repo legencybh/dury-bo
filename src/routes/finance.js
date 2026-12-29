@@ -314,17 +314,19 @@ router.post('/payments/:id', requirePerm('payments'), async (req, res) => {
   res.redirect(req.body.back || '/deals/' + p.deal_id + '#payments');
 });
 
-// Daily wholesale durian cost per grade (Owners see it, the Super Owner records it), suggested selling prices,
+// Daily wholesale durian cost per grade (Owners see it, the Super Owner records it), a reference price for the target margin,
 // and the products with the supplier each one is bought from.
 router.get('/costs', requirePerm('costs'), async (req, res) => {
   const today = dates.today();
   const date = dates.isValidDate(req.query.date) ? req.query.date : today;
   const current = await Q.costsOn(req.db, date);
   const grades = await Q.gradeCostsOn(req.db, date);
+  const products = await req.db.all('SELECT * FROM products ORDER BY section, sort, id');
   const varieties = C.COST_GROUPS.map((g) => {
     const cur = current[g.key];
     const margin = req.settings['margin_' + g.key];
     return { ...g, cost: cur && cur.cost, date: cur && cur.date, margin, price: cur ? Q.suggestedPrice(cur.cost, margin) : null,
+      selling: products.filter((p) => p.cost_group === g.key && p.active && p.price > 0).map((p) => p.price).sort((a, b) => a - b),
       grades: grades[g.key] || {}, mix: Q.parseMix(req.settings['grade_mix_' + g.key]) };
   });
   const history = await req.db.all('SELECT date, cost_group, cost_per_kg FROM daily_costs WHERE date IN (SELECT DISTINCT date FROM daily_costs ORDER BY date DESC LIMIT 60) ORDER BY date DESC');
@@ -334,10 +336,9 @@ router.get('/costs', requirePerm('costs'), async (req, res) => {
     const day = byDate.get(r.date);
     if (day && day[r.cost_group]) day[r.cost_group].grades.push(r);
   }
-  const products = await req.db.all('SELECT * FROM products ORDER BY section, sort, id');
   const options = await Q.supplierOptions(req.db, products.filter((p) => !p.cost_group));
   const costs = await Q.productCosts(req.db, products, today);
-  res.render('costs', { title: '每日进价 Daily Cost', history: [...byDate.values()], varieties, GRADES: Q.GRADES, date, today, products, options, costs });
+  res.render('costs', { title: '每日进价 Daily Cost', history: [...byDate.values()], varieties, GRADES: Q.GRADES, marginOf: Q.marginOf, belowTarget: (p, cost) => Q.belowTarget(req.settings, p.cost_group, p.price, cost), date, today, products, options, costs });
 });
 
 router.post('/costs', requirePerm('money_edit'), async (req, res) => {

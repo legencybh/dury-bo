@@ -42,12 +42,25 @@ function computeTotals(items, discount = 0) {
   };
 }
 
-// Selling price that gives the target gross margin on the cost, rounded up to whole ringgit.
+// Reference only: the price that gives the target gross margin on the cost, rounded up to whole ringgit.
+// Quotations start from the price in the products table (Jimmy, 2026-12-29).
 function suggestedPrice(cost, marginPct) {
   const c = Number(cost);
   const m = Number(marginPct);
   if (!c || !(m < 100)) return null;
   return Math.ceil(c / (1 - m / 100));
+}
+
+// Gross margin in % of a selling price, one decimal; null when the price or the cost is missing.
+function marginOf(price, cost) {
+  if (!(price > 0) || cost == null || cost === '') return null;
+  return Math.round((price - cost) / price * 1000) / 10;
+}
+
+// True when a durian price no longer reaches the target margin of its variety.
+function belowTarget(settings, group, price, cost) {
+  const target = Number(settings['margin_' + group]);
+  return !!group && marginOf(price, cost) != null && (price - cost) / price * 100 < target - 1e-9;
 }
 
 // Latest wholesale cost per kg on or before the date for each cost group.
@@ -179,11 +192,9 @@ async function templateItems(db, settings, template, { pax, durianPref, date, pi
   const push = (p, qty, overrides = {}) => {
     if (!p) return;
     const cost = costs[p.id];
-    // Durian: start from today's suggested price (wholesale cost + target margin) when a cost is recorded.
-    const suggested = p.cost_group && cost ? suggestedPrice(cost, settings['margin_' + p.cost_group]) : null;
     items.push({
       section: p.section, product_id: p.id, description: p.name, details: p.details || null, qty, unit: p.unit,
-      unit_price: suggested || p.price, unit_cost: cost, cost_group: p.cost_group, grade_mix: usualMix(settings, grades, p.cost_group), ...overrides,
+      unit_price: p.price, unit_cost: cost, cost_group: p.cost_group, grade_mix: usualMix(settings, grades, p.cost_group), ...overrides,
     });
   };
 
@@ -222,7 +233,7 @@ async function templateItems(db, settings, template, { pax, durianPref, date, pi
 }
 
 module.exports = {
-  nextQuoteNumber, displayNumber, computeTotals, suggestedPrice, costsOn, transportSuggestion,
+  nextQuoteNumber, displayNumber, computeTotals, suggestedPrice, marginOf, belowTarget, costsOn, transportSuggestion,
   suggestedKg, validUntil, renderTerms, templateItems,
   GRADES, parseMix, formatMix, mixCost, gradeCostsOn, supplierOptions, productCosts, usualMix,
 };

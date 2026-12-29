@@ -1,5 +1,7 @@
 'use strict';
 
+// The stage next_time is shown as 日后回访 / Future Follow Up (see src/i18n). Its label here stays the same because
+// the activity log already holds it.
 const STAGES = [
   { key: 'new', label: '新询问 New', open: true },
   { key: 'qualifying', label: '收集资料 Qualifying', open: true },
@@ -62,13 +64,14 @@ const EVENT_STATUS = {
   confirmed: '已确认', preparing: '准备中', ready: '人手齐，可出车', done: '已完成', cancelled: '已取消',
 };
 
-// Enquiry sub pages (left menu under 询问): each one is a group of stages.
+// Enquiry sub pages (left menu under 询问). Apart from "all", every stage belongs to exactly one page.
+// Paths stay as they were, so old bookmarks keep working.
 const DEAL_TABS = [
   { key: 'all', path: 'all', label: '所有询问', desc: '所有询问，不分阶段。客户来电不记得是哪个阶段时，在这里搜名字或电话。', stages: STAGES.map((x) => x.key) },
-  { key: 'sales', path: 'sales', label: '销售中', desc: '还在谈的询问：新询问、收集资料、已报价、跟进/修改。', stages: ['new', 'qualifying', 'quoted', 'negotiating'] },
-  { key: 'events', path: 'events', label: '已确认活动', desc: '客户已确认的活动：准备中和已完成，等收齐款。', stages: ['confirmed', 'preparing', 'done'] },
-  { key: 'next_time', path: 'next-time', label: '等下次', desc: '这次没成、下次再联络的客户，按回访日期排。', stages: ['next_time'] },
-  { key: 'closed', path: 'closed', label: '已结束', desc: '已收齐款、输单或取消的询问。', stages: ['paid', 'lost', 'cancelled'] },
+  { key: 'sales', path: 'sales', label: '洽谈中', desc: '还在谈的询问：新询问、收集资料、已报价、跟进/修改。', stages: ['new', 'qualifying', 'quoted', 'negotiating'] },
+  { key: 'events', path: 'events', label: '待举办活动', desc: '客户已确认、还没举办的活动。', stages: ['confirmed', 'preparing'] },
+  { key: 'follow_up', path: 'next-time', label: '日后回访', desc: '这次没做成的询问，留记录给客服日后再联络。有回访日期的排在前面。', stages: ['next_time', 'lost', 'cancelled'] },
+  { key: 'closed', path: 'closed', label: '已完成活动', desc: '已经办完的活动，包括还在等收齐款的。', stages: ['done', 'paid'] },
 ];
 
 module.exports = {

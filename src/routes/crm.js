@@ -88,7 +88,7 @@ const Intake = require('../lib/intake');
 const PAGE_SIZE = 10;
 const SORTS = {
   date: 'COALESCE(d.event_date, \'9999\')', created: 'd.id', amount: 'COALESCE(amount, 0)', company: 'COALESCE(d.company, d.title) COLLATE NOCASE',
-  recall: 'COALESCE(d.recall_date, \'9999\')', due: 'due',
+  recall: 'CASE WHEN d.stage = \'next_time\' THEN COALESCE(d.recall_date, \'9999\') ELSE \'9999\' END', due: 'due',
 };
 
 // Number for the WhatsApp button on the list. '' when there is no phone, or when the text cannot be one
@@ -109,7 +109,7 @@ async function dealsPage(req, res, tab, extra = {}) {
   // Event date "from": shows events from that day on, plus enquiries with no date yet. Empty = every date
   // (the default). A text search always looks at every date.
   const from = dates.isValidDate(query.from) ? query.from : '';
-  const sort = SORTS[query.sort] ? query.sort : (tab.key === 'next_time' ? 'recall' : tab.key === 'closed' ? 'created' : 'date');
+  const sort = SORTS[query.sort] ? query.sort : (tab.key === 'follow_up' ? 'recall' : tab.key === 'closed' ? 'created' : 'date');
   const dir = query.dir === 'desc' || (!query.dir && (sort === 'created' || sort === 'amount' || sort === 'due')) ? 'DESC' : 'ASC';
   const today = dates.today();
   const base = `FROM (SELECT d.*, c.name company, k.name contact, k.phone, u.name owner,

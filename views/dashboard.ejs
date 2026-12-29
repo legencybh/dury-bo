@@ -46,7 +46,7 @@
       </div>
     <% } %>
     <div class="pills">
-      <a class="pill orange" href="/deals?f=next_time&view=list"><%= t('等下次') %> <%= closed.next_time || 0 %></a>
+      <a class="pill orange" href="/deals?f=next_time&view=list"><%= t('日后回访') %> <%= closed.next_time || 0 %></a>
       <a class="pill grey" href="/deals?f=lost&view=list"><%= t('输单') %> <%= closed.lost || 0 %></a>
       <a class="pill grey" href="/deals?f=cancelled&view=list"><%= t('取消') %> <%= closed.cancelled || 0 %></a>
       <% if (avgDays != null) { %><span class="muted small"><%= t('平均从询问到确认：') %><%= avgDays %> <%= t('天') %></span><% } %>
@@ -91,7 +91,7 @@
   </section>
 
   <section class="card">
-    <h2><%= t('输单 / 等下次原因（12 个月）') %></h2>
+    <h2><%= t('输单 / 日后回访原因（12 个月）') %></h2>
     <% if (!lost.length) { %><p class="muted"><%= t('还没有记录。') %></p><% } %>
     <% for (const [reason, n] of lost) { %>
       <div class="drow"><span class="flabel"><%= t(reason) %></span><span class="track"><span class="warn" style="width: <%= Math.round(n * 100 / lostMax) %>%"></span></span><span class="fnum"><%= n %></span></div>
@@ -99,13 +99,13 @@
   </section>
 
   <section class="card">
-    <h2><%= t('等下次回访名单') %></h2>
-    <% if (!recall.length) { %><p class="muted"><%= t('没有等下次的客户。') %></p><% } %>
+    <h2><%= t('日后回访名单') %></h2>
+    <% if (!recall.length) { %><p class="muted"><%= t('没有要日后回访的客户。') %></p><% } %>
     <% for (const r of recall) { %>
       <div class="drow"><span class="edate muted"><%= r.month %></span><a class="grow" href="/deals/<%= r.id %>"><b><%= r.company || r.title %></b></a>
         <span class="muted small"><%= t(r.reason) %><%= r.pax ? (r.reason ? ' · ' : '') + r.pax + ' pax' : '' %></span></div>
     <% } %>
-    <p class="muted small"><%= t('共') %> <%= recallTotal %> <%= t('个客户等下次，回访日期到了会自动出现在「今天要做」。') %></p>
+    <p class="muted small"><%= t('共') %> <%= recallTotal %> <%= t('个客户要日后回访，回访日期到了会自动出现在「今天要做」。') %></p>
     <p class="more"><a href="/deals?f=next_time&view=list"><%= t('全部名单 →') %></a></p>
   </section>
 </div>

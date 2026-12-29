@@ -9,14 +9,16 @@
 <% } %>
 <div class="card tablecard">
 <table class="data">
-  <thead><tr><th><%= t('时间') %></th><th><%= t('方向') %></th><th><%= t('客户') %></th><th><%= t('主题') %></th><th><%= t('询问') %></th></tr></thead>
+  <thead><tr><th><%= t('时间') %></th><th><%= t('方向') %></th><th><%= t('客户') %></th><th><%= t('主题') %></th><th><%= t('询问') %></th><th class="act"><%= t('操作') %></th></tr></thead>
   <tbody>
-  <% if (!rows.length) { %><tr><td colspan="5" class="muted"><%= t('还没有邮件。') %></td></tr><% } %>
+  <% if (!rows.length) { %><tr><td colspan="6" class="muted"><%= t('还没有邮件。') %></td></tr><% } %>
   <% for (const m of rows) { %>
-    <tr><td><%= dt(m.sent_at) %></td><td><%= m.direction === 'in' ? t('客户发来') : t('我们发出') %></td>
+    <% const unread = m.direction === 'in' && !m.read_at; %>
+    <tr<%- unread ? ' class="unread"' : '' %>><td><%= dt(m.sent_at) %></td><td><%= m.direction === 'in' ? t('客户发来') : t('我们发出') %></td>
       <td><%= m.name || '' %><br><span class="muted small"><%= m.addr %></span></td>
-      <td><b><%= m.subject || '' %></b><br><span class="muted small"><%= (m.body || '').slice(0, 120) %></span></td>
-      <td><% if (m.deal) { %><a href="/deals/<%= m.deal.id %>#activity"><%= m.deal.title %></a><% } else if (can('crm_edit')) { %><a class="btn small" href="/deals/new?email=<%= encodeURIComponent(m.addr) %>&name=<%= encodeURIComponent(m.name || '') %>"><%= t('+ 新询问') %></a><% } %></td></tr>
+      <td><a class="mail-open" href="/email/<%= m.id %>"><b><%= m.subject || t('（没有主题）') %><% if (unread) { %> <em class="new-tag"><%= t('未读') %></em><% } %></b><span class="muted small"><%= (m.body || '').slice(0, 120) %></span></a></td>
+      <td><% if (m.deal) { %><a href="/deals/<%= m.deal.id %>#activity"><%= m.deal.title %></a><% } else if (can('crm_edit')) { %><a class="btn small" href="/deals/new?email=<%= encodeURIComponent(m.addr) %>&name=<%= encodeURIComponent(m.name || '') %>"><%= t('+ 新询问') %></a><% } %></td>
+      <td class="act"><a class="icon-btn view" href="/email/<%= m.id %>" title="<%= t('查看') %>"><%- icon('eye') %></a></td></tr>
   <% } %>
   </tbody>
 </table>

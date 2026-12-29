@@ -1,0 +1,17 @@
+<%- include('partials/header') %>
+<%- include('partials/pagehead', { crumbs: [[t('邮件'), '/email'], [t('收件箱'), '/email'], [t('查看邮件')]], heading: m.subject || t('（没有主题）') }) %>
+<div class="card mail-view">
+  <div class="mail-head">
+    <span class="av"><%= (m.name || m.addr).trim().charAt(0).toUpperCase() %></span>
+    <div class="mail-who"><b><%= m.name || m.addr %></b>
+      <span class="muted small"><%= m.direction === 'in' ? t('客户发来') : t('我们发出') %> · <%= m.addr %> · <%= dt(m.sent_at) %></span></div>
+    <div class="mail-actions">
+      <a class="btn" href="/email"><%= t('返回收件箱') %></a>
+      <% if (deal) { %><a class="btn primary" href="/deals/<%= deal.id %>#activity"><%= t('打开询问') %></a><% } else { %><a class="btn primary" href="/deals/new?email=<%= encodeURIComponent(m.addr) %>&name=<%= encodeURIComponent(m.name || '') %>"><%= t('+ 新询问') %></a><% } %>
+    </div>
+  </div>
+  <% if (files.length) { %><div class="mail-files"><b><%= t('附件') %></b><% for (const f of files) { %><span class="chip"><%- icon('file') %> <%= f.name %> <span class="muted small"><%= f.size >= 1048576 ? (f.size / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(f.size / 1024)) + ' KB' %></span></span><% } %><span class="muted small"><%= t('附件请到公司邮箱里打开。') %></span></div><% } %>
+  <div class="mail-text"><% if (bodyHtml) { %><%- bodyHtml %><% } else { %><span class="muted"><%= t('这封邮件没有文字内容。') %></span><% } %></div>
+  <p class="muted small mail-note"><%= t('为了安全，这里只显示文字，不载入图片。不认识的人发来的链接，请不要随便点。') %></p>
+</div>
+<%- include('partials/footer') %>

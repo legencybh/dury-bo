@@ -6,6 +6,7 @@ const KEYS = ['mail_host', 'mail_port', 'mail_user', 'mail_pass', 'mail_state', 
 const FIRST_SYNC_DAYS = 30; // the first sync only reaches this far back
 const MAX_PER_RUN = 200;
 const MAX_BODY = 20000;
+const MAX_FULL = 200000;
 
 async function getMailSettings(db) {
   const rows = await db.all(`SELECT key, value FROM settings WHERE key IN (${KEYS.map(() => '?').join(',')})`, ...KEYS);
@@ -37,6 +38,22 @@ function cleanBody(text) {
   return out.join('\n').replace(/\n{3,}/g, '\n\n').trim().slice(0, MAX_BODY);
 }
 
+// The whole email as plain text, quoted and forwarded parts included.
+function fullText(text) {
+  return String(text || '').replace(/\r/g, '').replace(/[ \t]+$/gm, '').replace(/\n{3,}/g, '\n\n').trim().slice(0, MAX_FULL);
+}
+
+const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// Email text -> safe HTML. Everything is escaped; only http(s) addresses become links, showing where they really go.
+function textToHtml(text) {
+  return String(text || '').split(/(https?:\/\/[^\s<>"'\])]+)/i).map((part, i) => {
+    if (i % 2 === 0) return escapeHtml(part);
+    const url = part.replace(/[.,;:!?]+$/, '');
+    return `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer nofollow">${escapeHtml(url)}</a>${escapeHtml(part.slice(url.length))}`;
+  }).join('');
+}
+
 // Save one parsed email. `own` = our mailbox address: mail between our own addresses is skipped.
 // Returns true when a new message was stored.
 async function recordEmail(db, m, own) {
@@ -47,10 +64,17 @@ async function recordEmail(db, m, own) {
   else party = [...(m.to || []), ...(m.cc || [])].find((p) => !isOurs(p.address));
   if (!party || isOurs(party.address)) return false;
   const extId = 'email:' + (m.messageId || `${m.folder}:${m.uid}`);
-  const r = await db.run(`INSERT OR IGNORE INTO messages (channel, direction, ext_id, addr, name, subject, body, sent_at)
-    VALUES ('email', ?, ?, ?, ?, ?, ?, ?)`, m.direction, extId, lower(party.address), party.name || null,
-  m.subject || null, cleanBody(m.text), sqlTime(m.date));
-  return Number(r.changes || r.rowsAffected || 0) > 0;
+  const full = fullText(m.text);
+  const files = JSON.stringify(m.attachments || []);
+  const r = await db.run(`INSERT OR IGNORE INTO messages (channel, direction, ext_id, addr, name, subject, body, sent_at, full_text, attachments, read_at)
+    VALUES ('email', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, m.direction, extId, lower(party.address), party.name || null,
+  m.subject || null, cleanBody(m.text), sqlTime(m.date), full, files,
+  m.direction === 'in' && !m.old ? null : sqlTime(new Date()));
+  if (Number(r.changes || 0) > 0) return true;
+  // Already saved before full_text existed: fill it in (and the preview, if it was empty).
+  await db.run(`UPDATE messages SET full_text = ?, attachments = ?, body = CASE WHEN COALESCE(body, '') = '' THEN ? ELSE body END
+    WHERE ext_id = ? AND full_text IS NULL`, full, files, cleanBody(m.text), extId);
+  return false;
 }
 
 // Connects to the mailbox and stores new mail from the Inbox (customer -> us) and Sent (us -> customer).
@@ -73,7 +97,9 @@ async function syncMail(db, { connect = imapConnect } = {}) {
       let maxUid = st.uid || 0;
       for (const m of msgs) {
         result.seen += 1;
-        if (await recordEmail(db, { ...m, folder: f.path, direction: f.direction }, cfg.user)) result.added += 1;
+        // The first read of a mailbox brings in 30 days of mail: only the last day of it starts as unread.
+        const old = !!since && m.date instanceof Date && m.date.getTime() < Date.now() - 86400000;
+        if (await recordEmail(db, { ...m, folder: f.path, direction: f.direction, old }, cfg.user)) result.added += 1;
         maxUid = Math.max(maxUid, m.uid);
       }
       state[f.path] = { validity: String(box.uidValidity), uid: maxUid };
@@ -88,6 +114,15 @@ async function syncMail(db, { connect = imapConnect } = {}) {
     if (client) await client.close().catch(() => {});
   }
   return result;
+}
+
+// mailparser gives no text for a multipart email that only has an HTML part, so turn that HTML into text
+// (by parsing it again as a plain text/html email). Pictures are dropped.
+async function plainText(p) {
+  if ((p.text && p.text.trim()) || !p.html) return p.text || '';
+  const html = p.html.replace(/<img\b[^>]*>/gi, '');
+  const again = await require('mailparser').simpleParser(Buffer.from('Content-Type: text/html; charset=utf-8\r\n\r\n' + html));
+  return again.text || '';
 }
 
 // Real IMAP connection (imapflow + mailparser), wrapped in the small interface syncMail uses.
@@ -117,12 +152,19 @@ async function imapConnect(cfg) {
         if (!msg || !msg.source) continue;
         const p = await simpleParser(msg.source);
         const list = (a) => (a && a.value ? a.value : []).map((x) => ({ address: x.address, name: x.name }));
-        out.push({ uid, messageId: p.messageId, from: list(p.from), to: list(p.to), cc: list(p.cc), subject: p.subject, text: p.text, date: p.date });
+        out.push({ uid, messageId: p.messageId, from: list(p.from), to: list(p.to), cc: list(p.cc), subject: p.subject, text: await plainText(p), date: p.date,
+          // Names only; pictures inside the text (logos in signatures) are left out.
+          attachments: (p.attachments || []).filter((a) => !a.related).map((a) => ({ name: a.filename || a.contentType || 'file', size: a.size || 0 })) });
       }
       return out;
     },
     async close() { if (lock) lock.release(); await imap.logout(); },
   };
+}
+
+// Customer emails nobody has opened yet.
+async function unreadCount(db) {
+  return Number((await db.get(`SELECT COUNT(*) c FROM messages WHERE channel = 'email' AND direction = 'in' AND read_at IS NULL`)).c);
 }
 
 // Messages for one enquiry's contact, newest first.
@@ -136,4 +178,4 @@ async function messagesFor(db, contact) {
   return out;
 }
 
-module.exports = { getMailSettings, setSetting, syncMail, recordEmail, cleanBody, messagesFor, sqlTime };
+module.exports = { getMailSettings, setSetting, syncMail, recordEmail, cleanBody, textToHtml, plainText, unreadCount, messagesFor, sqlTime };

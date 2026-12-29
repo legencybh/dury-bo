@@ -75,5 +75,7 @@
     });
   });
   paxInput.addEventListener('input', refresh);
+  // Ticked from a customer's email without an amount: suggest one, as if ticked by hand.
+  rows.filter(function (r) { return r.dataset.fill; }).forEach(fillDefault);
   refresh();
 })();

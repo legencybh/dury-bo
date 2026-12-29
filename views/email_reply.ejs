@@ -1,0 +1,28 @@
+<%- include('partials/header') %>
+<%- include('partials/pagehead', { crumbs: [[t('邮件'), '/email'], [t('收件箱'), '/email'], [m.subject || t('（没有主题）'), '/email/' + m.id], [t('回复邮件')]], heading: t('回复邮件'),
+  desc: prepared ? t('系统已经写好这封回信，问顾客还缺的资料。请检查，要改就直接改，然后按「发送」。没按发送之前不会寄出。') : t('写好后按「发送」。没按发送之前不会寄出。') }) %>
+<% if (draft.status === 'sending') { %><div class="flash warn"><%= t('这封回信上次寄到一半停了。请先到公司邮箱的「已发送」看有没有寄出，再决定要不要重寄。') %></div><% } %>
+<form method="post" action="/email/<%= m.id %>/reply" class="card block enquiry mail-reply" id="replyForm">
+  <%- include('partials/csrf') %>
+  <div class="grid-form cols-2">
+    <label><%= t('寄给') %> <input value="<%= m.name ? m.name + ' <' + m.addr + '>' : m.addr %>" readonly></label>
+    <label><%= t('从') %> <input value="<%= from %>" readonly></label>
+  </div>
+  <div class="grid-form">
+    <label class="wide"><%= t('主题') %> <input name="subject" value="<%= draft.subject %>" maxlength="300"></label>
+    <label class="wide"><%= t('内容') %> <textarea name="body" rows="24"><%= draft.body %></textarea>
+      <span class="hint"><%= t('寄出时会自动附上顾客的原邮件。') %></span></label>
+  </div>
+  <div class="formbar">
+    <span class="hint"><a href="/email/<%= m.id %>"><%= t('取消 Cancel') %></a></span>
+    <%# Save draft is first, so pressing Enter in the subject never sends. %>
+    <span class="formbar-btns"><button class="btn" name="action" value="save"><%= t('保存草稿') %></button><button class="primary" name="action" value="send"><%= t('发送') %></button></span>
+  </div>
+</form>
+<details class="card block"><summary><b><%= t('顾客的原邮件') %></b></summary><div class="mail-text"><%- bodyHtml %></div></details>
+<script>
+  // A second click while it is going out does nothing.
+  document.getElementById('replyForm').addEventListener('submit', function (e) { if (this.dataset.sent) e.preventDefault(); this.dataset.sent = '1'; });
+  window.addEventListener('pageshow', function () { delete document.getElementById('replyForm').dataset.sent; });
+</script>
+<%- include('partials/footer') %>

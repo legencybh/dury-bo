@@ -19,7 +19,7 @@ async function startApp() {
     db.close();
     for (const f of [file, file + '-wal', file + '-shm']) fs.rmSync(f, { force: true });
   };
-  return { db, server, base, close };
+  return { db, app, server, base, close };
 }
 
 function client(base) {

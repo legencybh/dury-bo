@@ -99,13 +99,19 @@ function visibleTo(role, key) {
   return role === 'owner' || rolesFor(key).includes(role);
 }
 
+// Where a reminder leads: its enquiry, the email it is about, or the list.
+function linkFor(r) {
+  const mail = /^mail:(\d+)$/.exec(r.auto_key || '');
+  return r.deal_id ? `/deals/${r.deal_id}` : mail ? `/email/${mail[1]}` : '/reminders';
+}
+
 // Open reminders due today or earlier, for the bell in the top bar.
 async function bellFor(db, role, today, limit = 8) {
   const rows = await db.all(`SELECT r.id, r.deal_id, r.due_date, r.title, r.auto_key, d.title deal, c.name company
     FROM reminders r LEFT JOIN deals d ON d.id = r.deal_id LEFT JOIN companies c ON c.id = d.company_id
     WHERE r.done = 0 AND r.due_date <= ? ORDER BY r.due_date ASC, r.id ASC`, today);
   const mine = rows.filter((r) => visibleTo(role, r.auto_key));
-  return { count: mine.length, items: mine.slice(0, limit) };
+  return { count: mine.length, items: mine.slice(0, limit).map((r) => ({ ...r, href: linkFor(r) })) };
 }
 
-module.exports = { rolesFor, visibleTo, bellFor, recallDate, upsert, closeAuto, onDealCreated, onQuoteSent, onConfirmed, onEventScheduled, onEventDone, onNextTime, onPaid, onLost };
+module.exports = { linkFor, rolesFor, visibleTo, bellFor, recallDate, upsert, closeAuto, onDealCreated, onQuoteSent, onConfirmed, onEventScheduled, onEventDone, onNextTime, onPaid, onLost };

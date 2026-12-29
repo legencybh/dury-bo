@@ -7,9 +7,30 @@
       <span class="muted small"><%= m.direction === 'in' ? t('客户发来') : t('我们发出') %> · <%= m.addr %> · <%= dt(m.sent_at) %></span></div>
     <div class="mail-actions">
       <a class="btn" href="/email"><%= t('返回收件箱') %></a>
-      <% if (deal) { %><a class="btn primary" href="/deals/<%= deal.id %>#activity"><%= t('打开询问') %></a><% } else { %><a class="btn primary" href="/deals/new?email=<%= encodeURIComponent(m.addr) %>&name=<%= encodeURIComponent(m.name || '') %>"><%= t('+ 新询问') %></a><% } %>
+      <% if (m.direction === 'in' && !(draft && draft.status === 'sent')) { %><a class="btn" href="/email/<%= m.id %>/reply"><%= t('回复') %></a><% } %>
+      <% if (deal) { %><a class="btn primary" href="/deals/<%= deal.id %>#activity"><%= t('打开询问') %></a><% } else { %><a class="btn primary" href="<%= m.direction === 'in' ? '/deals/new?mail=' + m.id : '/deals/new?email=' + encodeURIComponent(m.addr) + '&name=' + encodeURIComponent(m.name || '') %>"><%= t('+ 新询问') %></a><% } %>
     </div>
   </div>
+  <% if (draft && draft.status === 'sent') { %><div class="mail-sent"><b><%= t('已回复') %></b> <span class="muted small"><%= draft.sender || '' %> · <%= dt(draft.sent_at) %></span><details><summary><%= t('看回信') %></summary><div class="mail-text"><%= draft.body %></div></details></div><% } %>
+<% if (intake && intake.data && ['open', 'asked', 'done', 'merged'].includes(intake.status)) {
+  const f = intake.data.fields;
+  const show = { event_date: (v) => d(v), setting: (v) => (v === 'instore' ? 'In-Store' : 'On-Site'), budget: (v) => fmt(v), event_type: (v) => t(v), guest_type: (v) => t(v), durian_allowed: (v) => t(v) };
+%>
+  <section class="mail-read">
+    <div class="mail-read-head"><b><%= t('系统读到的询问资料') %></b>
+      <% if (intake.status === 'done') { %><span class="pill green"><%= t('已开询问') %></span><% } else if (intake.status === 'merged') { %><span class="pill grey"><%= t('已并入这位顾客较新的邮件') %></span><% } else if (intake.missing.length) { %><span class="pill orange"><%= t('还缺 {n} 项', { n: intake.missing.length }) %></span><% if (intake.status === 'asked') { %> <span class="pill grey"><%= t('已问顾客，等回复') %></span><% } %><% } else { %><span class="pill green"><%= t('资料齐全') %></span><% } %></div>
+    <dl class="read-list"><% for (const k of Object.keys(FIELD)) { if (!f[k]) continue; %><div><dt><%= t(FIELD[k]) %></dt><dd><%= show[k] ? show[k](f[k]) : f[k] %></dd></div><% } %>
+      <% if (intake.products.length) { %><div><dt><%= t('菜单和服务') %></dt><dd><%= intake.products.join(', ') %></dd></div><% } %></dl>
+    <% if (['open', 'asked'].includes(intake.status)) { %>
+      <% if (intake.missing.length) { %><p class="read-miss"><%= t('顾客还没说：') %><% for (const k of intake.missing) { %><em class="chip miss"><%= t(FIELD[k]) %></em><% } %></p><% } %>
+      <div class="mail-actions">
+        <% if (intake.missing.length && intake.status === 'open') { %><a class="btn primary" href="/email/<%= m.id %>/reply"><%= t('检查回信并发送') %></a><a class="btn" href="/deals/new?mail=<%= m.id %>"><%= t('打开填好的表格') %></a>
+        <% } else { %><a class="btn primary" href="/deals/new?mail=<%= m.id %>"><%= t('打开填好的表格') %></a><% } %>
+        <form method="post" action="/email/<%= m.id %>/ignore" class="inline-form"><%- include('partials/csrf') %><button><%= t('这不是询问') %></button></form>
+      </div>
+    <% } else if (intake.deal) { %><div class="mail-actions"><a class="btn" href="/deals/<%= intake.deal.id %>"><%= intake.deal.title %></a></div><% } %>
+  </section>
+<% } %>
   <% if (files.length) { %><div class="mail-files"><b><%= t('附件') %></b><% for (const f of files) { %><span class="chip"><%- icon('file') %> <%= f.name %> <span class="muted small"><%= f.size >= 1048576 ? (f.size / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(f.size / 1024)) + ' KB' %></span></span><% } %><span class="muted small"><%= t('附件请到公司邮箱里打开。') %></span></div><% } %>
   <div class="mail-text"><% if (bodyHtml) { %><%- bodyHtml %><% } else { %><span class="muted"><%= t('这封邮件没有文字内容。') %></span><% } %></div>
   <p class="muted small mail-note"><%= t('为了安全，这里只显示文字，不载入图片。不认识的人发来的链接，请不要随便点。') %></p>

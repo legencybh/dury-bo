@@ -597,3 +597,28 @@ table.data tbody tr.unread td:first-child { box-shadow: inset 4px 0 0 var(--oran
 html[data-theme="dark"] table.data tbody tr.unread td { background: #3a2f1c; }
 html[data-theme="dark"] table.data tbody tr.unread:hover td { background: #4a3b22; }
 .new-tag { font-style: normal; font-size: 11px; font-weight: 700; background: var(--orange); color: var(--ink); border-radius: 99px; padding: 1px 8px; margin-left: 4px; display: inline-block; }
+/* Enquiry read from an email: summary on the email, marks on the form */
+.mail-read { margin-top: 16px; padding: 16px 18px; background: var(--tint); border: 1px solid var(--line); border-radius: 12px; }
+.mail-read-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.read-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px 20px; margin: 0 0 12px; }
+.read-list dt { color: var(--muted); font-size: 12px; }
+.read-list dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.read-miss { margin: 0 0 14px; line-height: 2; }
+.chip.miss { font-style: normal; font-size: 12px; font-weight: 600; background: #fff1d6; color: #8a4b00; border: 1px solid #f3cf8e; border-radius: 99px; padding: 1px 10px; }
+.chip.miss[hidden] { display: none; }
+.intake-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; border-left: 4px solid var(--orange); }
+.mail-actions .inline-form { margin: 0; }
+.intake-bar.ok { border-left-color: var(--green); }
+.intake-text { flex: 1; min-width: 260px; line-height: 2; }
+.intake-text > b, .intake-text > span { display: block; }
+.enquiry label.from-mail input, .enquiry label.from-mail select, .enquiry label.from-mail textarea { background: #f1f7f2; border-color: #a9c8b1; }
+.enquiry label.mail-missing input, .enquiry label.mail-missing select, .enquiry label.mail-missing textarea { background: #fff8ea; border-color: #f0c069; }
+.from-note { display: block; font-size: 12px; font-weight: 400; color: var(--green2); overflow-wrap: anywhere; }
+.mail-missing .from-note { color: #a35c00; }
+.mail-sent { padding: 12px 0; border-bottom: 1px solid var(--line); }
+.mail-reply textarea { line-height: 1.6; }
+.mail-reply input[readonly] { background: var(--soft); }
+html[data-theme="dark"] .chip.miss { background: #3a2f1c; color: #f7c877; border-color: #5c4824; }
+html[data-theme="dark"] .enquiry label.from-mail :is(input, select, textarea) { background: #1d2a1f; border-color: #2f4a33; }
+html[data-theme="dark"] .enquiry label.mail-missing :is(input, select, textarea) { background: #2f2717; border-color: #6b5325; }
+html[data-theme="dark"] .mail-missing .from-note { color: #f7c877; }

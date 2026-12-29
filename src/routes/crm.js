@@ -84,6 +84,7 @@ router.post('/contacts/:id', requirePerm('crm_edit'), async (req, res) => {
 const { DEAL_TABS } = C;
 const ET = require('../lib/eventtime');
 const Mail = require('../lib/mail');
+const Intake = require('../lib/intake');
 const PAGE_SIZE = 10;
 const SORTS = {
   date: 'COALESCE(d.event_date, \'9999\')', created: 'd.id', amount: 'COALESCE(amount, 0)', company: 'COALESCE(d.company, d.title) COLLATE NOCASE',
@@ -183,6 +184,22 @@ router.get('/deals/new', requirePerm('crm_edit'), async (req, res) => {
   // Breadcrumb, lit sub menu and Cancel follow the sub page the button was clicked on (default All Enquiries).
   const fromTab = DEAL_TABS.find((x) => x.path === req.query.from) || DEAL_TABS.find((x) => x.key === 'all');
   res.locals.navPath = '/deals/' + fromTab.path;
+  // Opened from an email: fill in what the customer wrote and mark what is missing. The person checks it and saves.
+  const mail = /^\d+$/.test(req.query.mail || '') ? await req.db.get(`SELECT * FROM messages WHERE id = ? AND channel = 'email' AND direction = 'in'`, Number(req.query.mail)) : null;
+  if (mail) {
+    const intake = await Intake.ensureOpen(req.db, mail);
+    const f = intake.data.fields;
+    const known = f.company_name ? await req.db.get('SELECT address FROM companies WHERE name = ? COLLATE NOCASE', f.company_name) : null;
+    if (known && known.address && !f.company_address) f.company_address = known.address;
+    return res.render('deal_form', {
+      fromTab, title: '添加新询问', ...opts, mail,
+      deal: { ...f, owner_id: req.user.id, source: 'Email', enquiry_date: Intake.sentDay(mail), event_time: ET.toText(f.event_start, f.event_end) },
+      company: { name: f.company_name, address: f.company_address },
+      contact: { salutation: f.contact_salutation, name: f.contact_name || mail.name, phone: f.contact_phone, email: mail.addr, position: f.contact_position },
+      items: { ...E.defaultItems(opts.cat), ...intake.data.items },
+      intake: { filled: Object.keys(f), quotes: intake.data.quotes || {}, missing: Intake.missing(intake.data, opts.cat), engine: intake.engine, status: intake.status },
+    });
+  }
   res.render('deal_form', {
     fromTab,
     title: '添加新询问', deal: { owner_id: req.user.id, enquiry_date: dates.today(), company_id: company && company.id },
@@ -214,6 +231,7 @@ router.post('/deals', requirePerm('crm_edit'), async (req, res) => {
   }
   if (str(req.body.first_note)) await logActivity(req.db, id, req.user.id, 'note', str(req.body.first_note));
   await R.onDealCreated(req.db, { id });
+  if (int(req.body.mail_id)) await Intake.finish(req.db, int(req.body.mail_id), id);
   res.redirect('/deals/' + id);
 });
 
@@ -371,7 +389,7 @@ router.get('/reminders', async (req, res) => {
     LEFT JOIN deals d ON d.id = r.deal_id LEFT JOIN users u ON u.id = d.owner_id
     WHERE r.done = ? AND (? = 0 OR d.owner_id = ?)
     ORDER BY ${show ? 'r.done_at DESC' : 'r.due_date ASC'} LIMIT 500`, show, mine ? 1 : 0, req.user.id);
-  res.render('reminders', { title: '提醒 Follow-up', rows, mine, show });
+  res.render('reminders', { title: '提醒 Follow-up', rows: rows.map((r) => ({ ...r, href: R.linkFor(r) })), mine, show });
 });
 
 router.post('/reminders', async (req, res) => {

@@ -55,7 +55,8 @@ test('customer emails land in the enquiry Conversation log', async (t) => {
 
   r = await owner.get('/email');
   assert.match(r.text, /new@stranger\.com/);
-  assert.match(r.text, /href="\/deals\/new\?email=new%40stranger.com&name=New%20Person"/, 'unknown sender: start an enquiry');
+  const stranger = await db.get(`SELECT id FROM messages WHERE ext_id = 'email:<a3@x>'`);
+  assert.match(r.text, new RegExp(`href="/deals/new\\?mail=${stranger.id}"`), 'unknown sender: start an enquiry');
   r = await owner.get('/deals/new?email=new%40stranger.com&name=New%20Person');
   assert.match(r.text, /name="contact_email"[^>]*value="new@stranger.com"/);
 

@@ -65,7 +65,11 @@ test('every page can switch to English and back', async (t) => {
   await u.post(`/suppliers/${sup.id}/prices`, { item: 'Musang King', unit: 'kg', cost: '40', effective_date: '2026-12-01' });
   await u.post(`/suppliers/${sup.id}/prices`, { item: 'Musang King', unit: 'kg', cost: '42' });
 
-  const pages = ['/', '/deals', '/deals?view=list', '/deals/new', `/deals/${dealId}`, `/deals/${dealId}/edit`, `/deals/${lostId}`,
+  await db.run(`INSERT INTO messages (id, channel, direction, ext_id, addr, name, subject, body, full_text, sent_at) VALUES (901, 'email', 'in', 'email:<i1@x>', 'amy@abc.com', 'Amy Lee', 'Durian buffet', 'Quote for 50 staff with Musang King please', 'Quote for 50 staff with Musang King please', datetime('now'))`);
+  await db.run(`INSERT INTO messages (id, channel, direction, ext_id, addr, name, subject, body, full_text, sent_at) VALUES (902, 'email', 'in', 'email:<i2@x>', 'bob@abc.com', 'Bob Lim', 'Durian buffet', 'Quote for 60 pax durian please', 'x', datetime('now'))`);
+  await require('../src/lib/intake').processNew(db);
+
+  const pages = ['/', '/deals/new?mail=901', '/email/901', '/email/901/reply', '/email/902', '/deals', '/deals?view=list', '/deals/new', `/deals/${dealId}`, `/deals/${dealId}/edit`, `/deals/${lostId}`,
     '/companies', '/companies/new', '/quotes', `/quotes/${quoteId}`, `/quotes/${quoteId}/customer`, `/deals/${dealId}/quotes/new`, '/events', `/events/${ev.id}`,
     '/payments', '/reminders', '/staff', '/costs', '/settings', '/account', '/whatsapp', '/email', '/suppliers', '/suppliers/new', `/suppliers/${sup.id}`, `/suppliers/${sup.id}/edit`, '/nope'];
   const report = {};

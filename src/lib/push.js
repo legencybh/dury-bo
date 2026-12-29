@@ -44,7 +44,7 @@ function messageFor(items, lang, total) {
   const line = (r) => `${t(r.title)}${r.company || r.deal ? ' · ' + (r.company || r.deal) : ''}`;
   if (items.length === 1) {
     const r = items[0];
-    return { title: `Dury BO · ${t('提醒')}`, body: line(r), url: r.deal_id ? `/deals/${r.deal_id}` : '/reminders', tag: `rem-${r.id}` };
+    return { title: `Dury BO · ${t('提醒')}`, body: line(r), url: r.href || '/reminders', tag: `rem-${r.id}` };
   }
   const more = total > 3 ? `\n${t('还有 {n} 项…', { n: total - 3 })}` : '';
   return { title: `Dury BO · ${t('{n} 个新提醒', { n: total })}`, body: items.slice(0, 3).map(line).join('\n') + more, url: '/reminders', tag: 'rem-batch' };

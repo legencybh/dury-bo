@@ -18,6 +18,7 @@
   },
   "homepage": "https://github.com/legencybh/dury-bo#readme",
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
     "@libsql/client": "^0.18.0",
     "bcryptjs": "^3.0.3",
     "cookie-session": "^2.1.1",
@@ -25,6 +26,7 @@
     "express": "^5.3.0",
     "imapflow": "^2.15.2",
     "mailparser": "^3.15.16",
+    "nodemailer": "^11.4.1",
     "pdfkit": "^0.21.0"
   },
   "private": true,

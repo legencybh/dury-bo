@@ -10,6 +10,7 @@ const { fmt } = require('./lib/money');
 const { autoNextTime } = require('./services');
 const i18n = require('./lib/i18n');
 const { icon } = require('./lib/icons');
+const { unreadCount } = require('./lib/mail');
 const { bellFor } = require('./lib/reminders');
 const push = require('./lib/push');
 
@@ -112,13 +113,17 @@ async function createApp(db) {
     req.lang = cookieLang(req);
     req.t = i18n.translator(req.lang);
     Object.assign(res.locals, {
-      lang: req.lang, t: req.t, originalUrl: req.originalUrl, icon, bell: { count: 0, items: [] },
+      lang: req.lang, t: req.t, originalUrl: req.originalUrl, icon, mailUnread: 0, bell: { count: 0, items: [] },
       user: req.user, settings: req.settings, csrf: req.session.csrf, flash, path: req.path, query: req.query,
       can: (perm) => can(req.user, perm), C, fmt, d: req.lang === 'en' ? dates.display : dates.displayZh,
       qs: (s) => req.t(QUOTE_STATUS[s] || s), roleLabel: (r) => req.t(ROLE_NAME[r] || r), groupLabel: (g) => req.t(GROUP_NAME[g] || g),
       kindLabel: (k) => req.t(KIND_NAME[k] || k), wd: dates.weekday, today: dates.today(), dt: localTime,
     });
     if (req.user) {
+      // Unread emails: the number next to Email in the side menu.
+      if (can(req.user, 'crm_edit')) {
+        try { res.locals.mailUnread = await unreadCount(db); } catch (e) { console.error('unread', e); }
+      }
       try { res.locals.bell = await bellFor(db, req.user.role, dates.today()); } catch (e) { console.error('bell', e); }
     }
     next();

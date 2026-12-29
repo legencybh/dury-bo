@@ -584,3 +584,16 @@ table.data th.act, table.data td.act { text-align: center; white-space: nowrap; 
 .mail-text { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.65; max-width: 860px; padding: 18px 0; }
 .mail-note { margin: 0; padding-top: 12px; border-top: 1px solid var(--line); }
 .mail-files .chip { background: var(--soft); color: var(--text); padding-right: 10px; }
+/* Unread emails: number in the side menu, orange rows in the Inbox until the email is opened */
+.sb-link { position: relative; }
+.sb-count { font-style: normal; font-size: 11px; font-weight: 700; line-height: 18px; min-width: 18px; text-align: center; padding: 0 5px; border-radius: 99px; background: var(--red); color: #fff; margin-left: auto; }
+.sb-count + .chev { margin-left: 0; }
+html.sb-mini .sb-count { position: absolute; top: 2px; right: 4px; margin: 0; }
+table.data tbody tr .mail-open b { font-weight: 500; }
+table.data tbody tr.unread .mail-open b { font-weight: 700; }
+table.data tbody tr.unread td { background: #fff4e0; }
+table.data tbody tr.unread:hover td { background: #ffecc7; }
+table.data tbody tr.unread td:first-child { box-shadow: inset 4px 0 0 var(--orange); }
+html[data-theme="dark"] table.data tbody tr.unread td { background: #3a2f1c; }
+html[data-theme="dark"] table.data tbody tr.unread:hover td { background: #4a3b22; }
+.new-tag { font-style: normal; font-size: 11px; font-weight: 700; background: var(--orange); color: var(--ink); border-radius: 99px; padding: 1px 8px; margin-left: 4px; display: inline-block; }

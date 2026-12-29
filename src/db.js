@@ -351,6 +351,8 @@ const ADDED_COLUMNS = [
   // The whole email (body is shortened for the Conversation log) and its attachment names.
   ['messages', 'full_text', 'TEXT'],
   ['messages', 'attachments', 'TEXT'],
+  // When someone first opened the email; empty = unread.
+  ['messages', 'read_at', 'TEXT'],
 ];
 
 // Lines printed under an item on the quotation, by product name.
@@ -420,9 +422,10 @@ async function migrate(db) {
     await db.run(`INSERT INTO settings (key, value) VALUES ('coconut_first_v2', '1')`);
   }
   // Emails saved before full_text existed: read the last 30 days of the mailbox once more to fill it in
-  // (nothing is added twice, see recordEmail).
+  // (nothing is added twice, see recordEmail). They count as read: only mail from now on starts unread.
   if (!(await db.get(`SELECT 1 FROM settings WHERE key = 'mail_full_text_v1'`))) {
     await db.run(`UPDATE settings SET value = '{}' WHERE key = 'mail_state'`);
+    await db.run(`UPDATE messages SET read_at = datetime('now') WHERE channel = 'email' AND read_at IS NULL`);
     await db.run(`INSERT INTO settings (key, value) VALUES ('mail_full_text_v1', '1')`);
   }
 }

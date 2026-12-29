@@ -96,3 +96,47 @@ test('an email with only an HTML part still has text', async () => {
   assert.strictEqual((await Mail.plainText(p)).trim(), 'Price for 80 pax? 榴莲');
   assert.strictEqual(await Mail.plainText({ text: 'Hi', html: '<p>Hi</p>' }), 'Hi');
 });
+
+test('new emails are unread until opened; the first read of old mail is not', async (t) => {
+  const app = await startApp();
+  t.after(app.close);
+  const db = app.db;
+  const owner = client(app.base);
+  await owner.get('/setup');
+  await owner.post('/setup', { name: 'CC', username: 'cc', password: 'secret123' });
+  await owner.post('/settings/mail', { mail_host: 'h', mail_port: '993', mail_user: 'event@durydury.com', mail_pass: 'pw' });
+  const mail = (uid, ageHours, subject) => ({ uid, messageId: `<u${uid}@x>`, from: [{ address: 'c@abc.com', name: 'C' }], subject, text: 'x', date: new Date(Date.now() - ageHours * 3600000) });
+  const boxes = { INBOX: [mail(1, 240, 'old one'), mail(2, 1, 'fresh one')], Sent: [{ ...mail(3, 1, 'our reply'), to: [{ address: 'c@abc.com' }] }] };
+  await Mail.syncMail(db, { connect: fakeMailbox(boxes) });
+  assert.strictEqual(await Mail.unreadCount(db), 1);
+  boxes.INBOX.push(mail(4, 48, 'arrived later')); // delayed mail still counts as new
+  await Mail.syncMail(db, { connect: fakeMailbox(boxes) });
+  assert.strictEqual(await Mail.unreadCount(db), 2);
+
+  let r = await owner.get('/email');
+  assert.strictEqual((r.text.match(/<tr class="unread">/g) || []).length, 2);
+  assert.match(r.text, /class="sb-count"[^>]*>2</);
+  const { id } = await db.get(`SELECT id FROM messages WHERE subject = 'fresh one'`);
+  r = await owner.get(`/email/${id}`);
+  assert.match(r.text, /class="sb-count"[^>]*>1</, 'opening it lowers the number at once');
+  r = await owner.get('/email');
+  assert.strictEqual((r.text.match(/<tr class="unread">/g) || []).length, 1);
+  await db.run(`UPDATE messages SET read_at = datetime('now')`);
+  assert.doesNotMatch((await owner.get('/')).text, /class="sb-count"/, 'no number when everything is read');
+});
+
+test('upgrade: emails already saved count as read and the mailbox is read once more', async () => {
+  const fs = require('fs'); const os = require('os'); const path = require('path');
+  const { open } = require('../src/db');
+  const file = path.join(os.tmpdir(), `dury-up-${process.pid}.db`);
+  let db = await open('file:' + file);
+  await db.run(`DELETE FROM settings WHERE key = 'mail_full_text_v1'`);
+  await Mail.setSetting(db, 'mail_state', '{"INBOX":{"uid":5}}');
+  await db.run(`INSERT INTO messages (channel, direction, ext_id, addr, sent_at) VALUES ('email', 'in', 'email:o', 'a@b.com', '2026-12-20 01:00:00')`);
+  db.close();
+  db = await open('file:' + file);
+  assert.strictEqual(await Mail.unreadCount(db), 0);
+  assert.deepStrictEqual((await Mail.getMailSettings(db)).state, {});
+  db.close();
+  for (const f of [file, file + '-wal', file + '-shm']) fs.rmSync(f, { force: true });
+});

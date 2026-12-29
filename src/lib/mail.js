@@ -66,9 +66,10 @@ async function recordEmail(db, m, own) {
   const extId = 'email:' + (m.messageId || `${m.folder}:${m.uid}`);
   const full = fullText(m.text);
   const files = JSON.stringify(m.attachments || []);
-  const r = await db.run(`INSERT OR IGNORE INTO messages (channel, direction, ext_id, addr, name, subject, body, sent_at, full_text, attachments)
-    VALUES ('email', ?, ?, ?, ?, ?, ?, ?, ?, ?)`, m.direction, extId, lower(party.address), party.name || null,
-  m.subject || null, cleanBody(m.text), sqlTime(m.date), full, files);
+  const r = await db.run(`INSERT OR IGNORE INTO messages (channel, direction, ext_id, addr, name, subject, body, sent_at, full_text, attachments, read_at)
+    VALUES ('email', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, m.direction, extId, lower(party.address), party.name || null,
+  m.subject || null, cleanBody(m.text), sqlTime(m.date), full, files,
+  m.direction === 'in' && !m.old ? null : sqlTime(new Date()));
   if (Number(r.changes || 0) > 0) return true;
   // Already saved before full_text existed: fill it in (and the preview, if it was empty).
   await db.run(`UPDATE messages SET full_text = ?, attachments = ?, body = CASE WHEN COALESCE(body, '') = '' THEN ? ELSE body END
@@ -96,7 +97,9 @@ async function syncMail(db, { connect = imapConnect } = {}) {
       let maxUid = st.uid || 0;
       for (const m of msgs) {
         result.seen += 1;
-        if (await recordEmail(db, { ...m, folder: f.path, direction: f.direction }, cfg.user)) result.added += 1;
+        // The first read of a mailbox brings in 30 days of mail: only the last day of it starts as unread.
+        const old = !!since && m.date instanceof Date && m.date.getTime() < Date.now() - 86400000;
+        if (await recordEmail(db, { ...m, folder: f.path, direction: f.direction, old }, cfg.user)) result.added += 1;
         maxUid = Math.max(maxUid, m.uid);
       }
       state[f.path] = { validity: String(box.uidValidity), uid: maxUid };
@@ -159,6 +162,11 @@ async function imapConnect(cfg) {
   };
 }
 
+// Customer emails nobody has opened yet.
+async function unreadCount(db) {
+  return Number((await db.get(`SELECT COUNT(*) c FROM messages WHERE channel = 'email' AND direction = 'in' AND read_at IS NULL`)).c);
+}
+
 // Messages for one enquiry's contact, newest first.
 // Emails (by the contact's email) and WhatsApp messages (by the contact's phone) with this customer.
 async function messagesFor(db, contact) {
@@ -170,4 +178,4 @@ async function messagesFor(db, contact) {
   return out;
 }
 
-module.exports = { getMailSettings, setSetting, syncMail, recordEmail, cleanBody, textToHtml, plainText, messagesFor, sqlTime };
+module.exports = { getMailSettings, setSetting, syncMail, recordEmail, cleanBody, textToHtml, plainText, unreadCount, messagesFor, sqlTime };

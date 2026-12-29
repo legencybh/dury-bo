@@ -877,5 +877,7 @@
  "打开询问": "Open Enquiry",
  "附件请到公司邮箱里打开。": "Open attachments in the company mailbox.",
  "这封邮件没有文字内容。": "This email has no text.",
- "为了安全，这里只显示文字，不载入图片。不认识的人发来的链接，请不要随便点。": "For safety, only text is shown here and pictures are not loaded. Be careful with links from people you don't know."
+ "为了安全，这里只显示文字，不载入图片。不认识的人发来的链接，请不要随便点。": "For safety, only text is shown here and pictures are not loaded. Be careful with links from people you don't know.",
+ "未读": "Unread",
+ "{n} 封未读邮件": "{n} unread email(s)"
 }

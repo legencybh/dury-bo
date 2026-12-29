@@ -1,0 +1,7 @@
+<%# One file sent with the form as base64 (read in public/payments.js). locals: label, file {id,name,size} or null, accept %>
+<div class="f"><span class="lbl"><%= label %></span>
+  <label class="drop <%= file ? 'has' : '' %>" data-big="<%= t('文件太大，最多 5 MB。') %>" data-type="<%= t('文件只能是 PDF、JPG 或 PNG。') %>">
+    <%- icon('file') %><span class="drop-t"><b><%= file ? file.name : t('选文件，或拖到这里') %></b><small class="muted"><%= file ? Math.max(1, Math.round(file.size / 1024)) + ' KB' : t('PDF、JPG 或 PNG，最多 5 MB') %></small></span>
+    <span class="btn small" data-change="<%= t('换文件') %>"><%= file ? t('换文件') : t('选文件') %></span>
+    <input type="file" accept="<%= accept %>"><input type="hidden" name="file_data"><input type="hidden" name="file_name">
+  </label></div>

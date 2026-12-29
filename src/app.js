@@ -67,6 +67,8 @@ async function createApp(db) {
   // WhatsApp Cloud API webhook: raw body (to check Meta's signature), no login, no form token.
   app.use('/webhooks/whatsapp', express.raw({ type: '*/*', limit: '2mb' }));
   require('./lib/wacloud').routes(app, db);
+  // Invoice PDFs and payment slips come in with the form (up to 5 MB, base64), so these two pages may send more.
+  app.use(/^\/payments\/\d+\/(number|receive)$/, express.urlencoded({ extended: true, limit: '8mb' }));
   app.use(express.urlencoded({ extended: true, parameterLimit: 10000, limit: '2mb' }));
   app.use('/push', express.json({ limit: '20kb' }));
   app.use(cookieSession({
@@ -92,8 +94,9 @@ async function createApp(db) {
       if (!req.user) req.session.uid = null;
     }
     if (!req.session.csrf) req.session.csrf = crypto.randomBytes(16).toString('hex');
+    // The browser checks /sw.js by itself in the background: that must not use up the notice meant for the next page.
     const flash = req.session.flash;
-    req.session.flash = null;
+    if (req.path !== '/sw.js') req.session.flash = null;
     req.flash = (type, msg) => { req.session.flash = { type, msg }; };
     req.lang = cookieLang(req);
     req.t = i18n.translator(req.lang);
@@ -172,6 +175,8 @@ async function createApp(db) {
   app.use(require('./routes/auth'));
   // Quotation PDF link sent to customers (no login).
   app.get('/q/:token', require('./routes/quotes').publicPdf);
+  // Invoice PDF link sent to customers (no login).
+  app.get('/i/:code', require('./routes/finance').publicInvoice);
   // Public pages Meta asks for (privacy policy, terms, data deletion).
   for (const page of ['privacy', 'terms', 'data-deletion']) {
     app.get('/' + page, (req, res) => res.render('legal', { title: { privacy: 'Privacy Policy', terms: 'Terms of Service', 'data-deletion': 'Data Deletion' }[page], page,

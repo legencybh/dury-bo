@@ -9,6 +9,7 @@ const R = require('../lib/reminders');
 const { round2, fmt } = require('../lib/money');
 const { setStage, logActivity, acceptQuote, quoteLabel, resolveCustomer } = require('../services');
 const { renderPdf } = require('../lib/pdf');
+const { dealPayments } = require('../services');
 
 const router = express.Router();
 
@@ -109,7 +110,9 @@ router.get('/quotes/:id', async (req, res) => {
   const versions = await req.db.all('SELECT id, number, version, status, total, option_label FROM quotations WHERE deal_id = ? ORDER BY number, version', q.deal_id);
   versions.forEach((v) => { v.label = quoteLabel(v); });
   const foodServices = q.items.filter((i) => i.section !== 'C' && !/^Transport/i.test(i.description)).reduce((s, i) => s + i.amount, 0);
+  const pays = q.status === 'accepted' ? await dealPayments(req.db, q.deal_id) : [];
   res.render('quote', {
+    pays,
     title: q.displayNumber, q, totals, editable, seeCost, versions, sharePath: sharePath(q),
     products: editable ? await pickerProducts(req.db, req.settings, q.quote_date, seeCost) : [],
     transport: Q.transportSuggestion(req.settings, foodServices),
@@ -313,7 +316,7 @@ router.post('/quotes/:id/option', requirePerm('quote_edit'), async (req, res) =>
 router.post('/quotes/:id/accept', requirePerm('quote_edit'), async (req, res) => {
   try {
     const event = await acceptQuote(req.db, req.settings, Number(req.params.id), req.user);
-    req.flash('ok', '已确认！活动已排进日历，订金和尾款已排好。请安排人手。');
+    req.flash('ok', '已确认！活动已排进日历，订金和尾款已排好。请安排人手，再到「发票与付款」请求开发票。');
     res.redirect('/events/' + event.id);
   } catch (e) {
     req.flash('error', e.message);
@@ -361,3 +364,5 @@ async function publicPdf(req, res) {
 module.exports = router;
 module.exports.publicPdf = publicPdf;
 module.exports.waPhone = waPhone;
+module.exports.shareToken = shareToken;
+module.exports.sharePath = sharePath;

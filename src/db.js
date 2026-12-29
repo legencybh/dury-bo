@@ -378,7 +378,7 @@ const ADDED_COLUMNS = [
   ['messages', 'read_at', 'TEXT'],
   // 1 = newsletter or automatic email (from its headers): never read as an enquiry.
   ['messages', 'bulk', 'INTEGER'],
-  // 1 = Super Owner: the one account above every Owner (see PERMS in app.js).
+  // 1 = Super Owner: the one account above every Owner (see src/lib/perms.js).
   ['users', 'is_super', 'INTEGER NOT NULL DEFAULT 0'],
 ];
 

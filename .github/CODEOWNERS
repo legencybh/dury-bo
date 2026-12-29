@@ -1,2 +1,33 @@
-# Every change needs the owner's approval before it can go into main (main deploys to the live site).
-* @legencybh
+# Changes to these files need the owner's approval before they can go into main (main deploys to the live site).
+# Everything else can go live without it. The list is explained in CLAUDE.md.
+
+# Money: prices, costs, totals, payments, bank details
+/src/lib/money.js        @legencybh
+/src/lib/quote.js        @legencybh
+/src/lib/pdf.js          @legencybh
+/src/lib/orders.js       @legencybh
+/src/routes/finance.js   @legencybh
+/src/routes/quotes.js    @legencybh
+/src/routes/suppliers.js @legencybh
+/src/services.js         @legencybh
+/src/db.js               @legencybh
+/public/quote.js         @legencybh
+/views/payments.ejs      @legencybh
+/views/costs.ejs         @legencybh
+/views/quote.ejs         @legencybh
+/views/settings.ejs      @legencybh
+/views/supplier.ejs      @legencybh
+/test/money.test.js      @legencybh
+/test/superowner.test.js @legencybh
+
+# Who may do what
+/src/lib/perms.js        @legencybh
+/src/routes/admin.js     @legencybh
+/src/routes/auth.js      @legencybh
+
+# These rules, deploys and server packages
+/.github/                @legencybh
+/CLAUDE.md               @legencybh
+/scripts/                @legencybh
+/package.json            @legencybh
+/package-lock.json       @legencybh

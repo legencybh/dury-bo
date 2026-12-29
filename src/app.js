@@ -12,6 +12,7 @@ const i18n = require('./lib/i18n');
 const { icon } = require('./lib/icons');
 const { unreadCount } = require('./lib/mail');
 const { bellFor } = require('./lib/reminders');
+const { can } = require('./lib/perms');
 const push = require('./lib/push');
 
 // Display names (Chinese source text; English comes from en.json).
@@ -25,31 +26,6 @@ function cookieLang(req) {
   if (m && i18n.LANGS.includes(m[1])) return m[1];
   // No choice made yet: the language set in Settings (English unless changed).
   return i18n.pickLang(req.settings.default_lang || 'en');
-}
-
-// Who can do what. The Super Owner (one account, users.is_super) can do everything. An Owner sees everything,
-// but 'super' permissions stay with the Super Owner. Until someone is made Super Owner, every Owner has them.
-const PERMS = {
-  money_edit: ['super'], // product prices, price rules, wholesale and supplier costs, bank details
-  users_edit: ['super'],
-  backup: ['super'], // the backup file holds everyone's password hash
-  see_cost: ['owner'],
-  settings: ['owner'],
-  costs: ['owner'],
-  crm_edit: ['owner', 'sales'],
-  deal_delete: ['owner'],
-  quote_edit: ['owner', 'sales'],
-  event_edit: ['owner', 'sales', 'ops'],
-  staff_edit: ['owner', 'ops'],
-  payments: ['owner', 'sales', 'ops'],
-  supplier_edit: ['owner', 'ops'],
-};
-
-function can(user, perm) {
-  if (!user) return false;
-  const roles = PERMS[perm] || [];
-  if (roles.includes('super') && user.role === 'owner' && (user.is_super || !user.supers)) return true;
-  return roles.includes(user.role);
 }
 
 // SQLite stores UTC; show Malaysia time (UTC+8).

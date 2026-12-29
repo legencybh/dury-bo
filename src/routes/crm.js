@@ -335,6 +335,26 @@ router.post('/deals/:id/activities', async (req, res) => {
   res.redirect('/deals/' + req.params.id + '#activity');
 });
 
+// WhatsApp chat exported from the phone ("Export chat"), read in the browser and posted as text.
+// First post shows who is who; the second (with `ours`) saves the messages into the Conversation log.
+router.post('/deals/:id/whatsapp', requirePerm('crm_edit'), async (req, res) => {
+  const WA = require('../lib/whatsapp');
+  const deal = await req.db.get(`SELECT d.id, d.title, k.name contact, k.phone FROM deals d LEFT JOIN contacts k ON k.id = d.contact_id WHERE d.id = ?`, req.params.id);
+  if (!deal) return res.redirect('/deals');
+  const text = String(req.body.text || '');
+  const back = `/deals/${deal.id}#activity`;
+  if (!require('../util').waPhone(deal.phone)) { req.flash('error', '这个询问的联系人没有电话，先在编辑里填电话。'); return res.redirect(back); }
+  const msgs = WA.parseExport(text);
+  if (!msgs.length) { req.flash('error', '读不到讯息。请用手机 WhatsApp 的「导出聊天」文件（.txt 或 .zip）。'); return res.redirect(back); }
+  const people = WA.names(msgs);
+  if (req.body.ours === undefined || !people.includes(req.body.ours)) {
+    return res.render('wa_import', { title: '导入 WhatsApp 对话', deal, text, people, ours: WA.guessOurs(people, deal.contact), msgs });
+  }
+  const r = await WA.importChat(req.db, { phone: deal.phone, text, ours: req.body.ours });
+  req.flash('ok', req.t('已导入 {n} 条 WhatsApp 讯息（{m} 条之前已经有了）。', { n: r.added, m: r.total - r.added }));
+  res.redirect(back);
+});
+
 // Manual stage change. "Confirmed" only happens by accepting a quotation.
 router.post('/deals/:id/stage', async (req, res) => {
   const db = req.db;

@@ -563,3 +563,8 @@ html[data-theme="dark"] { --ph: #6e675e; }
 .ei-list .chip b { font-weight: 600; color: var(--green); margin-left: 2px; }
 .event-notes { margin-top: 14px; padding: 10px 14px; background: #fff8ec; border: 1px solid #f0dcb8; border-radius: 8px; font-size: 14px; }
 .event-notes p { margin: 4px 0; }
+/* WhatsApp chat import */
+.wa-import { margin: 10px 0 4px; font-size: 14px; }
+.wa-import summary { cursor: pointer; color: var(--green2); font-weight: 600; }
+.wa-import form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; }
+.wa-people { display: flex; flex-wrap: wrap; gap: 8px; }

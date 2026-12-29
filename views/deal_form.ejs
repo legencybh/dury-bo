@@ -5,10 +5,10 @@
   const itemRow = (p, opts = {}) => {
     const on = items[p.id] !== undefined;
     const qty = on ? items[p.id] : '';
-    return `<label class="pick${on ? ' on' : ''}" data-kind="${opts.kind || ''}" data-group="${p.cost_group || ''}">
+    return `<label class="pick${on ? ' on' : ''}" data-kind="${opts.kind || ''}" data-group="${p.cost_group || ''}"${on && !qty && locals.intake ? ' data-fill="1"' : ''}>
       <input type="checkbox" name="pick" value="${p.id}"${on ? ' checked' : ''}>
       <span class="pick-name">${esc(opts.label || p.name)}</span>
-      <input class="num pick-qty" name="qty_${p.id}" value="${qty}" inputmode="decimal" aria-label="${esc(p.name)} ${t('数量')}">
+      <input class="num pick-qty" name="qty_${p.id}" value="${locals.intake && !qty ? '' : qty}" inputmode="decimal" aria-label="${esc(p.name)} ${t('数量')}">
       <span class="pick-unit">${esc(p.unit)}</span></label>`;
   };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
@@ -21,9 +21,20 @@
   heading: t(title),
   descHtml: deal.id ? '' : esc(t("请填写所有标有 '*' 的栏位，其他栏位可以之后再补。")).replace('&#39;*&#39;', '&#39;<b class="req">*</b>&#39;'),
 }) %>
+<% const intake = locals.intake; if (intake) { %>
+<div class="card intake-bar<%= intake.missing.length ? '' : ' ok' %>">
+  <div class="intake-text"><b><%= t('已照顾客的邮件填好表格，请检查后再保存。') %></b>
+    <% if (intake.missing.length) { %><span><%= t('顾客还没说：') %><% for (const k of intake.missing) { %><em class="chip miss"><%= t(FIELD[k]) %></em><% } %></span>
+    <% } else { %><span><%= t('重要资料都齐了。') %></span><% } %></div>
+  <div class="mail-actions"><a class="btn" href="/email/<%= mail.id %>"><%= t('看原邮件') %></a>
+    <% if (intake.missing.length && intake.status === 'open') { %><a class="btn primary" href="/email/<%= mail.id %>/reply"><%= t('检查回信并发送') %></a><% } %></div>
+</div>
+<% } %>
 <form method="post" action="<%= deal.id ? '/deals/' + deal.id : '/deals' %>" class="enquiry" id="enquiryForm"
   data-kg-per-pax="<%= settings.default_kg_per_pax %>" data-cutter-max="<%= settings.cutter_max_kg %>" data-crew-pax="<%= settings.crew_pax_per_person %>">
   <%- include('partials/csrf') %>
+  <% if (intake) { %><input type="hidden" name="mail_id" value="<%= mail.id %>">
+  <script type="application/json" id="intakeData"><%- JSON.stringify({ filled: intake.filled, missing: intake.missing, quotes: intake.quotes, t: { from: t('来自邮件'), auto: t('自动填的，请检查'), missing: t('顾客还没说') } }).replace(/</g, '\\u003c') %></script><% } %>
 
   <!-- ========== Step 1 ========== -->
   <h2 class="step-title" id="step1"><%= t('Step 1 · 客户详情') %></h2>
@@ -66,7 +77,7 @@
       <label><%= t('预算 (RM)') %> <input name="budget" inputmode="decimal" value="<%= deal.budget || '' %>" placeholder="<%= t('有的话才填') %>"></label>
     </div>
 
-    <div class="block-head sub-part"><span class="badge">2</span><b><%= t('榴莲选择') %></b></div>
+    <div class="block-head sub-part"><span class="badge">2</span><b><%= t('榴莲选择') %></b><em class="chip miss" id="durianMissing" hidden><%= t('顾客还没说') %></em></div>
     <div class="picks">
       <% for (const p of cat.durian) { %><%- itemRow(p, { kind: 'durian' }) %><% } %>
     </div>
@@ -121,4 +132,5 @@
   </div>
 </form>
 <script src="/static/enquiry.js?v=<%= v %>"></script>
+<% if (intake) { %><script src="/static/intake.js?v=<%= v %>"></script><% } %>
 <%- include('partials/footer') %>

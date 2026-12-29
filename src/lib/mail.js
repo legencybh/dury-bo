@@ -2,7 +2,7 @@
 // Pulls customer emails from the company mailbox (cPanel IMAP) into the `messages` table.
 // Each enquiry's Conversation log then shows the emails whose address matches its contact's email.
 
-const KEYS = ['mail_host', 'mail_port', 'mail_user', 'mail_pass', 'mail_state', 'mail_last_sync', 'mail_last_error'];
+const KEYS = ['smtp_host', 'smtp_port', 'mail_host', 'mail_port', 'mail_user', 'mail_pass', 'mail_state', 'mail_last_sync', 'mail_last_error'];
 const FIRST_SYNC_DAYS = 30; // the first sync only reaches this far back
 const MAX_PER_RUN = 200;
 const MAX_BODY = 20000;
@@ -12,6 +12,8 @@ async function getMailSettings(db) {
   const rows = await db.all(`SELECT key, value FROM settings WHERE key IN (${KEYS.map(() => '?').join(',')})`, ...KEYS);
   const s = Object.fromEntries(rows.map((r) => [r.key, r.value]));
   return { host: s.mail_host || '', port: Number(s.mail_port) || 993, user: s.mail_user || '', pass: s.mail_pass || '',
+    // Sending: the same server, port 465, unless set otherwise.
+    smtpHost: s.smtp_host || s.mail_host || '', smtpPort: Number(s.smtp_port) || 465,
     state: safeJson(s.mail_state), lastSync: s.mail_last_sync || '', lastError: s.mail_last_error || '' };
 }
 
@@ -66,10 +68,10 @@ async function recordEmail(db, m, own) {
   const extId = 'email:' + (m.messageId || `${m.folder}:${m.uid}`);
   const full = fullText(m.text);
   const files = JSON.stringify(m.attachments || []);
-  const r = await db.run(`INSERT OR IGNORE INTO messages (channel, direction, ext_id, addr, name, subject, body, sent_at, full_text, attachments, read_at)
-    VALUES ('email', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, m.direction, extId, lower(party.address), party.name || null,
+  const r = await db.run(`INSERT OR IGNORE INTO messages (channel, direction, ext_id, addr, name, subject, body, sent_at, full_text, attachments, read_at, bulk)
+    VALUES ('email', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, m.direction, extId, lower(party.address), party.name || null,
   m.subject || null, cleanBody(m.text), sqlTime(m.date), full, files,
-  m.direction === 'in' && !m.old ? null : sqlTime(new Date()));
+  m.direction === 'in' && !m.old ? null : sqlTime(new Date()), m.bulk ? 1 : 0);
   if (Number(r.changes || 0) > 0) return true;
   // Already saved before full_text existed: fill it in (and the preview, if it was empty).
   await db.run(`UPDATE messages SET full_text = ?, attachments = ?, body = CASE WHEN COALESCE(body, '') = '' THEN ? ELSE body END
@@ -125,6 +127,14 @@ async function plainText(p) {
   return again.text || '';
 }
 
+// Newsletters and automatic emails say so in their headers.
+function isBulk(p) {
+  const h = p.headers || new Map();
+  const v = (k) => String(h.get(k) || '').toLowerCase();
+  const l = h.get('list');
+  return !!(l && l.unsubscribe) || /bulk|list|junk/.test(v('precedence')) || (!!v('auto-submitted') && v('auto-submitted') !== 'no');
+}
+
 // Real IMAP connection (imapflow + mailparser), wrapped in the small interface syncMail uses.
 async function imapConnect(cfg) {
   const { ImapFlow } = require('imapflow');
@@ -132,10 +142,15 @@ async function imapConnect(cfg) {
   const imap = new ImapFlow({ host: cfg.host, port: cfg.port, secure: cfg.port === 993, auth: { user: cfg.user, pass: cfg.pass }, logger: false });
   await imap.connect();
   let lock = null;
+  const sentBox = async () => {
+    const list = await imap.list();
+    return list.find((b) => b.specialUse === '\\Sent') || list.find((b) => /^(inbox\.)?sent( items| messages)?$/i.test(b.path));
+  };
   return {
+    // Keep a copy of an email sent from here in the mailbox's Sent folder.
+    async saveSent(raw) { const sent = await sentBox(); if (sent) await imap.append(sent.path, raw, ['\\Seen']); },
     async folders() {
-      const list = await imap.list();
-      const sent = list.find((b) => b.specialUse === '\\Sent') || list.find((b) => /^(inbox\.)?sent( items| messages)?$/i.test(b.path));
+      const sent = await sentBox();
       return [{ path: 'INBOX', direction: 'in' }, ...(sent ? [{ path: sent.path, direction: 'out' }] : [])];
     },
     async open(path) {
@@ -152,7 +167,7 @@ async function imapConnect(cfg) {
         if (!msg || !msg.source) continue;
         const p = await simpleParser(msg.source);
         const list = (a) => (a && a.value ? a.value : []).map((x) => ({ address: x.address, name: x.name }));
-        out.push({ uid, messageId: p.messageId, from: list(p.from), to: list(p.to), cc: list(p.cc), subject: p.subject, text: await plainText(p), date: p.date,
+        out.push({ uid, messageId: p.messageId, from: list(p.from), to: list(p.to), cc: list(p.cc), subject: p.subject, text: await plainText(p), date: p.date, bulk: isBulk(p),
           // Names only; pictures inside the text (logos in signatures) are left out.
           attachments: (p.attachments || []).filter((a) => !a.related).map((a) => ({ name: a.filename || a.contentType || 'file', size: a.size || 0 })) });
       }
@@ -160,6 +175,30 @@ async function imapConnect(cfg) {
     },
     async close() { if (lock) lock.release(); await imap.logout(); },
   };
+}
+
+// Send one plain-text email from the company mailbox and keep a copy in Sent and in the Conversation log.
+// Only called when a person presses Send. `transport` and `connect` can be swapped in tests.
+async function sendMail(db, { to, name, subject, text, replyTo }, { transport, connect = imapConnect } = {}) {
+  const cfg = await getMailSettings(db);
+  if (!cfg.smtpHost || !cfg.user || !cfg.pass) throw new Error('mailbox not set up');
+  const nodemailer = require('nodemailer');
+  const messageId = `<${require('crypto').randomBytes(16).toString('hex')}@${domainOf(cfg.user)}>`;
+  const date = new Date();
+  // Built once, so the customer's copy and the Sent copy are the same.
+  const { message } = await nodemailer.createTransport({ streamTransport: true, buffer: true, newline: 'windows' })
+    .sendMail({ from: { name: 'Dury Dury', address: cfg.user }, to: { name: name || '', address: to }, subject, text, date, messageId, ...(replyTo ? { inReplyTo: replyTo, references: replyTo } : {}) });
+  const smtp = transport || nodemailer.createTransport({ host: cfg.smtpHost, port: cfg.smtpPort, secure: cfg.smtpPort === 465, requireTLS: cfg.smtpPort !== 465,
+    auth: { user: cfg.user, pass: cfg.pass }, connectionTimeout: 20000, greetingTimeout: 20000, socketTimeout: 40000 });
+  await smtp.sendMail({ envelope: { from: cfg.user, to: [to] }, raw: message });
+  // It has gone out: nothing after this point may report a failure (someone would send it again).
+  let client;
+  try {
+    await recordEmail(db, { direction: 'out', messageId, to: [{ address: to, name }], subject, text, date }, cfg.user);
+    client = await connect(cfg);
+    await client.saveSent(message);
+  } catch (e) { console.error('sent, but no copy saved', e.message); }
+  if (client) await client.close().catch(() => {});
 }
 
 // Customer emails nobody has opened yet.
@@ -178,4 +217,4 @@ async function messagesFor(db, contact) {
   return out;
 }
 
-module.exports = { getMailSettings, setSetting, syncMail, recordEmail, cleanBody, textToHtml, plainText, unreadCount, messagesFor, sqlTime };
+module.exports = { sendMail, getMailSettings, setSetting, syncMail, recordEmail, cleanBody, textToHtml, plainText, unreadCount, messagesFor, sqlTime };

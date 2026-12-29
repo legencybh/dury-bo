@@ -74,6 +74,7 @@ async function createApp(db) {
   // Changes on every restart, so browsers fetch new CSS/JS after an update.
   app.locals.v = Date.now().toString(36);
   app.locals.ET = require('./lib/eventtime');
+  app.locals.FIELD = require('./lib/fieldnames');
 
   // Same amount-in-words code in the browser as on the server.
   const moneySrc = require('fs').readFileSync(path.join(__dirname, 'lib', 'money.js'), 'utf8');
@@ -177,7 +178,10 @@ async function createApp(db) {
     const want = Buffer.from(await push.cronKey(db));
     const got = Buffer.from(String(req.query.key || ''));
     if (got.length !== want.length || !crypto.timingSafeEqual(got, want)) return res.status(403).send('bad key');
-    res.json(await require('./lib/mail').syncMail(db));
+    const r = await require('./lib/mail').syncMail(db);
+    const intake = await require('./lib/intake').processNew(db);
+    if (intake.enquiries) await push.pushDue(db); // tell the team now, not at the next 15-minute round
+    res.json({ ...r, ...intake });
   });
 
   app.use(require('./routes/auth'));

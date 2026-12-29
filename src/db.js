@@ -244,6 +244,29 @@ CREATE TABLE IF NOT EXISTS messages (
   sent_at TEXT NOT NULL,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+-- What the system read from an incoming email (Add New Enquiry is filled from this).
+-- status: reading | skip (known customer, newsletter) | no (not an enquiry) | open | asked (we replied) | merged (a later email took over) | done (enquiry saved) | ignored
+CREATE TABLE IF NOT EXISTS mail_intake (
+  message_id INTEGER PRIMARY KEY REFERENCES messages(id) ON DELETE CASCADE,
+  addr TEXT NOT NULL,
+  status TEXT NOT NULL,
+  engine TEXT,
+  data TEXT,
+  deal_id INTEGER REFERENCES deals(id) ON DELETE SET NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_intake_addr ON mail_intake(addr, status);
+-- One reply per incoming email. Only a person pressing Send moves it from draft to sent.
+CREATE TABLE IF NOT EXISTS mail_drafts (
+  message_id INTEGER PRIMARY KEY REFERENCES messages(id) ON DELETE CASCADE,
+  subject TEXT NOT NULL,
+  body TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'draft',
+  sent_by INTEGER REFERENCES users(id),
+  sent_at TEXT,
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
 CREATE INDEX IF NOT EXISTS idx_messages_addr ON messages(channel, addr, sent_at);
 CREATE INDEX IF NOT EXISTS idx_deals_stage ON deals(stage);
 CREATE INDEX IF NOT EXISTS idx_quotes_deal ON quotations(deal_id);
@@ -353,6 +376,8 @@ const ADDED_COLUMNS = [
   ['messages', 'attachments', 'TEXT'],
   // When someone first opened the email; empty = unread.
   ['messages', 'read_at', 'TEXT'],
+  // 1 = newsletter or automatic email (from its headers): never read as an enquiry.
+  ['messages', 'bulk', 'INTEGER'],
 ];
 
 // Lines printed under an item on the quotation, by product name.
@@ -428,6 +453,8 @@ async function migrate(db) {
     await db.run(`UPDATE messages SET read_at = datetime('now') WHERE channel = 'email' AND read_at IS NULL`);
     await db.run(`INSERT INTO settings (key, value) VALUES ('mail_full_text_v1', '1')`);
   }
+  // Emails already here when this feature arrives are not announced one by one; they are read when someone opens the form.
+  await db.run(`INSERT OR IGNORE INTO settings (key, value) VALUES ('intake_after_id', (SELECT COALESCE(MAX(id), 0) FROM messages))`);
 }
 
 // Turn positional args or one named-args object into what libsql expects.

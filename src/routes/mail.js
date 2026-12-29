@@ -4,6 +4,9 @@ const express = require('express');
 const { requirePerm } = require('../app');
 const { str, int, waPhone } = require('../util');
 const Mail = require('../lib/mail');
+const Intake = require('../lib/intake');
+const E = require('../lib/enquiry');
+const dates = require('../lib/dates');
 const WaCloud = require('../lib/wacloud');
 
 const router = express.Router();
@@ -15,6 +18,13 @@ router.get('/email', requirePerm('crm_edit'), async (req, res) => {
     FROM messages m WHERE m.channel = 'email' ORDER BY m.sent_at DESC LIMIT 200`);
   for (const m of rows) {
     m.deal = m.contact_id ? await db.get('SELECT id, title FROM deals WHERE contact_id = ? ORDER BY id DESC LIMIT 1', m.contact_id) : null;
+  }
+  // What was read from each email: how many details are still missing.
+  const cat = await E.catalogue(db);
+  const read = Object.fromEntries((await db.all(`SELECT * FROM mail_intake WHERE status IN ('open', 'asked')`)).map((i) => [i.message_id, i]));
+  for (const m of rows) {
+    const i = read[m.id];
+    if (i) m.intake = { status: i.status, missing: Intake.missing(JSON.parse(i.data), cat).length };
   }
   const cfg = await Mail.getMailSettings(db);
   res.set('Cache-Control', 'no-store'); // going Back from an email must show it as read
@@ -36,13 +46,88 @@ router.get('/email/:id', requirePerm('crm_edit'), async (req, res, next) => {
     res.locals.mailUnread = await Mail.unreadCount(db);
   }
   res.locals.navPath = '/email';
-  res.render('email_view', { title: '邮件', m, deal, files, bodyHtml: Mail.textToHtml(m.full_text || m.body) });
+  const intake = await Intake.getIntake(db, m.id);
+  const cat = await E.catalogue(db);
+  if (intake && intake.data) {
+    intake.missing = Intake.missing(intake.data, cat);
+    intake.products = [...cat.durian, ...cat.fruit, ...cat.service].filter((p) => intake.data.items[p.id] !== undefined).map((p) => p.name);
+    if (intake.deal_id) intake.deal = await db.get('SELECT id, title FROM deals WHERE id = ?', intake.deal_id);
+  }
+  const draft = await db.get('SELECT d.*, u.name sender FROM mail_drafts d LEFT JOIN users u ON u.id = d.sent_by WHERE d.message_id = ?', m.id);
+  res.render('email_view', { title: '邮件', m, deal, intake, draft, files, bodyHtml: Mail.textToHtml(m.full_text || m.body) });
+});
+
+// ---------- Reply to a customer's email ----------
+// The text may have been prepared by the system; it goes out only from the Send button on this page.
+const incoming = (db, id) => (/^\d+$/.test(id) ? db.get(`SELECT * FROM messages WHERE id = ? AND channel = 'email' AND direction = 'in'`, Number(id)) : null);
+
+router.get('/email/:id/reply', requirePerm('crm_edit'), async (req, res, next) => {
+  const m = await incoming(req.db, req.params.id);
+  if (!m) return next();
+  let draft = await req.db.get('SELECT * FROM mail_drafts WHERE message_id = ?', m.id);
+  if (!draft) draft = { status: 'draft', ...Intake.draftFor(m, null, await E.catalogue(req.db), req.settings) };
+  if (draft.status === 'sent') return res.redirect('/email/' + m.id);
+  const intake = await Intake.getIntake(req.db, m.id);
+  const cfg = await Mail.getMailSettings(req.db);
+  res.locals.navPath = '/email';
+  res.render('email_reply', { title: '回复邮件', m, draft, from: cfg.user, prepared: !!(intake && intake.data && ['open', 'asked'].includes(intake.status)), bodyHtml: Mail.textToHtml(m.full_text || m.body) });
+});
+
+router.post('/email/:id/reply', requirePerm('crm_edit'), async (req, res, next) => {
+  const db = req.db;
+  const m = await incoming(db, req.params.id);
+  if (!m) return next();
+  const back = `/email/${m.id}/reply`;
+  const subject = (str(req.body.subject) || 'Re:').replace(/[\r\n]+/g, ' ').slice(0, 300);
+  const body = String(req.body.body || '').replace(/\r\n?/g, '\n').trim().slice(0, 50000);
+  // Being sent by someone else right now, or already sent: change nothing. "sending" for over 5 minutes means the app stopped halfway.
+  const free = `(status = 'draft' OR (status = 'sending' AND updated_at < datetime('now', '-5 minutes')))`;
+  const saved = await db.run(`INSERT INTO mail_drafts (message_id, subject, body) VALUES (?, ?, ?)
+    ON CONFLICT(message_id) DO UPDATE SET subject = excluded.subject, body = excluded.body, updated_at = datetime('now'), status = 'draft' WHERE ${free}`, m.id, subject, body);
+  if (!Number(saved.changes)) { req.flash('error', '这封回信已经寄出，或者正在寄出。'); return res.redirect('/email/' + m.id); }
+  if (req.body.action !== 'send') { req.flash('ok', '草稿已保存，还没有寄出。'); return res.redirect(back); }
+  if (!body) { req.flash('error', '回信没有内容。'); return res.redirect(back); }
+  const claim = await db.run(`UPDATE mail_drafts SET status = 'sending', updated_at = datetime('now') WHERE message_id = ? AND status = 'draft'`, m.id);
+  if (!Number(claim.changes)) { req.flash('error', '这封回信已经寄出，或者正在寄出。'); return res.redirect('/email/' + m.id); }
+  const quoted = String(m.full_text || m.body || '').slice(0, 20000).split('\n').map((l) => '> ' + l).join('\n');
+  try {
+    // Always to the address the email came from, never one posted by the page.
+    await Mail.sendMail(db, { to: m.addr, name: m.name, subject, text: `${body}\n\nOn ${dates.display(Intake.sentDay(m))}, ${m.name || ''} <${m.addr}> wrote:\n${quoted}\n`,
+      replyTo: /^email:<.+>$/.test(m.ext_id) ? m.ext_id.slice(6) : null }, req.app.locals.mailOpts);
+  } catch (e) {
+    await db.run(`UPDATE mail_drafts SET status = 'draft', updated_at = datetime('now') WHERE message_id = ?`, m.id);
+    req.flash('error', req.t('没有寄出：{e}', { e: e.message === 'mailbox not set up' ? req.t('还没连上公司邮箱。') : e.message }));
+    return res.redirect(back);
+  }
+  await db.run(`UPDATE mail_drafts SET status = 'sent', sent_by = ?, sent_at = datetime('now'), updated_at = datetime('now') WHERE message_id = ?`, req.user.id, m.id);
+  await Intake.asked(db, m.id);
+  req.flash('ok', req.t('已寄给 {x}。', { x: m.addr }));
+  res.redirect('/email/' + m.id);
+});
+
+router.post('/email/:id/ignore', requirePerm('crm_edit'), async (req, res) => {
+  await Intake.ignore(req.db, Number(req.params.id) || 0);
+  res.redirect('/email');
+});
+
+// AI that reads the emails (optional). The key is never shown again.
+router.post('/settings/ai', requirePerm('settings'), async (req, res) => {
+  if (req.body.remove) { await Mail.setSetting(req.db, 'ai_key', ''); await Mail.setSetting(req.db, 'ai_last_error', ''); req.flash('ok', '已关掉 AI，改用免费规则。'); } else if (str(req.body.ai_key)) {
+    await Mail.setSetting(req.db, 'ai_key', str(req.body.ai_key));
+    await Mail.setSetting(req.db, 'ai_last_error', '');
+    req.flash('ok', 'AI key 已保存，新邮件会用 AI 来读。');
+  }
+  res.redirect('/settings#ai');
 });
 
 router.post('/settings/mail', requirePerm('settings'), async (req, res) => {
   const b = req.body;
   await Mail.setSetting(req.db, 'mail_host', str(b.mail_host) || '');
   await Mail.setSetting(req.db, 'mail_port', int(b.mail_port) || 993);
+  if (b.smtp_port !== undefined) {
+    await Mail.setSetting(req.db, 'smtp_host', str(b.smtp_host) || '');
+    await Mail.setSetting(req.db, 'smtp_port', int(b.smtp_port) || 465);
+  }
   const user = str(b.mail_user) || '';
   const old = await Mail.getMailSettings(req.db);
   if (user !== old.user) await Mail.setSetting(req.db, 'mail_state', '{}'); // another mailbox: start again
@@ -55,6 +140,7 @@ router.post('/settings/mail', requirePerm('settings'), async (req, res) => {
 
 router.post('/settings/mail/sync', requirePerm('settings'), async (req, res) => {
   const r = await Mail.syncMail(req.db);
+  if (!r.skipped) await Intake.processNew(req.db);
   if (r.skipped) req.flash('error', '请先填好邮箱设定。');
   else if (r.error) req.flash('error', req.t('连不上邮箱：{e}', { e: r.error }));
   else req.flash('ok', req.t('邮箱同步好了：新加 {n} 封邮件。', { n: r.added }));

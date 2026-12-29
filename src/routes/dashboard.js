@@ -4,6 +4,7 @@ const { can } = require('../app');
 const dates = require('../lib/dates');
 const C = require('../lib/constants');
 const { waPhone } = require('../util');
+const { linkFor } = require('../lib/reminders');
 
 const router = express.Router();
 
@@ -30,6 +31,7 @@ function reminderTag(key) {
   if (/:qualify$/.test(k)) return { tag: '补资料', tone: 'grey' };
   if (/:recall$/.test(k)) return { tag: '回访', tone: 'orange' };
   if (/:anniv$/.test(k)) return { tag: '周年回访', tone: 'orange' };
+  if (/^mail:/.test(k)) return { tag: '新邮件', tone: 'orange' };
   if (/^event:/.test(k)) return { tag: '活动', tone: 'green' };
   return { tag: '提醒', tone: 'grey' };
 }
@@ -64,10 +66,11 @@ router.get('/', async (req, res) => {
   const reminders = await db.all(`SELECT r.*, ${contactCols} FROM reminders r LEFT JOIN deals d ON d.id = r.deal_id ${contactJoin}
     WHERE r.done = 0 AND r.due_date <= ? ORDER BY r.due_date LIMIT 60`, today);
   for (const r of reminders) {
+    if (/^mail:/.test(r.auto_key || '') && !can(req.user, 'crm_edit')) continue; // emails are for owner and sales
     const t = reminderTag(r.auto_key);
     todo.push({
       ...t, text: `${r.company || r.deal || ''}${r.company || r.deal ? ' · ' : ''}${r.title}`, late: r.due_date < today ? r.due_date : null,
-      dealId: r.deal_id, reminderId: r.id, wa: ['跟进', '收订金', '收尾款', '回访', '周年回访', '补资料'].includes(t.tag) ? waLink(r.phone, [r.salutation, r.contact].filter(Boolean).join(' ')) : null,
+      dealId: r.deal_id, href: /^mail:/.test(r.auto_key || '') ? linkFor(r) : null, reminderId: r.id, wa: ['跟进', '收订金', '收尾款', '回访', '周年回访', '补资料'].includes(t.tag) ? waLink(r.phone, [r.salutation, r.contact].filter(Boolean).join(' ')) : null,
     });
   }
   const expiring = await db.all(`SELECT q.id, q.number, q.version, q.valid_until, ${contactCols}, d.id deal_id FROM quotations q

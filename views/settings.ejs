@@ -123,6 +123,8 @@
     <label><%= t('端口') %> <input name="mail_port" inputmode="numeric" value="<%= mail.port %>"></label>
     <label><%= t('邮箱地址') %> <input name="mail_user" type="email" value="<%= mail.user %>" placeholder="event@durydury.com"></label>
     <label><%= t('邮箱密码') %> <input name="mail_pass" type="password" autocomplete="new-password" placeholder="<%= mail.pass ? t('已保存，不改就留空') : '' %>"></label>
+    <label><%= t('寄信服务器（SMTP，空着就和收信一样）') %> <input name="smtp_host" value="<%= settings.smtp_host || '' %>" placeholder="<%= mail.host %>"></label>
+    <label><%= t('寄信端口') %> <input name="smtp_port" inputmode="numeric" value="<%= mail.smtpPort %>"></label>
     <div class="wide"><button class="primary"><%= t('保存') %></button></div>
   </form>
   <form method="post" action="/settings/mail/sync" style="margin-top:10px">
@@ -132,6 +134,17 @@
   </form>
   <p class="small" style="margin-top:12px"><%= t('在 cPanel › Cron Jobs 加一个「每 5 分钟」的定时任务，命令是：') %></p>
   <input class="wide" readonly value="<%= mailCron %>" onclick="this.select()" style="width:100%;font-family:monospace">
+</section>
+<section class="card" id="ai">
+  <h2><%= t('自动读邮件（AI）') %></h2>
+  <p class="muted small"><%= t('新邮件进来时，系统会读出询问资料、填好表格，并写好问顾客的回信。系统不会自己寄出，一定要有人按「发送」。') %></p>
+  <p class="small"><b><%= settings.ai_key ? t('现在用：Claude AI') : t('现在用：免费规则') %></b><% if (settings.ai_last_error) { %> · <span style="color:var(--red)"><%= t('AI 上次读不到，改用了免费规则：') %><%= settings.ai_last_error %></span><% } %></p>
+  <form method="post" action="/settings/ai" class="grid-form cols-2" autocomplete="off">
+    <%- include('partials/csrf') %>
+    <label class="wide"><%= t('Claude API key（要用 AI 才填）') %> <input name="ai_key" type="password" autocomplete="new-password" placeholder="<%= settings.ai_key ? t('已保存，不改就留空') : 'sk-ant-...' %>">
+      <span class="hint"><%= t('填了 key，邮件内容会传给 Anthropic 来读，按用量收费。') %></span></label>
+    <div class="wide"><button class="primary"><%= t('保存') %></button><% if (settings.ai_key) { %> <button name="remove" value="1"><%= t('关掉 AI') %></button><% } %></div>
+  </form>
 </section>
 <section class="card" id="whatsapp">
   <h2><%= t('WhatsApp 官方 API') %></h2>

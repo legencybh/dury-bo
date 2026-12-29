@@ -78,7 +78,7 @@
       <div class="pop-head"><b><%= L('提醒', 'Reminders') %></b><span><%= roleName %> · <%= bell.count %> <%= L('项', 'due') %></span></div>
       <% if (!bell.items.length) { %><p class="pop-empty"><%= L('目前没有到期的提醒。', 'No reminders due right now.') %></p><% } %>
       <% for (const r of bell.items) { const late = r.due_date < today; %>
-        <a class="pop-item" href="<%= r.deal_id ? '/deals/' + r.deal_id : '/reminders' %>"><span class="dot <%= late ? 'red' : 'orange' %>"></span><span><b><%= t(r.title) %></b><small><%= r.company || r.deal || '' %><%= (r.company || r.deal) ? ' · ' : '' %><%= late ? L('逾期', 'Overdue') + ' ' + d(r.due_date) : L('今天', 'Today') %></small></span></a>
+        <a class="pop-item" href="<%= r.href %>"><span class="dot <%= late ? 'red' : 'orange' %>"></span><span><b><%= t(r.title) %></b><small><%= r.company || r.deal || '' %><%= (r.company || r.deal) ? ' · ' : '' %><%= late ? L('逾期', 'Overdue') + ' ' + d(r.due_date) : L('今天', 'Today') %></small></span></a>
       <% } %>
       <button type="button" class="pop-push" id="pushBtn" hidden data-csrf="<%= csrf %>"
         data-off="<%= L('🔔 开启电脑通知', '🔔 Turn on desktop notifications') %>"

@@ -2,6 +2,7 @@
 // Incoming enquiry email -> values for the Add New Enquiry form, the list of what the customer left out,
 // a reply that asks for it (a draft: only a person can send it, see routes/mail.js), and a reminder for the team.
 const C = require('./constants');
+const ACTIVE = C.withOldStages(C.PIPELINE_STAGES);
 const dates = require('./dates');
 const E = require('./enquiry');
 const R = require('./reminders');
@@ -179,7 +180,7 @@ async function processNew(db, opts = {}) {
       ON CONFLICT(message_id) DO UPDATE SET updated_at = datetime('now') WHERE status = 'reading' AND updated_at < datetime('now', '-10 minutes')`, m.id, m.addr);
     if (!Number(claim.changes)) continue;
     const prior = await earlier(db, m);
-    const active = await db.get(`SELECT 1 x FROM deals d JOIN contacts k ON k.id = d.contact_id WHERE lower(k.email) = ? AND d.stage IN (${C.PIPELINE_STAGES.map(() => '?').join(',')}) LIMIT 1`, m.addr, ...C.PIPELINE_STAGES);
+    const active = await db.get(`SELECT 1 x FROM deals d JOIN contacts k ON k.id = d.contact_id WHERE lower(k.email) = ? AND d.stage IN (${ACTIVE.map(() => '?').join(',')}) LIMIT 1`, m.addr, ...ACTIVE);
     // Customers with an enquiry in progress: the email is already in its Conversation log.
     if (!prior && (active || m.bulk || SKIP_ADDR.test(m.addr))) { await save(db, m, 'skip'); continue; }
     let res = await read(db, m, cat, opts);

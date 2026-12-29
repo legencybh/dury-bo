@@ -1,7 +1,7 @@
 'use strict';
 const express = require('express');
 const { requirePerm, can } = require('../app');
-const { str, num, int, list } = require('../util');
+const { str, num, int, list, waPhone } = require('../util');
 const C = require('../lib/constants');
 const dates = require('../lib/dates');
 const R = require('../lib/reminders');
@@ -91,6 +91,13 @@ const SORTS = {
   recall: 'COALESCE(d.recall_date, \'9999\')', due: 'due',
 };
 
+// Number for the WhatsApp button on the list. '' when there is no phone, or when the text cannot be one
+// phone number (too short, or two numbers typed in one box), so the button never opens a wrong chat.
+function waNumber(phone) {
+  const p = waPhone(String(phone || '').trim().replace(/^00/, '+'));
+  return /^[1-9]\d{7,14}$/.test(p) ? p : '';
+}
+
 async function dealsPage(req, res, tab, extra = {}) {
   const db = req.db;
   const query = { ...req.query, ...extra };
@@ -124,6 +131,7 @@ async function dealsPage(req, res, tab, extra = {}) {
   const page = Math.min(pages, Math.max(1, parseInt(query.page, 10) || 1));
   const order = `ORDER BY ${SORTS[sort]} ${dir}, d.id DESC`;
   const rows = await db.all(`SELECT d.* ${base} ${order} LIMIT ${PAGE_SIZE} OFFSET ${(page - 1) * PAGE_SIZE}`, ...args);
+  for (const r of rows) r.wa = waNumber(r.phone);
   const users = await db.all('SELECT id, name FROM users WHERE active = 1 ORDER BY name');
   res.render('deals', {
     title: tab.label, tab, tabs: DEAL_TABS, rows, stats, page, pages, pageSize: PAGE_SIZE,

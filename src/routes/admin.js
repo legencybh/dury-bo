@@ -100,7 +100,7 @@ router.post('/users/:id', requirePerm('users_edit'), async (req, res) => {
 // Download every table as one JSON file (restore with scripts/restore.js).
 router.get('/backup', requirePerm('backup'), async (req, res) => {
   const tables = ['users', 'settings', 'companies', 'contacts', 'deals', 'activities', 'products', 'daily_costs', 'quotations',
-    'quotation_items', 'events', 'staff', 'event_staff', 'payments', 'reminders'];
+    'quotation_items', 'events', 'staff', 'event_staff', 'payments', 'invoices', 'reminders']; // files (invoice PDFs, slips) are left out: too big for this backup
   const dump = { app: 'dury-bo', exported_at: new Date().toISOString(), tables: {} };
   for (const t of tables) dump.tables[t] = await req.db.all(`SELECT * FROM ${t}`);
   res.setHeader('Content-Disposition', `attachment; filename="dury-backup-${dates.today()}.json"`);

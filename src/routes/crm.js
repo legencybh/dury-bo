@@ -6,7 +6,7 @@ const C = require('../lib/constants');
 const dates = require('../lib/dates');
 const R = require('../lib/reminders');
 const E = require('../lib/enquiry');
-const { setStage, logActivity, refreshPaid, quoteLabel, resolveCustomer } = require('../services');
+const { setStage, logActivity, refreshPaid, dealPayments, quoteLabel, resolveCustomer } = require('../services');
 
 const router = express.Router();
 
@@ -270,7 +270,7 @@ router.get('/deals/:id', async (req, res) => {
     ...(await Mail.messagesFor(db, deal)).map((m) => ({ type: 'message', at: m.sent_at, m })),
   ].sort((x, y) => (x.at < y.at ? 1 : x.at > y.at ? -1 : 0));
   const reminders = await db.all('SELECT * FROM reminders WHERE deal_id = ? AND done = 0 ORDER BY due_date', deal.id);
-  const payments = await db.all('SELECT * FROM payments WHERE deal_id = ? ORDER BY id', deal.id);
+  const payments = await dealPayments(db, deal.id);
   const event = await db.get('SELECT * FROM events WHERE deal_id = ?', deal.id);
   const recallDefault = R.recallDate(req.settings, deal.event_date);
   const items = await E.itemRows(db, deal.id);

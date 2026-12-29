@@ -76,3 +76,52 @@ test('WhatsApp webhook: Meta check, signature, messages land in the Conversation
   assert.match(r.text, /Hannover-re|Elvina Ting/);
   assert.match(r.text, new RegExp(`/deals/${id}#activity`));
 });
+
+test('Connect WhatsApp: code -> token, subscribe, contacts + history sync', async (t) => {
+  const http = require('http');
+  const calls = [];
+  const stub = http.createServer((req, res) => {
+    let body = '';
+    req.on('data', (c) => { body += c; });
+    req.on('end', () => {
+      const u = new URL(req.url, 'http://x');
+      calls.push(`${req.method} ${u.pathname}${body ? ' ' + JSON.parse(body).sync_type : ''}`);
+      res.setHeader('content-type', 'application/json');
+      if (u.pathname === '/oauth/access_token') {
+        if (u.searchParams.get('code') !== 'CODE1' || u.searchParams.get('client_secret') !== 'shh') { res.statusCode = 400; return res.end(JSON.stringify({ error: { message: 'bad code' } })); }
+        return res.end(JSON.stringify({ access_token: 'BIZTOKEN' }));
+      }
+      if (req.headers.authorization !== 'Bearer BIZTOKEN') { res.statusCode = 401; return res.end('{}'); }
+      if (u.pathname === '/555/subscribed_apps') return res.end('{"success":true}');
+      if (u.pathname === '/777') return res.end(JSON.stringify({ display_phone_number: '+60 11-1302 9885', verified_name: 'Dury Dury', is_on_biz_app: true }));
+      if (u.pathname === '/777/smb_app_data') return res.end(JSON.stringify({ request_id: 'req-' + JSON.parse(body).sync_type }));
+      res.statusCode = 404; res.end('{}');
+    });
+  });
+  await new Promise((r) => stub.listen(0, r));
+  process.env.WA_GRAPH_URL = `http://127.0.0.1:${stub.address().port}`;
+  const app = await startApp();
+  t.after(async () => { delete process.env.WA_GRAPH_URL; stub.close(); await app.close(); });
+  const u = client(app.base);
+  await u.get('/setup');
+  await u.post('/setup', { name: 'CC', username: 'cc', password: 'secret123' });
+  let r = await u.get('/settings');
+  assert.doesNotMatch(r.text, /id="waConnect"/, 'no button until App ID, secret and config are saved');
+  await u.post('/settings/whatsapp', { wa_app_id: '2657825188062214', wa_app_secret: 'shh', wa_config_id: '999' });
+  r = await u.get('/settings');
+  assert.match(r.text, /id="waConnect"/);
+  assert.match(r.text, /config_id: "999"/);
+
+  r = await u.post('/settings/whatsapp/connect', { code: 'BAD', waba_id: '555', phone_number_id: '777' });
+  assert.strictEqual(r.status, 400);
+  r = await u.post('/settings/whatsapp/connect', { code: 'CODE1', waba_id: '555', phone_number_id: '777' });
+  assert.strictEqual(r.status, 200, r.text);
+  const cfg = await W.getWaSettings(app.db);
+  assert.strictEqual(cfg.token, 'BIZTOKEN');
+  assert.strictEqual(cfg.phoneId, '777');
+  assert.strictEqual(cfg.businessPhone, '601113029885');
+  assert.deepStrictEqual(JSON.parse(cfg.sync), { smb_app_state_sync: 'req-smb_app_state_sync', history: 'req-history' });
+  assert.ok(calls.includes('POST /555/subscribed_apps'));
+  r = await u.get('/settings');
+  assert.match(r.text, /已连接：\+601113029885/);
+});

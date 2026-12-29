@@ -61,6 +61,17 @@ router.get('/whatsapp', requirePerm('crm_edit'), async (req, res) => {
   res.render('whatsapp_inbox', { title: 'WhatsApp', rows, cfg, ready: !!(cfg.appSecret && cfg.phoneId) });
 });
 
+// The "Connect WhatsApp" popup finished: finish the connection on the server (fetch from the Settings page).
+router.post('/settings/whatsapp/connect', requirePerm('settings'), async (req, res) => {
+  try {
+    const info = await WaCloud.connect(req.db, { code: String(req.body.code || ''), wabaId: req.body.waba_id, phoneId: req.body.phone_number_id });
+    res.json({ ok: true, info });
+  } catch (e) {
+    await WaCloud.setSetting(req.db, 'wa_last_error', String(e.message || e).slice(0, 300));
+    res.status(400).json({ ok: false, error: String(e.message || e) });
+  }
+});
+
 router.post('/settings/whatsapp', requirePerm('settings'), async (req, res) => {
   const b = req.body;
   await WaCloud.setSetting(req.db, 'wa_phone_id', (str(b.wa_phone_id) || '').replace(/\D/g, ''));
@@ -68,6 +79,8 @@ router.post('/settings/whatsapp', requirePerm('settings'), async (req, res) => {
   // Secrets are never shown again; leaving the box empty keeps the saved one.
   if (b.wa_app_secret) await WaCloud.setSetting(req.db, 'wa_app_secret', String(b.wa_app_secret).trim());
   if (b.wa_token) await WaCloud.setSetting(req.db, 'wa_token', String(b.wa_token).trim());
+  await WaCloud.setSetting(req.db, 'wa_app_id', (str(b.wa_app_id) || '').replace(/\D/g, ''));
+  await WaCloud.setSetting(req.db, 'wa_config_id', (str(b.wa_config_id) || '').replace(/\D/g, ''));
   req.flash('ok', 'WhatsApp 设定已保存。');
   res.redirect('/settings#whatsapp');
 });

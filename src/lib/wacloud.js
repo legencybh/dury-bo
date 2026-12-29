@@ -8,7 +8,8 @@
 const crypto = require('crypto');
 const { waPhone } = require('../util');
 
-const KEYS = ['wa_verify_token', 'wa_app_secret', 'wa_token', 'wa_phone_id', 'wa_business_phone', 'wa_last_event', 'wa_last_error'];
+const KEYS = ['wa_verify_token', 'wa_app_secret', 'wa_token', 'wa_phone_id', 'wa_business_phone', 'wa_last_event', 'wa_last_error',
+  'wa_app_id', 'wa_config_id', 'wa_waba_id', 'wa_connected_at', 'wa_sync'];
 const MAX_BODY = 20000;
 
 async function setSetting(db, key, value) {
@@ -24,7 +25,8 @@ async function getWaSettings(db) {
     await setSetting(db, 'wa_verify_token', verifyToken);
   }
   return { verifyToken, appSecret: s.wa_app_secret || '', token: s.wa_token || '', phoneId: s.wa_phone_id || '',
-    businessPhone: s.wa_business_phone || '', lastEvent: s.wa_last_event || '', lastError: s.wa_last_error || '' };
+    businessPhone: s.wa_business_phone || '', lastEvent: s.wa_last_event || '', lastError: s.wa_last_error || '',
+    appId: s.wa_app_id || '', configId: s.wa_config_id || '', wabaId: s.wa_waba_id || '', connectedAt: s.wa_connected_at || '', sync: s.wa_sync || '' };
 }
 
 const sqlTime = (secs) => {
@@ -114,6 +116,67 @@ async function saveWebhook(db, body) {
   return added;
 }
 
+// ---- "Connect WhatsApp" button (Meta Embedded Signup, WhatsApp Business app number stays on the phone) ----
+const GRAPH = () => process.env.WA_GRAPH_URL || 'https://graph.facebook.com/v25.0';
+
+async function graph(method, path, { token, query, body } = {}) {
+  const url = new URL(GRAPH() + path);
+  for (const [k, v] of Object.entries(query || {})) url.searchParams.set(k, v);
+  const res = await fetch(url, {
+    method,
+    headers: { ...(token ? { authorization: 'Bearer ' + token } : {}), ...(body ? { 'content-type': 'application/json' } : {}) },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  let data = {};
+  try { data = await res.json(); } catch (e) { /* empty body */ }
+  if (!res.ok || data.error) {
+    const msg = (data.error && (data.error.error_user_msg || data.error.message)) || `HTTP ${res.status}`;
+    throw new Error(`${path.split('?')[0]}: ${msg}`);
+  }
+  return data;
+}
+
+// After the person finishes the Meta popup: swap the 30-second code for a business token,
+// subscribe our app to the number's webhooks, then ask Meta for the contacts and chat history once.
+async function connect(db, { code, wabaId, phoneId }) {
+  const cfg = await getWaSettings(db);
+  if (!cfg.appId || !cfg.appSecret) throw new Error('App ID / App Secret missing');
+  const tok = await graph('GET', '/oauth/access_token', { query: { client_id: cfg.appId, client_secret: cfg.appSecret, code } });
+  const token = tok.access_token;
+  if (!token) throw new Error('Meta gave no access token');
+  wabaId = String(wabaId || '').replace(/\D/g, '');
+  phoneId = String(phoneId || '').replace(/\D/g, '');
+  if (!wabaId) throw new Error('No WhatsApp account id from Meta');
+  if (!phoneId) {
+    const list = await graph('GET', `/${wabaId}/phone_numbers`, { token });
+    phoneId = String(((list.data || [])[0] || {}).id || '');
+  }
+  await graph('POST', `/${wabaId}/subscribed_apps`, { token });
+  await setSetting(db, 'wa_token', token);
+  await setSetting(db, 'wa_waba_id', wabaId);
+  await setSetting(db, 'wa_phone_id', phoneId);
+  await setSetting(db, 'wa_connected_at', new Date().toISOString().slice(0, 19).replace('T', ' '));
+  const info = { phoneId, wabaId };
+  if (phoneId) {
+    try {
+      const p = await graph('GET', `/${phoneId}`, { token, query: { fields: 'display_phone_number,verified_name,is_on_biz_app,platform_type' } });
+      if (p.display_phone_number) await setSetting(db, 'wa_business_phone', waPhone('+' + p.display_phone_number));
+      Object.assign(info, { number: p.display_phone_number || '', name: p.verified_name || '', onApp: !!p.is_on_biz_app });
+    } catch (e) { info.infoError = e.message; }
+    const sync = {};
+    for (const type of ['smb_app_state_sync', 'history']) { // each can run only once, within 24 hours
+      try {
+        const r = await graph('POST', `/${phoneId}/smb_app_data`, { token, body: { messaging_product: 'whatsapp', sync_type: type } });
+        sync[type] = r.request_id || 'ok';
+      } catch (e) { sync[type] = 'error: ' + e.message; }
+    }
+    await setSetting(db, 'wa_sync', JSON.stringify(sync));
+    info.sync = sync;
+  }
+  await setSetting(db, 'wa_last_error', '');
+  return info;
+}
+
 // GET: Meta checks the webhook once when it is set up. POST: messages.
 function routes(app, db) {
   app.get('/webhooks/whatsapp', async (req, res) => {
@@ -142,4 +205,4 @@ function routes(app, db) {
   });
 }
 
-module.exports = { getWaSettings, setSetting, validSignature, parseWebhook, saveWebhook, textOf, routes };
+module.exports = { getWaSettings, setSetting, validSignature, parseWebhook, saveWebhook, textOf, routes, connect, graph };

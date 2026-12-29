@@ -1,5 +1,6 @@
 'use strict';
 // Email Inbox and Sent: customer emails pulled in from the company mailbox, and the mailbox settings (Owner).
+const crypto = require('crypto');
 const express = require('express');
 const { requirePerm } = require('../app');
 const { str, int, waPhone } = require('../util');
@@ -12,10 +13,10 @@ const WaCloud = require('../lib/wacloud');
 const router = express.Router();
 
 // Who pressed Send in the BO, for an outgoing message `m`. Empty = sent outside the BO (webmail, phone).
-// The reply is marked sent moments after the email goes out, so match on address, subject and time.
-const SENDER = `(SELECT u.name FROM mail_drafts d JOIN messages i ON i.id = d.message_id JOIN users u ON u.id = d.sent_by
+// Replies from before `sent_by` existed: marked sent moments after going out, so match on address, subject and time.
+const SENDER = `COALESCE((SELECT name FROM users WHERE id = m.sent_by), (SELECT u.name FROM mail_drafts d JOIN messages i ON i.id = d.message_id JOIN users u ON u.id = d.sent_by
   WHERE d.status = 'sent' AND i.addr = m.addr AND d.subject = m.subject AND d.sent_at BETWEEN m.sent_at AND datetime(m.sent_at, '+5 minutes')
-  ORDER BY d.sent_at LIMIT 1)`;
+  ORDER BY d.sent_at LIMIT 1))`;
 
 router.get(['/email', '/email/sent'], requirePerm('crm_edit'), async (req, res) => {
   const db = req.db;
@@ -26,6 +27,7 @@ router.get(['/email', '/email/sent'], requirePerm('crm_edit'), async (req, res) 
   for (const m of rows) {
     m.deal = m.contact_id ? await db.get('SELECT id, title FROM deals WHERE contact_id = ? ORDER BY id DESC LIMIT 1', m.contact_id) : null;
   }
+  if (sent) for (const m of rows) m.people = Mail.recipientsOf(m);
   // What was read from each email: how many details are still missing.
   const cat = await E.catalogue(db);
   const read = Object.fromEntries((await db.all(`SELECT * FROM mail_intake WHERE status IN ('open', 'asked')`)).map((i) => [i.message_id, i]));
@@ -38,9 +40,57 @@ router.get(['/email', '/email/sent'], requirePerm('crm_edit'), async (req, res) 
   res.render('email_inbox', { title: sent ? '已发送' : '收件箱', sent, rows, cfg, ready: !!(cfg.host && cfg.user && cfg.pass) });
 });
 
+// ---------- Compose: a new email ----------
+// Every opened form carries its own id, which becomes the email's Message-ID: a second click or a reload cannot send it twice.
+const sending = new Set();
+const MAX_PEOPLE = 50;
+
+async function composePage(req, res, form, error) {
+  const cfg = await Mail.getMailSettings(req.db);
+  res.set('Cache-Control', 'no-store'); // Back after sending gives an empty form, not the sent one
+  res.render('email_compose', { title: '写邮件', form, error, from: cfg.user, ready: !!(cfg.smtpHost && cfg.user && cfg.pass) });
+}
+
+router.get('/email/compose', requirePerm('crm_edit'), (req, res) => composePage(req, res, { id: crypto.randomBytes(16).toString('hex') }));
+
+router.post('/email/compose', requirePerm('crm_edit'), async (req, res) => {
+  const db = req.db;
+  const b = req.body;
+  const form = {
+    id: /^[0-9a-f]{32}$/.test(b.id) ? b.id : crypto.randomBytes(16).toString('hex'),
+    to: String(b.to || '').slice(0, 5000), cc: String(b.cc || '').slice(0, 5000),
+    subject: String(b.subject || '').replace(/[\r\n]+/g, ' ').trim().slice(0, 300),
+    body: String(b.body || '').replace(/\r\n?/g, '\n').trimEnd().slice(0, 50000),
+  };
+  const to = Mail.parseAddresses(form.to);
+  const cc = Mail.parseAddresses(form.cc);
+  cc.list = cc.list.filter((c) => !to.list.some((p) => p.address === c.address));
+  const bad = [...to.bad, ...cc.bad];
+  // Whatever is wrong, the page comes back with everything that was typed.
+  if (bad.length) return composePage(req, res, form, req.t('这些不是正确的 email 地址：{x}', { x: bad.join(', ') }));
+  if (!to.list.length) return composePage(req, res, form, req.t('请填写寄给谁。'));
+  if (to.list.length + cc.list.length > MAX_PEOPLE) return composePage(req, res, form, req.t('一次最多寄给 {n} 个地址。', { n: MAX_PEOPLE }));
+  if (!form.subject) return composePage(req, res, form, req.t('请填写主题。'));
+  if (!form.body.trim()) return composePage(req, res, form, req.t('请填写内容。'));
+  const already = sending.has(form.id) || await db.get(`SELECT 1 FROM messages WHERE ext_id LIKE ?`, `email:<${form.id}@%`);
+  // Checked again after the wait above: two clicks at the same moment.
+  if (already || sending.has(form.id)) { req.flash('error', '这封邮件已经寄出，或者正在寄出。'); return res.redirect('/email/sent'); }
+  sending.add(form.id);
+  let refused;
+  try {
+    refused = await Mail.sendMail(db, { to: to.list, cc: cc.list, subject: form.subject, text: form.body + '\n', sentBy: req.user.id, id: form.id }, req.app.locals.mailOpts);
+  } catch (e) {
+    sending.delete(form.id);
+    return composePage(req, res, form, req.t('没有寄出：{e}', { e: e.message === 'mailbox not set up' ? req.t('还没连上公司邮箱。') : e.message }));
+  }
+  if (refused.length) req.flash('error', req.t('已寄出，但这些地址被拒收：{x}', { x: refused.join(', ') }));
+  else req.flash('ok', req.t('已寄给 {x}。', { x: [...to.list, ...cc.list].map((p) => p.address).join(', ') }));
+  res.redirect('/email/sent');
+});
+
 // One whole email, as plain text only: senders are strangers, so none of their HTML, scripts or pictures are loaded.
 router.get('/email/:id', requirePerm('crm_edit'), async (req, res, next) => {
-  if (!/^\d+$/.test(req.params.id)) return next(); // /email/compose
+  if (!/^\d+$/.test(req.params.id)) return next();
   const db = req.db;
   const m = await db.get(`SELECT m.*, (SELECT k.id FROM contacts k WHERE lower(k.email) = m.addr ORDER BY k.id DESC LIMIT 1) contact_id, ${SENDER} sender
     FROM messages m WHERE m.id = ? AND m.channel = 'email'`, Number(req.params.id));
@@ -61,7 +111,7 @@ router.get('/email/:id', requirePerm('crm_edit'), async (req, res, next) => {
     if (intake.deal_id) intake.deal = await db.get('SELECT id, title FROM deals WHERE id = ?', intake.deal_id);
   }
   const draft = await db.get('SELECT d.*, u.name sender FROM mail_drafts d LEFT JOIN users u ON u.id = d.sent_by WHERE d.message_id = ?', m.id);
-  res.render('email_view', { title: '邮件', m, deal, intake, draft, files, bodyHtml: Mail.textToHtml(m.full_text || m.body) });
+  res.render('email_view', { title: '邮件', m, people: Mail.recipientsOf(m), deal, intake, draft, files, bodyHtml: Mail.textToHtml(m.full_text || m.body) });
 });
 
 // ---------- Reply to a customer's email ----------
@@ -99,7 +149,7 @@ router.post('/email/:id/reply', requirePerm('crm_edit'), async (req, res, next) 
   const quoted = String(m.full_text || m.body || '').slice(0, 20000).split('\n').map((l) => '> ' + l).join('\n');
   try {
     // Always to the address the email came from, never one posted by the page.
-    await Mail.sendMail(db, { to: m.addr, name: m.name, subject, text: `${body}\n\nOn ${dates.display(Intake.sentDay(m))}, ${m.name || ''} <${m.addr}> wrote:\n${quoted}\n`,
+    await Mail.sendMail(db, { to: [{ address: m.addr, name: m.name || '' }], sentBy: req.user.id, subject, text: `${body}\n\nOn ${dates.display(Intake.sentDay(m))}, ${m.name || ''} <${m.addr}> wrote:\n${quoted}\n`,
       replyTo: /^email:<.+>$/.test(m.ext_id) ? m.ext_id.slice(6) : null }, req.app.locals.mailOpts);
   } catch (e) {
     await db.run(`UPDATE mail_drafts SET status = 'draft', updated_at = datetime('now') WHERE message_id = ?`, m.id);

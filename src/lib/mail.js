@@ -64,14 +64,18 @@ async function recordEmail(db, m, own) {
   let party;
   if (m.direction === 'in') party = (m.from || [])[0];
   else party = [...(m.to || []), ...(m.cc || [])].find((p) => !isOurs(p.address));
-  if (!party || isOurs(party.address)) return false;
+  // Written in the BO to a colleague only: still belongs in Sent.
+  if (!party && m.sentBy) party = (m.to || [])[0];
+  if (!party || (isOurs(party.address) && !m.sentBy)) return false;
   const extId = 'email:' + (m.messageId || `${m.folder}:${m.uid}`);
   const full = fullText(m.text);
   const files = JSON.stringify(m.attachments || []);
-  const r = await db.run(`INSERT OR IGNORE INTO messages (channel, direction, ext_id, addr, name, subject, body, sent_at, full_text, attachments, read_at, bulk)
-    VALUES ('email', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, m.direction, extId, lower(party.address), party.name || null,
+  const people = (list) => (list || []).filter((p) => p.address).map((p) => ({ address: lower(p.address), name: p.name || '' }));
+  const recipients = m.direction === 'out' ? JSON.stringify({ to: people(m.to), cc: people(m.cc) }) : null;
+  const r = await db.run(`INSERT OR IGNORE INTO messages (channel, direction, ext_id, addr, name, subject, body, sent_at, full_text, attachments, read_at, bulk, recipients, sent_by)
+    VALUES ('email', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, m.direction, extId, lower(party.address), party.name || null,
   m.subject || null, cleanBody(m.text), sqlTime(m.date), full, files,
-  m.direction === 'in' && !m.old ? null : sqlTime(new Date()), m.bulk ? 1 : 0);
+  m.direction === 'in' && !m.old ? null : sqlTime(new Date()), m.bulk ? 1 : 0, recipients, m.sentBy || null);
   if (Number(r.changes || 0) > 0) return true;
   // Already saved before full_text existed: fill it in (and the preview, if it was empty).
   await db.run(`UPDATE messages SET full_text = ?, attachments = ?, body = CASE WHEN COALESCE(body, '') = '' THEN ? ELSE body END
@@ -177,28 +181,53 @@ async function imapConnect(cfg) {
   };
 }
 
+// Everyone an email we sent went to. Emails saved before `recipients` existed know only one address.
+function recipientsOf(m) {
+  const r = safeJson(m.recipients);
+  return { to: r.to && r.to.length ? r.to : [{ address: m.addr, name: m.name || '' }], cc: r.cc || [] };
+}
+
+// "Amy <amy@a.com>, bob@b.com; ..." -> { list: [{ address, name }], bad: [what is not an email address] }
+function parseAddresses(text) {
+  const list = [];
+  const bad = [];
+  for (const raw of String(text || '').match(/(?:"[^"]*"|[^",;\n])+/g) || []) {
+    const part = raw.trim();
+    if (!part) continue;
+    const m = /^(.*)<([^<>]*)>$/.exec(part);
+    const address = lower(m ? m[2] : part);
+    const name = m ? m[1].replace(/["\r]/g, '').trim() : '';
+    if (!/^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/.test(address)) bad.push(part);
+    else if (!list.some((x) => x.address === address)) list.push({ address, name });
+  }
+  return { list, bad };
+}
+
 // Send one plain-text email from the company mailbox and keep a copy in Sent and in the Conversation log.
+// `to` and `cc` are lists of { address, name }; `sentBy` is the user who pressed Send.
+// Returns the addresses the mail server refused (the others did get it); throws when nobody got it.
 // Only called when a person presses Send. `transport` and `connect` can be swapped in tests.
-async function sendMail(db, { to, name, subject, text, replyTo }, { transport, connect = imapConnect } = {}) {
+async function sendMail(db, { to, cc = [], subject, text, replyTo, sentBy, id }, { transport, connect = imapConnect } = {}) {
   const cfg = await getMailSettings(db);
   if (!cfg.smtpHost || !cfg.user || !cfg.pass) throw new Error('mailbox not set up');
   const nodemailer = require('nodemailer');
-  const messageId = `<${require('crypto').randomBytes(16).toString('hex')}@${domainOf(cfg.user)}>`;
+  const messageId = `<${id || require('crypto').randomBytes(16).toString('hex')}@${domainOf(cfg.user)}>`;
   const date = new Date();
   // Built once, so the customer's copy and the Sent copy are the same.
   const { message } = await nodemailer.createTransport({ streamTransport: true, buffer: true, newline: 'windows' })
-    .sendMail({ from: { name: 'Dury Dury', address: cfg.user }, to: { name: name || '', address: to }, subject, text, date, messageId, ...(replyTo ? { inReplyTo: replyTo, references: replyTo } : {}) });
+    .sendMail({ from: { name: 'Dury Dury', address: cfg.user }, to, cc, subject, text, date, messageId, ...(replyTo ? { inReplyTo: replyTo, references: replyTo } : {}) });
   const smtp = transport || nodemailer.createTransport({ host: cfg.smtpHost, port: cfg.smtpPort, secure: cfg.smtpPort === 465, requireTLS: cfg.smtpPort !== 465,
     auth: { user: cfg.user, pass: cfg.pass }, connectionTimeout: 20000, greetingTimeout: 20000, socketTimeout: 40000 });
-  await smtp.sendMail({ envelope: { from: cfg.user, to: [to] }, raw: message });
+  const info = await smtp.sendMail({ envelope: { from: cfg.user, to: [...to, ...cc].map((p) => p.address) }, raw: message });
   // It has gone out: nothing after this point may report a failure (someone would send it again).
   let client;
   try {
-    await recordEmail(db, { direction: 'out', messageId, to: [{ address: to, name }], subject, text, date }, cfg.user);
+    await recordEmail(db, { direction: 'out', messageId, to, cc, subject, text, date, sentBy }, cfg.user);
     client = await connect(cfg);
     await client.saveSent(message);
   } catch (e) { console.error('sent, but no copy saved', e.message); }
   if (client) await client.close().catch(() => {});
+  return ((info && info.rejected) || []).map(String);
 }
 
 // Customer emails nobody has opened yet.
@@ -211,10 +240,10 @@ async function unreadCount(db) {
 async function messagesFor(db, contact) {
   if (!contact) return [];
   const out = [];
-  if (contact.email) out.push(...await db.all(`SELECT * FROM messages WHERE channel = 'email' AND addr = ? ORDER BY sent_at DESC LIMIT 200`, lower(contact.email)));
+  if (contact.email) out.push(...await db.all(`SELECT * FROM messages WHERE channel = 'email' AND (addr = ? OR instr(recipients, ?) > 0) ORDER BY sent_at DESC LIMIT 200`, lower(contact.email), JSON.stringify(lower(contact.email))));
   const phone = require('../util').waPhone(contact.phone);
   if (phone) out.push(...await db.all(`SELECT * FROM messages WHERE channel = 'whatsapp' AND addr = ? ORDER BY sent_at DESC LIMIT 500`, phone));
   return out;
 }
 
-module.exports = { sendMail, getMailSettings, setSetting, syncMail, recordEmail, cleanBody, textToHtml, plainText, unreadCount, messagesFor, sqlTime };
+module.exports = { sendMail, recipientsOf, parseAddresses, getMailSettings, setSetting, syncMail, recordEmail, cleanBody, textToHtml, plainText, unreadCount, messagesFor, sqlTime };

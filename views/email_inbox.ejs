@@ -15,7 +15,9 @@
   <% for (const m of rows) { %>
     <% const unread = m.direction === 'in' && !m.read_at; %>
     <tr<%- unread ? ' class="unread"' : '' %>><td><%= dt(m.sent_at) %></td>
-      <td><%= m.name || '' %><br><span class="muted small"><%= m.addr %></span></td>
+      <% if (sent) { const { to, cc } = m.people; %><td class="mail-to"><% for (const p of to.slice(0, 3)) { %><div><% if (p.name) { %><%= p.name %><br><span class="muted small"><%= p.address %></span><% } else { %><%= p.address %><% } %></div><% } %><% if (to.length > 3) { %><span class="muted small">+<%= to.length - 3 %></span><% } %>
+        <% if (cc.length) { %><span class="muted small">Cc: <%= cc.slice(0, 3).map((p) => p.address).join(', ') %><%= cc.length > 3 ? ' +' + (cc.length - 3) : '' %></span><% } %></td>
+      <% } else { %><td><%= m.name || '' %><br><span class="muted small"><%= m.addr %></span></td><% } %>
       <td><a class="mail-open" href="/email/<%= m.id %>"><b><%= m.subject || t('（没有主题）') %><% if (unread) { %> <em class="new-tag"><%= t('未读') %></em><% } %></b><span class="muted small"><%= (m.body || '').slice(0, 120) %></span></a></td>
       <% if (sent) { %><td><% if (m.sender) { %><%= m.sender %><% } else { %><span class="muted small"><%= t('在系统外寄出') %></span><% } %></td><% } %>
       <td><% if (m.intake) { %><a class="pill <%= m.intake.status === 'asked' ? 'grey' : m.intake.missing ? 'orange' : 'green' %>" href="/email/<%= m.id %>"><%= m.intake.status === 'asked' ? t('已问顾客，等回复') : m.intake.missing ? t('新询问 · 还缺 {n} 项', { n: m.intake.missing }) : t('新询问 · 资料齐全') %></a>

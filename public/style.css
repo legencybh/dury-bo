@@ -620,6 +620,8 @@ html[data-theme="dark"] table.data tbody tr.unread:hover td { background: #4a3b2
 .mail-missing .from-note { color: #a35c00; }
 .mail-sent { padding: 12px 0; border-bottom: 1px solid var(--line); }
 .mail-reply textarea { line-height: 1.6; }
+.mail-to { min-width: 210px; max-width: 280px; overflow-wrap: anywhere; }
+.mail-to div + div { margin-top: 6px; }
 .mail-reply input[readonly] { background: var(--soft); }
 html[data-theme="dark"] .chip.miss { background: #3a2f1c; color: #f7c877; border-color: #5c4824; }
 html[data-theme="dark"] .enquiry label.from-mail :is(input, select, textarea) { background: #1d2a1f; border-color: #2f4a33; }

@@ -388,14 +388,11 @@ main > .crumbs { margin-bottom: 8px; }
 table.data th a { color: inherit; }
 table.data th a:hover { color: var(--text); text-decoration: none; }
 tr.clickable { cursor: pointer; }
-.due-pill { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; color: var(--red); background: #fde3d9; border-radius: 99px; padding: 2px 8px; white-space: nowrap; }
-.due-pill .ico { width: 12px; height: 12px; }
 .who-cell { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .empty-row { text-align: center; color: var(--muted); padding: 30px !important; }
 .pager { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 14px; border-top: 1px solid var(--line); font-size: 13px; flex-wrap: wrap; }
 .pager-links { display: flex; gap: 4px; align-items: center; }
 .pager-links .btn { padding: 4px 10px; min-width: 32px; text-align: center; }
-html[data-theme="dark"] .due-pill { background: #3a1d17; }
 /* Enquiries table: header, stripes, ticks, actions */
 .actionbar { display: flex; gap: 8px; align-items: center; margin: 0 0 12px; }
 .btn.danger { background: #fff; color: var(--red); border: 1px solid #f1c7b4; }
@@ -625,3 +622,13 @@ html[data-theme="dark"] .chip.miss { background: #3a2f1c; color: #f7c877; border
 html[data-theme="dark"] .enquiry label.from-mail :is(input, select, textarea) { background: #1d2a1f; border-color: #2f4a33; }
 html[data-theme="dark"] .enquiry label.mail-missing :is(input, select, textarea) { background: #2f2717; border-color: #6b5325; }
 html[data-theme="dark"] .mail-missing .from-note { color: #f7c877; }
+
+/* Enquiries list: WhatsApp button in the Follow up column, with a red number when follow-ups are due */
+.wa-btn { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 50%; background: #1fa855; color: #fff; vertical-align: middle; }
+.wa-btn .ico { width: 19px; height: 19px; }
+html a.wa-btn, html[data-theme="dark"] a.wa-btn { color: #fff; }
+a.wa-btn:hover { background: #178a45; text-decoration: none; }
+a.wa-btn:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+.wa-btn.off { background: var(--line); color: var(--muted); cursor: not-allowed; }
+.wa-due { position: absolute; top: -5px; right: -7px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 99px; border: 2px solid var(--card); background: var(--red); color: #fff; font-size: 11px; font-weight: 700; font-style: normal; line-height: 14px; text-align: center; }
+.wa-cell .small { margin-top: 3px; }

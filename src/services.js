@@ -44,6 +44,7 @@ async function acceptQuote(db, settings, quoteId, user) {
     event = await t.get('SELECT * FROM events WHERE id = ?', event.id);
 
     // Payments: replace unpaid schedule with one based on this quote.
+    const before = await t.all(`SELECT kind, amount_due, invoice_id FROM payments WHERE deal_id = ? AND amount_paid = 0 AND invoice_id IS NOT NULL`, deal.id);
     await t.run(`DELETE FROM payments WHERE deal_id = ? AND amount_paid = 0 AND kind IN ('deposit','balance')`, deal.id);
     const paid = (await t.get(`SELECT COALESCE(SUM(amount_paid),0) p FROM payments WHERE deal_id = ?`, deal.id)).p;
     const pct = Number(settings.deposit_percent) || 50;
@@ -52,12 +53,56 @@ async function acceptQuote(db, settings, quoteId, user) {
     const ins = 'INSERT INTO payments (deal_id, kind, amount_due, due_date) VALUES (?, ?, ?, ?)';
     if (paid < deposit) await t.run(ins, deal.id, 'deposit', round2(deposit - paid), dates.today());
     await t.run(ins, deal.id, 'balance', round2(q.total - Math.max(paid, deposit)), balanceDue);
+    await keepInvoices(t, deal.id, before, user.id);
 
     await R.onConfirmed(t, deal.id);
     await R.onEventScheduled(t, settings, event, balanceDue);
     return event;
   });
 }
+
+// After the schedule is rebuilt: an invoice whose amount is still right stays on its payment. If the amount changed,
+// that invoice is void and a new one has to be requested.
+async function keepInvoices(db, dealId, before, userId) {
+  for (const b of before) {
+    await db.run(`UPDATE payments SET invoice_id = ? WHERE id = (SELECT id FROM payments WHERE deal_id = ? AND kind = ? AND amount_paid = 0
+      AND invoice_id IS NULL AND ABS(amount_due - ?) < 0.005 LIMIT 1)`, b.invoice_id, dealId, b.kind, b.amount_due);
+  }
+  for (const i of await db.all('SELECT * FROM invoices WHERE deal_id = ? AND void = 0', dealId)) {
+    const sum = (await db.get('SELECT COALESCE(SUM(amount_due), 0) s FROM payments WHERE invoice_id = ?', i.id)).s;
+    if (Math.abs(sum - i.amount) >= 0.005) await voidInvoice(db, i, userId, '报价金额改了');
+  }
+}
+
+async function voidInvoice(db, invoice, userId, why) {
+  await db.run('UPDATE payments SET invoice_id = NULL WHERE invoice_id = ?', invoice.id);
+  await db.run('UPDATE invoices SET void = 1 WHERE id = ?', invoice.id);
+  await logActivity(db, invoice.deal_id, userId, 'payment', invoice.number ? `发票 ${invoice.number} 作废：${why}` : `开发票的请求取消：${why}`);
+}
+
+// Payments of one deal (or, with a WHERE clause, of many) with their invoice and the step they are at:
+// n = no invoice requested, w = waiting for acc, i = issued but not sent to the customer, s = sent to the customer.
+async function paymentRows(db, where, ...args) {
+  const rows = await db.all(`SELECT p.*, i.number invoice_no, i.scope invoice_scope, i.amount invoice_amount, i.invoice_date, i.share_token invoice_token,
+      i.sent_at invoice_sent, i.requested_at, i.id inv, d.title, d.event_date, d.stage, c.name company,
+      (SELECT f.id FROM files f WHERE f.invoice_id = i.id ORDER BY f.id DESC LIMIT 1) invoice_file,
+      (SELECT f.id FROM files f WHERE f.payment_id = p.id ORDER BY f.id DESC LIMIT 1) slip_file,
+      (SELECT q.number || CASE WHEN q.version > 1 THEN '-V' || q.version ELSE '' END FROM quotations q WHERE q.deal_id = d.id AND q.status = 'accepted' ORDER BY q.id DESC LIMIT 1) quote_no
+    FROM payments p JOIN deals d ON d.id = p.deal_id LEFT JOIN companies c ON c.id = d.company_id LEFT JOIN invoices i ON i.id = p.invoice_id
+    WHERE ${where} ORDER BY p.id`, ...args);
+  const today = dates.today();
+  for (const r of rows) {
+    r.owe = Math.max(0, round2(r.amount_due - r.amount_paid));
+    r.paid = r.owe <= 0.004;
+    r.step = !r.inv ? 'n' : !r.invoice_no ? 'w' : !r.invoice_sent ? 'i' : 's';
+    r.overdue = !r.paid && !!r.due_date && r.due_date < today;
+    // What the coloured label says: paid first, then late, then the invoice step.
+    r.label = r.paid ? 'p' : r.overdue && r.step === 's' ? 'o' : r.step;
+  }
+  return rows;
+}
+
+const dealPayments = (db, dealId) => paymentRows(db, 'p.deal_id = ?', dealId);
 
 // Event done and nothing owed -> Closed-Paid.
 async function refreshPaid(db, dealId, userId) {
@@ -135,4 +180,4 @@ async function resolveCustomer(db, b, current = {}) {
   return { companyId, contactId };
 }
 
-module.exports = { autoNextTime, resolveCustomer, logActivity, setStage, acceptQuote, refreshPaid, quoteLabel };
+module.exports = { voidInvoice, paymentRows, dealPayments, autoNextTime, resolveCustomer, logActivity, setStage, acceptQuote, refreshPaid, quoteLabel };

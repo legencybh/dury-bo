@@ -1,26 +1,126 @@
 <%- include('partials/header') %>
-<%- include('partials/pagehead', { crumbs: [[t('收款 Payments')]], heading: t('收款 Payments'), desc: t('订金和尾款：谁还没付、哪些已经逾期。'), actions: '' }) %>
-<nav class="tabs"><a href="?show=due" class="<%= show === 'due' ? 'on' : '' %>"><%= t('未收齐') %></a><a href="?show=all" class="<%= show === 'all' ? 'on' : '' %>"><%= t('全部') %></a>
-  <% if (show === 'due') { %><span class="tabs-note"><%= t('· 未收合计') %> <b>RM <%= fmt(outstanding) %></b></span><% } %></nav>
-<table class="data">
-  <thead><tr><th><%= t('到期') %></th><th><%= t('客户 / 询问') %></th><th><%= t('活动日期') %></th><th><%= t('类别') %></th><th class="num"><%= t('应收') %></th><th class="num"><%= t('已收') %></th><th><%= t('记录收款') %></th></tr></thead>
+<%- include('partials/pagehead', { crumbs: [[t('发票与付款')]], heading: t('发票与付款'), desc: t('每一笔订金和尾款：发票开了没有、发给客户没有、付款了没有。') }) %>
+<%
+  const mayEdit = can('payments');
+  const cards = [['n', 'orange', 'file', '要请求开票'], ['w', 'brown', 'clock', '等 acc 开票'], ['due', 'green', 'wallet', '还没收到的钱'], ['o', 'red', 'bell', '付款逾期']];
+  const tabs = [['all', '全部'], ['n', '要请求开票'], ['w', '等 acc 开票'], ['pay', '等客户付款'], ['due', '还没收到的钱'], ['o', '付款逾期'], ['p', '已付款']];
+%>
+<div class="kpis">
+  <% for (const [k, color, ic, label] of cards) { const s = stats[k]; %>
+  <a class="kpi k-<%= color %> <%= tab === k ? 'on' : '' %>" href="/payments?tab=<%= k %>">
+    <div class="kpi-top"><span><%= t(label) %></span><i><%- icon(ic) %></i></div>
+    <b><%= k === 'due' ? 'RM ' + fmt(s.sum) : s.n %></b>
+    <div class="kpi-foot"><small><%= k === 'due' ? t('{n} 笔', { n: s.n }) : 'RM ' + fmt(s.sum) %></small><em><%= t('查看') %> →</em></div>
+  </a>
+  <% } %>
+</div>
+<nav class="tabs"><% for (const [k, label] of tabs) { %><a href="/payments?tab=<%= k %>" class="<%= tab === k ? 'on' : '' %>"><%= t(label) %><em><%= stats[k].n %></em></a><% } %></nav>
+
+<div class="tablecard">
+<table class="data deals-table pay-table">
+  <thead><tr><th><%= t('客户 / 报价单') %></th><th><%= t('类别') %></th><th><%= t('金额 RM') %></th><th><%= t('到期') %></th><th><%= t('发票号码') %></th><th><%= t('状态') %></th><th><%= t('下一步') %></th></tr></thead>
   <tbody>
-  <% for (const p of rows) { const owe = p.amount_due - p.amount_paid; %>
-    <tr class="<%= owe > 0.004 && p.due_date < today ? 'overdue' : '' %>">
-      <td><%= d(p.due_date) %></td><td><a href="/deals/<%= p.deal_id %>#payments"><%= p.company || p.title %></a></td><td><%= d(p.event_date) %></td>
-      <td><%= t({ deposit: '订金', balance: '尾款', other: '其他' }[p.kind]) %></td>
-      <td class="num"><%= fmt(p.amount_due) %></td><td class="num"><%= fmt(p.amount_paid) %></td>
-      <td><% if (owe > 0.004 && can('payments')) { %>
-        <form method="post" action="/payments/<%= p.id %>" class="inline-form">
-          <%- include('partials/csrf') %><input type="hidden" name="back" value="/payments">
-          <input type="hidden" name="amount_due" value="<%= p.amount_due %>"><input type="hidden" name="due_date" value="<%= p.due_date || '' %>">
-          <input name="amount_paid" value="<%= p.amount_due.toFixed(2) %>" size="8"><input type="date" name="paid_date" value="<%= today %>">
-          <input name="method" placeholder="<%= t('方式') %>" size="7"><input name="reference" placeholder="<%= t('参考号') %>" size="8"><button class="small"><%= t('收到') %></button>
-        </form>
-      <% } else if (owe <= 0.004) { %><span class="tag ok"><%= t('已收齐') %></span> <%= d(p.paid_date) %><% } %></td>
+  <% for (const r of rows) { const go = (step) => url({ open: r.id, step }); %>
+    <tr>
+      <td><b class="cust"><%= r.company || r.title %></b><div class="muted small"><%= r.quote_no || '' %><%= r.event_date ? (r.quote_no ? ' · ' : '') + t('活动') + ' ' + d(r.event_date) : '' %></div></td>
+      <td class="c"><%= t(KIND[r.kind]) %></td>
+      <td class="num"><%= fmt(r.amount_due) %><% if (!r.paid && r.amount_paid > 0) { %><div class="muted small"><%= t('已收') %> <%= fmt(r.amount_paid) %></div><% } %></td>
+      <td class="c <%= r.overdue ? 'red' : '' %>"><%= d(r.due_date) %></td>
+      <td class="c"><% if (!r.invoice_no) { %>—<% } else { %><% if (r.invoice_file) { %><a href="/payments/files/<%= r.invoice_file %>" target="_blank"><%= r.invoice_no %></a><% } else { %><%= r.invoice_no %><% } %>
+        <% if (mayEdit) { %><a class="inv-edit" href="<%= go('number') %>" title="<%= t('改发票资料') %>" aria-label="<%= t('改发票资料') %>"><%- icon('edit') %></a><% } %>
+        <% if (r.invoice_scope === 'full') { %><div class="muted small"><%= t('全额一张') %></div><% } %><% } %></td>
+      <td class="c"><%- include('partials/invoice_status', { p: r }) %>
+        <% if (r.paid && r.step === 'n') { %><div class="muted small"><%= t('还没请求开票') %></div><% } else if (r.paid && r.step === 'w') { %><div class="muted small"><%= t('等 acc 开票') %></div><% } else if (r.paid) { %><div class="muted small"><%= d(r.paid_date) %></div><% } %></td>
+      <td class="c next">
+        <% if (!mayEdit) { %><a class="btn" href="/deals/<%= r.deal_id %>#payments"><%= t('查看') %></a>
+        <% } else if (r.step === 'n') { %><a class="btn whatsapp" href="<%= go('request') %>"><%- icon('whatsapp') %><%= t('请求开发票') %></a>
+        <% } else if (r.step === 'w') { %><a class="btn" href="<%= go('number') %>"><%= t('填发票号码') %></a>
+        <% } else if (r.paid) { %><a class="btn" href="<%= r.slip_file ? '/payments/files/' + r.slip_file : '/deals/' + r.deal_id + '#payments' %>" <%= r.slip_file ? 'target=_blank' : '' %>><%= r.slip_file ? t('看付款截图') : t('查看') %></a>
+        <% } else if (r.step === 'i') { %><a class="btn whatsapp" href="<%= go('send') %>"><%- icon('whatsapp') %><%= t('发给客户') %></a>
+        <% } else { %><a class="btn primary" href="<%= go('paid') %>"><%= t('客户已付款') %></a><% } %>
+        <% if (mayEdit && !r.paid) { %><% if (r.step === 's') { %><a class="icon-btn" href="<%= go('send') %>" title="<%= t('再发给客户') %>" aria-label="<%= t('再发给客户') %>"><%- icon('whatsapp') %></a><% } else { %><a class="icon-btn" href="<%= go('paid') %>" title="<%= t('客户已付款') %>" aria-label="<%= t('客户已付款') %>"><%- icon('coins') %></a><% } %><% } %>
+      </td>
     </tr>
   <% } %>
-  <% if (!rows.length) { %><tr><td colspan="7" class="muted"><%= t('没有。') %></td></tr><% } %>
+  <% if (!rows.length) { %><tr><td colspan="7" class="empty-row"><%= tab === 'all' ? t('还没有收款。客户接受报价后，订金和尾款会自动出现在这里。') : t('没有。') %></td></tr><% } %>
   </tbody>
 </table>
+<% if (stats[tab].n) { %>
+<div class="pager">
+  <span class="muted"><%= t('共 {n} 笔', { n: stats[tab].n }) %><% if (tab !== 'all') { %> · <%= t('合计') %> <b class="pay-sum">RM <%= fmt(stats[tab].sum) %></b><% } %></span>
+  <% if (pages > 1) { %><span class="pager-links">
+    <% if (page > 1) { %><a class="btn" href="/payments?tab=<%= tab %>&page=<%= page - 1 %>">‹</a><% } %><span class="pager-gap"><%= page %> / <%= pages %></span><% if (page < pages) { %><a class="btn" href="/payments?tab=<%= tab %>&page=<%= page + 1 %>">›</a><% } %>
+  </span><% } %>
+</div>
+<% } %>
+</div>
+
+<% if (dlg) { const r = dlg.row; const back = url({}); const pct = (c) => t(c.kind === 'full' ? '全额一张' : KIND[c.kind]); %>
+<div class="scrim" id="payDlg" data-back="<%= back %>">
+<div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgTitle">
+  <div class="dlg-h"><div>
+    <h2 id="dlgTitle"><%= t({ request: '请求开发票', number: r.invoice_no ? '改发票资料' : '填发票号码', send: '发给客户', paid: '客户已付款' }[dlg.step]) %></h2>
+    <p><%= [r.invoice_no || r.quote_no, dlg.who].filter(Boolean).join(' · ') %><% if (dlg.step !== 'request') { %> · <%= t(r.invoice_scope === 'full' && dlg.step !== 'paid' ? '全额一张' : KIND[r.kind]) %> RM <%= fmt(dlg.step === 'paid' ? r.owe : r.invoice_amount || r.amount_due) %><% } %></p>
+  </div><a class="dlg-x" href="<%= back %>" aria-label="<%= t('关闭') %>">×</a></div>
+
+<% const hid = () => `<input type="hidden" name="_csrf" value="${csrf}"><input type="hidden" name="tab" value="${tab}"><input type="hidden" name="page" value="${page}">`; %>
+<% if (dlg.step === 'request' || (dlg.step === 'number' && dlg.choices.length > 1)) { %>
+  <div class="dlg-b dlg-pick"><div><div class="lbl"><%= t('要开哪一笔') %></div>
+    <div class="kinds"><% for (const c of dlg.choices) { %><a class="<%= c.key === dlg.choice.key ? 'on' : '' %>" <%= c.key === dlg.choice.key ? 'aria-current=true' : '' %> href="<%= url({ open: r.id, step: dlg.step, scope: c.key }) %>"><%= pct(c) %><b>RM <%= fmt(c.amount) %></b></a><% } %></div></div></div>
+<% } %>
+
+<% if (dlg.step === 'request') { %>
+  <form method="post" action="/payments/<%= r.id %>/request">
+    <%- hid() %><input type="hidden" name="scope" value="<%= dlg.choice.key %>">
+    <div class="dlg-b">
+      <label class="f"><%= t('发到 acc 群的信息（资料自动填好，可以改）') %><textarea class="bubble" name="text" rows="12"><%= dlg.text %></textarea></label>
+      <a class="small" href="<%= url({ open: r.id, step: 'number', scope: dlg.choice.key }) %>"><%= t('acc 已经开了？直接填发票号码') %></a>
+    </div>
+    <div class="dlg-f"><span class="hint"><%= t('WhatsApp 打开后，选 acc 群，再按发送。') %></span>
+      <button name="copied" value="1" data-copy data-fail="<%= t('复制不到，请自己选文字复制。') %>"><%= t('复制信息') %></button>
+      <button class="whatsapp" formtarget="_blank" data-away><%- icon('whatsapp') %><%= t('打开 WhatsApp') %></button></div>
+  </form>
+<% } else if (dlg.step === 'number') { %>
+  <form method="post" action="/payments/<%= r.id %>/number">
+    <%- hid() %><% if (dlg.choice) { %><input type="hidden" name="scope" value="<%= dlg.choice.key %>"><% } %>
+    <div class="dlg-b">
+      <div class="g2"><label class="f"><span><%= t('发票号码') %> <b class="req">*</b></span><input name="number" value="<%= r.invoice_no || '' %>" required autofocus autocomplete="off"></label>
+        <label class="f"><%= t('发票日期') %><input type="date" name="invoice_date" value="<%= r.invoice_date || today %>"></label></div>
+      <%- include('partials/file_pick', { label: t('acc 发来的发票 PDF'), file: dlg.file, accept: 'application/pdf,image/jpeg,image/png' }) %>
+    </div>
+    <div class="dlg-f"><% if (r.inv) { %><button class="link danger left" form="voidForm"><%= t('作废，重新请求') %></button><% } %>
+      <button><%= t('只保存') %></button><button class="whatsapp" name="next" value="send"><%- icon('whatsapp') %><%= t('保存并发给客户') %></button></div>
+  </form>
+  <% if (r.inv) { %><form method="post" action="/payments/<%= r.id %>/void-invoice" id="voidForm" data-confirm="<%= t('作废这张发票的记录？之后要重新请求开发票。') %>"><%- hid() %></form><% } %>
+<% } else if (dlg.step === 'send') { %>
+  <form method="post" action="/payments/<%= r.id %>/send-invoice">
+    <%- hid() %>
+    <div class="dlg-b">
+      <% if (!r.invoice_file) { %><div class="flash warn"><%= t('还没有上传发票 PDF，信息里不会有发票链接。') %> <a href="<%= url({ open: r.id, step: 'number' }) %>"><%= t('上传 PDF') %></a></div><% } %>
+      <% if (!dlg.phone) { %><div class="flash warn"><%= t('这位客户没有电话，WhatsApp 打开后要自己选对话。') %></div><% } %>
+      <label class="f"><%= t('发给客户的信息（可以改）') %><textarea class="bubble" name="text" rows="7"><%= dlg.text %></textarea></label>
+    </div>
+    <div class="dlg-f"><button name="other" value="1"><%= t('已用别的方式发出') %></button>
+      <button class="whatsapp" formtarget="_blank" data-away><%- icon('whatsapp') %><%= t('打开 WhatsApp') %></button></div>
+  </form>
+<% } else { %>
+  <form method="post" action="/payments/<%= r.id %>/receive" id="paidForm">
+    <%- hid() %><input type="hidden" name="before" value="<%= r.amount_paid %>">
+    <div class="dlg-b">
+      <div class="g2">
+        <label class="f"><span><%= t('收到金额 RM') %> <b class="req">*</b></span><input name="amount" type="number" step="0.01" min="0.01" max="<%= r.owe.toFixed(2) %>" value="<%= r.owe.toFixed(2) %>" required></label>
+        <label class="f"><span><%= t('付款日期') %> <b class="req">*</b></span><input type="date" name="paid_date" value="<%= today %>" required></label>
+        <label class="f"><%= t('付款方法') %><select name="method"><% for (const [m, en] of dlg.methods) { %><option value="<%= m %>" data-en="<%= en %>"><%= t(m) %></option><% } %></select></label>
+        <label class="f"><%= t('参考号') %><input name="reference" autocomplete="off"></label>
+      </div>
+      <%- include('partials/file_pick', { label: t('付款截图 / 银行单'), file: null, accept: 'image/jpeg,image/png,application/pdf' }) %>
+      <label class="f"><%= t('发到 acc 群的信息（可以改）') %><textarea class="bubble" name="text" rows="8" data-tpl="<%= dlg.tpl %>" data-left="<%= dlg.left %>"></textarea></label>
+    </div>
+    <div class="dlg-f"><span class="hint"><%= t('WhatsApp 打开后，选 acc 群，附上付款截图，再按发送。') %></span>
+      <button><%= t('只保存') %></button><button class="whatsapp" name="notify" value="1" formtarget="_blank" data-away><%- icon('whatsapp') %><%= t('保存并通知 acc') %></button></div>
+  </form>
+<% } %>
+</div></div>
+<script src="/static/payments.js?v=<%= v %>"></script>
+<% } %>
 <%- include('partials/footer') %>

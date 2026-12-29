@@ -1,0 +1,2 @@
+<%# Coloured label of one payment (locals: p from paymentRows in src/services.js) %>
+<% const L = { n: '还没请求', w: '等 acc 开票', i: '发票已开', s: '等客户付款', o: '付款逾期', p: '已付款' }; %><span class="st st-<%= p.label %>"><%= t(L[p.label]) %></span>

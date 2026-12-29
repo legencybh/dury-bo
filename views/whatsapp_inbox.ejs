@@ -1,0 +1,23 @@
+<%- include('partials/header') %>
+<%- include('partials/pagehead', { crumbs: [[t('沟通')], ['WhatsApp']], heading: 'WhatsApp',
+  desc: t('经过 WhatsApp 官方 API 自动进来的讯息。认得电话号码的客户，会自动放进那位客户询问的「对话记录」；还不认得的，可以按「+ 新询问」开一笔。') }) %>
+<% if (!ready) { %>
+  <div class="flash warn"><%= t('还没连上 WhatsApp 官方 API。') %><% if (can('settings')) { %> <a href="/settings#whatsapp"><%= t('去设定') %></a><% } else { %> <%= t('请 Owner 在设定里连上。') %><% } %></div>
+<% } else { %>
+  <p class="muted small"><%= t('上次收到：') %><%= cfg.lastEvent ? dt(cfg.lastEvent) : '-' %><% if (cfg.lastError) { %> · <span style="color:var(--red)"><%= cfg.lastError %></span><% } %></p>
+<% } %>
+<div class="card tablecard">
+<table class="data">
+  <thead><tr><th><%= t('时间') %></th><th><%= t('方向') %></th><th><%= t('客户') %></th><th><%= t('讯息') %></th><th><%= t('询问') %></th></tr></thead>
+  <tbody>
+  <% if (!rows.length) { %><tr><td colspan="5" class="muted"><%= t('还没有 WhatsApp 讯息。') %></td></tr><% } %>
+  <% for (const m of rows) { %>
+    <tr><td><%= dt(m.sent_at) %></td><td><%= m.direction === 'in' ? t('客户发来') : t('我们发出') %></td>
+      <td><%= (m.contact && m.contact.name) || m.name || '' %><br><span class="muted small">+<%= m.addr %></span></td>
+      <td><span class="small"><%= (m.body || '').slice(0, 160) %></span></td>
+      <td><% if (m.deal) { %><a href="/deals/<%= m.deal.id %>#activity"><%= m.deal.title %></a><% } else if (can('crm_edit')) { %><a class="btn small" href="/deals/new?phone=<%= encodeURIComponent('+' + m.addr) %>&name=<%= encodeURIComponent(m.name || '') %>"><%= t('+ 新询问') %></a><% } %></td></tr>
+  <% } %>
+  </tbody>
+</table>
+</div>
+<%- include('partials/footer') %>

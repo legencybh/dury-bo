@@ -133,6 +133,26 @@
   <p class="small" style="margin-top:12px"><%= t('在 cPanel › Cron Jobs 加一个「每 5 分钟」的定时任务，命令是：') %></p>
   <input class="wide" readonly value="<%= mailCron %>" onclick="this.select()" style="width:100%;font-family:monospace">
 </section>
+<section class="card" id="whatsapp">
+  <h2><%= t('WhatsApp 官方 API') %></h2>
+  <p class="muted small"><%= t('直接接 Meta 的 WhatsApp Cloud API，不经过中间公司。客户发来的讯息（还有用手机 App 回的讯息）会按电话号码自动放进那位客户询问的「对话记录」。') %></p>
+  <p class="small"><b><%= t('第一步：在 Meta 开发者后台 › WhatsApp › Configuration › Webhook，填这两个：') %></b></p>
+  <div class="grid-form cols-2">
+    <label><%= t('Callback URL') %> <input readonly value="<%= waUrl %>" onclick="this.select()" style="font-family:monospace"></label>
+    <label><%= t('Verify token') %> <input readonly value="<%= wa.verifyToken %>" onclick="this.select()" style="font-family:monospace"></label>
+  </div>
+  <p class="muted small"><%= t('然后在 Webhook fields 勾选 messages、smb_message_echoes 和 history。') %></p>
+  <p class="small" style="margin-top:12px"><b><%= t('第二步：把 Meta 给的资料填进来：') %></b></p>
+  <form method="post" action="/settings/whatsapp" class="grid-form cols-2" autocomplete="off">
+    <%- include('partials/csrf') %>
+    <label><%= t('App Secret（应用密钥）') %> <input name="wa_app_secret" type="password" autocomplete="new-password" placeholder="<%= wa.appSecret ? t('已保存，不改就留空') : '' %>"></label>
+    <label><%= t('Access token（永久）') %> <input name="wa_token" type="password" autocomplete="new-password" placeholder="<%= wa.token ? t('已保存，不改就留空') : '' %>"></label>
+    <label><%= t('Phone number ID') %> <input name="wa_phone_id" inputmode="numeric" value="<%= wa.phoneId %>"></label>
+    <label><%= t('公司 WhatsApp 号码') %> <input name="wa_business_phone" value="<%= wa.businessPhone ? '+' + wa.businessPhone : '' %>" placeholder="+60 11-1302 9885"></label>
+    <div class="wide"><button class="primary"><%= t('保存') %></button></div>
+  </form>
+  <p class="muted small" style="margin-top:10px"><%= t('上次收到：') %><%= wa.lastEvent ? dt(wa.lastEvent) : '-' %><% if (wa.lastError) { %> · <span style="color:var(--red)"><%= wa.lastError %></span><% } %></p>
+</section>
 <script>
 (function () {
   var f = document.getElementById('logoFile');

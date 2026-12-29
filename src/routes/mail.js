@@ -2,8 +2,9 @@
 // Email Inbox: customer emails pulled in from the company mailbox, and the mailbox settings (Owner).
 const express = require('express');
 const { requirePerm } = require('../app');
-const { str, int } = require('../util');
+const { str, int, waPhone } = require('../util');
 const Mail = require('../lib/mail');
+const WaCloud = require('../lib/wacloud');
 
 const router = express.Router();
 
@@ -39,6 +40,36 @@ router.post('/settings/mail/sync', requirePerm('settings'), async (req, res) => 
   else if (r.error) req.flash('error', req.t('连不上邮箱：{e}', { e: r.error }));
   else req.flash('ok', req.t('邮箱同步好了：新加 {n} 封邮件。', { n: r.added }));
   res.redirect(str(req.body.back) === '/email' ? '/email' : '/settings#mail');
+});
+
+// WhatsApp page: messages that came in through the official WhatsApp API.
+router.get('/whatsapp', requirePerm('crm_edit'), async (req, res) => {
+  const db = req.db;
+  const rows = await db.all(`SELECT * FROM messages WHERE channel = 'whatsapp' ORDER BY sent_at DESC LIMIT 200`);
+  // Match each number to a contact (phones are typed many ways, so compare them as wa.me numbers).
+  const byPhone = {};
+  for (const k of await db.all(`SELECT id, name, phone FROM contacts WHERE phone IS NOT NULL AND phone != '' ORDER BY id`)) {
+    const p = waPhone(k.phone);
+    if (p) byPhone[p] = k;
+  }
+  for (const m of rows) {
+    const k = byPhone[m.addr];
+    m.contact = k || null;
+    m.deal = k ? await db.get('SELECT id, title FROM deals WHERE contact_id = ? ORDER BY id DESC LIMIT 1', k.id) : null;
+  }
+  const cfg = await WaCloud.getWaSettings(db);
+  res.render('whatsapp_inbox', { title: 'WhatsApp', rows, cfg, ready: !!(cfg.appSecret && cfg.phoneId) });
+});
+
+router.post('/settings/whatsapp', requirePerm('settings'), async (req, res) => {
+  const b = req.body;
+  await WaCloud.setSetting(req.db, 'wa_phone_id', (str(b.wa_phone_id) || '').replace(/\D/g, ''));
+  await WaCloud.setSetting(req.db, 'wa_business_phone', waPhone(str(b.wa_business_phone) || ''));
+  // Secrets are never shown again; leaving the box empty keeps the saved one.
+  if (b.wa_app_secret) await WaCloud.setSetting(req.db, 'wa_app_secret', String(b.wa_app_secret).trim());
+  if (b.wa_token) await WaCloud.setSetting(req.db, 'wa_token', String(b.wa_token).trim());
+  req.flash('ok', 'WhatsApp 设定已保存。');
+  res.redirect('/settings#whatsapp');
 });
 
 module.exports = router;

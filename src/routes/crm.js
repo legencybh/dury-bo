@@ -225,7 +225,7 @@ router.get('/deals/new', requirePerm('crm_edit'), async (req, res) => {
     fromTab,
     title: '添加新询问', deal: { owner_id: req.user.id, enquiry_date: dates.today(), company_id: company && company.id },
     // "+ New Enquiry" from the Email Inbox fills in the sender.
-    company, contact: req.query.email ? { email: String(req.query.email).slice(0, 200), name: String(req.query.name || '').slice(0, 200) } : null,
+    company, contact: (req.query.email || req.query.phone) ? { email: String(req.query.email || '').slice(0, 200), phone: String(req.query.phone || '').slice(0, 40), name: String(req.query.name || '').slice(0, 200) } : null,
     items: E.defaultItems(opts.cat), ...opts,
   });
 });

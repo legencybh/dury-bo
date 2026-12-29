@@ -79,6 +79,9 @@ async function createApp(db) {
   const wordsJs = `(function(){var module={exports:{}};${moneySrc}\nwindow.Money=module.exports;})();`;
   app.get('/static/words.js', (req, res) => res.type('application/javascript').send(wordsJs));
   app.use('/static', express.static(path.join(__dirname, '..', 'public'), { maxAge: '1h' }));
+  // WhatsApp Cloud API webhook: raw body (to check Meta's signature), no login, no form token.
+  app.use('/webhooks/whatsapp', express.raw({ type: '*/*', limit: '2mb' }));
+  require('./lib/wacloud').routes(app, db);
   app.use(express.urlencoded({ extended: true, parameterLimit: 10000, limit: '2mb' }));
   app.use('/push', express.json({ limit: '20kb' }));
   app.use(cookieSession({

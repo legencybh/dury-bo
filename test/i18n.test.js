@@ -67,7 +67,7 @@ test('every page can switch to English and back', async (t) => {
 
   const pages = ['/', '/deals', '/deals?view=list', '/deals/new', `/deals/${dealId}`, `/deals/${dealId}/edit`, `/deals/${lostId}`,
     '/companies', '/companies/new', '/quotes', `/quotes/${quoteId}`, `/deals/${dealId}/quotes/new`, '/events', `/events/${ev.id}`,
-    '/payments', '/reminders', '/staff', '/costs', '/settings', '/account', '/suppliers', '/suppliers/new', `/suppliers/${sup.id}`, `/suppliers/${sup.id}/edit`, '/nope'];
+    '/payments', '/reminders', '/staff', '/costs', '/settings', '/account', '/whatsapp', '/email', '/suppliers', '/suppliers/new', `/suppliers/${sup.id}`, `/suppliers/${sup.id}/edit`, '/nope'];
   const report = {};
   for (const p of pages) {
     r = await u.get(p);

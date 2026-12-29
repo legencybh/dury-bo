@@ -68,11 +68,10 @@
       <td class="c"><%- include('partials/stage', { stage: r.stage }) %></td>
       <td class="num"><%= r.amount ? fmt(r.amount) : '—' %></td>
       <td class="c wa-cell"><%
-        // WhatsApp button: opens this customer's chat on WhatsApp Web, nothing is sent. The red number = follow-ups due.
-        const dueText = r.due ? t('{n} 项到期', { n: r.due }) : '';
-        const tip = [t('用 WhatsApp 联络 {name}', { name: r.contact || r.company || r.title }), r.phone, dueText, r.next_due ? t('跟进日期 {d}', { d: d(r.next_due) }) : ''].filter(Boolean).join(' · ');
+        // WhatsApp button: opens this customer's chat on WhatsApp Web, nothing is sent. The follow-up date shows on hover.
+        const tip = [t('用 WhatsApp 联络 {name}', { name: r.contact || r.company || r.title }), r.phone, r.next_due ? t('跟进日期 {d}', { d: d(r.next_due) }) : ''].filter(Boolean).join(' · ');
         const noWa = r.phone ? t('电话不对') : t('没有电话');
-      %><% if (r.wa) { %><a class="wa-btn" href="https://web.whatsapp.com/send?phone=<%= r.wa %>" data-wa="<%= r.wa %>" target="_blank" rel="noopener noreferrer" title="<%= tip %>" aria-label="<%= tip %>"><%- icon('whatsapp') %><% if (r.due) { %><i class="wa-due"><%= r.due %></i><% } %></a><% } else { %><span class="wa-btn off" title="<%= [t('先在编辑里填对的电话'), dueText].filter(Boolean).join(' · ') %>"><%- icon('whatsapp') %><% if (r.due) { %><i class="wa-due"><%= r.due %></i><% } %></span><div class="muted small"><%= noWa %></div><% } %><% if (tab.key === 'next_time' && r.recall_date) { %><div class="muted small"><%= d(r.recall_date) %></div><% } %></td>
+      %><% if (r.wa) { %><a class="wa-btn" href="https://web.whatsapp.com/send?phone=<%= r.wa %>" data-wa="<%= r.wa %>" target="_blank" rel="noopener noreferrer" title="<%= tip %>" aria-label="<%= tip %>"><%- icon('whatsapp') %></a><% } else { %><span class="wa-btn off" title="<%= t('先在编辑里填对的电话') %>"><%- icon('whatsapp') %></span><div class="muted small"><%= noWa %></div><% } %><% if (tab.key === 'next_time' && r.recall_date) { %><div class="muted small"><%= d(r.recall_date) %></div><% } %></td>
       <td class="c"><% if (r.owner) { %><span class="who-cell"><span class="av sm"><%= r.owner.trim().charAt(0).toUpperCase() %></span><%= r.owner %></span><% } %></td>
       <td class="act">
         <a class="icon-btn view" href="/deals/<%= r.id %>" title="<%= t('查看') %>"><%- icon('eye') %></a>

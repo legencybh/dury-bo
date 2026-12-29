@@ -2,7 +2,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const { startApp, client } = require('./helpers');
-const dates = require('../src/lib/dates');
 
 test('enquiries list: the WhatsApp button opens the right chat, and is off without a usable phone', async (t) => {
   const app = await startApp();
@@ -35,13 +34,12 @@ test('enquiries list: the WhatsApp button opens the right chat, and is off witho
     assert.ok(html.includes(why), name + ' says why');
   }
 
-  // The red number is the follow-ups due; without any, there is no number.
-  await db.run('UPDATE reminders SET done = 1 WHERE deal_id = ?', local);
-  assert.doesNotMatch(await row('LocalCo'), /wa-due/);
-  await db.run('UPDATE reminders SET done = 0, due_date = ? WHERE deal_id = ?', dates.addDays(dates.today(), -1), local);
-  const n = (await db.get('SELECT COUNT(*) n FROM reminders WHERE deal_id = ?', local)).n;
-  assert.ok(n > 0);
-  assert.ok((await row('LocalCo')).includes(`<i class="wa-due">${n}</i>`));
+  // Follow-ups due show no number on the button; the date is in the tooltip.
+  await db.run('UPDATE reminders SET done = 0, due_date = ? WHERE deal_id = ?', '2026-01-02', local);
+  assert.ok((await db.get('SELECT COUNT(*) n FROM reminders WHERE deal_id = ?', local)).n > 0);
+  const due = await row('LocalCo');
+  assert.doesNotMatch(due, /wa-due|项到期/);
+  assert.match(due, /title="[^"]*跟进日期[^"]*2026/);
 
   // Next Time keeps its recall date next to the button.
   await db.run("UPDATE deals SET stage = 'next_time', recall_date = '2030-03-04' WHERE id = ?", local);

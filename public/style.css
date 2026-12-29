@@ -623,12 +623,11 @@ html[data-theme="dark"] .enquiry label.from-mail :is(input, select, textarea) { 
 html[data-theme="dark"] .enquiry label.mail-missing :is(input, select, textarea) { background: #2f2717; border-color: #6b5325; }
 html[data-theme="dark"] .mail-missing .from-note { color: #f7c877; }
 
-/* Enquiries list: WhatsApp button in the Follow up column, with a red number when follow-ups are due */
-.wa-btn { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 50%; background: #1fa855; color: #fff; vertical-align: middle; }
+/* Enquiries list: WhatsApp button in the Follow up column */
+.wa-btn { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 50%; background: #1fa855; color: #fff; vertical-align: middle; }
 .wa-btn .ico { width: 19px; height: 19px; }
 html a.wa-btn, html[data-theme="dark"] a.wa-btn { color: #fff; }
 a.wa-btn:hover { background: #178a45; text-decoration: none; }
 a.wa-btn:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
 .wa-btn.off { background: var(--line); color: var(--muted); cursor: not-allowed; }
-.wa-due { position: absolute; top: -5px; right: -7px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 99px; border: 2px solid var(--card); background: var(--red); color: #fff; font-size: 11px; font-weight: 700; font-style: normal; line-height: 14px; text-align: center; }
 .wa-cell .small { margin-top: 3px; }

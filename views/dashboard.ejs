@@ -1,29 +1,30 @@
 <%- include('partials/header') %>
 <%- include('partials/pagehead', { crumbs: [[t('总览')]], heading: t('总览'), desc: countdown == null ? t('榴莲季进行中（6–8 月）') : t('榴莲季倒数：距离 6 月还有 {n} 天', { n: countdown }), actions: can('crm_edit') ? `<a class="btn primary" href="/deals/new">${t('+ 新询问')}</a>` : '' }) %>
 
-<% if (needCost || alerts.length) { %>
+<% if (needCost || alerts.length || late.n) { %>
 <div class="alertbar">
   <% if (needCost) { %><span><%= t('今天还没记录榴莲进价。') %><% if (can('money_edit')) { %><a href="/costs"><%= t('去记录 →') %></a><% } %></span><% } %>
   <% for (const a of alerts) { %><span><%= t(a) %></span><% } %>
+  <% if (late.n) { %><span class="red"><%= t('{n} 笔付款逾期，共 RM {a}。', { n: late.n, a: fmt(late.amount) }) %> <a href="/payments?tab=o"><%= t('查看') %> →</a></span><% } %>
 </div>
 <% } %>
 
-<div class="tiles">
-  <div class="tile"><div class="k"><%= t('本月成交') %></div><div class="v">RM <%= fmt(wonMonth.amount) %></div>
-    <div class="s"><%= wonMonth.n %> <%= t('单') %><% if (Number(settings.monthly_target) > 0) { %> <%= t('· 目标 RM') %> <%= fmt(Number(settings.monthly_target)) %><%= t('（') %><%= Math.round(wonMonth.amount * 100 / Number(settings.monthly_target)) %><%= t('%）') %><% } %></div></div>
-  <div class="tile"><div class="k"><%= t('还在谈的金额') %></div><div class="v">RM <%= fmt(talking.amount) %></div><div class="s"><%= t('已报价 + 跟进中') %> <%= talking.n %> <%= t('单') %></div></div>
-  <div class="tile"><div class="k"><%= t('成交率（12 个月）') %></div><div class="v"><%= (winRate.won || 0) + (winRate.lost || 0) ? Math.round((winRate.won || 0) * 100 / ((winRate.won || 0) + (winRate.lost || 0))) + '%' : '-' %></div><div class="s"><%= t('成交') %> <%= winRate.won || 0 %> <%= t('· 没成') %> <%= winRate.lost || 0 %></div></div>
-  <div class="tile <%= receivable.overdue > 0 ? 'warn' : '' %>"><div class="k"><%= t('应收 / 逾期') %></div><div class="v">RM <%= fmt(receivable.total) %></div><div class="s <%= receivable.overdue > 0 ? 'red' : '' %>"><%= t('逾期 RM') %> <%= fmt(receivable.overdue) %></div></div>
-  <div class="tile"><div class="k"><%= t('下 14 天活动') %></div><div class="v"><%= next14.n %> <%= t('场') %></div><div class="s"><%= next14.pax %> pax · <%= Math.round(next14.kg) %> <%= t('kg 榴莲') %></div></div>
-  <% if (money) { %>
-  <div class="tile owner"><div class="k"><%= t('本月预计毛利（Owner）') %></div><div class="v">RM <%= fmt(money.revenue - money.cost) %></div><div class="s"><%= money.revenue ? t('毛利率') + ' ' + Math.round((money.revenue - money.cost) * 100 / money.revenue) + '%' : t('本月还没有活动') %></div></div>
-  <% } %>
+<div class="kpis dash-kpis">
+  <div class="kpi k-green"><div class="kpi-top"><span><%= t('总销售额') %></span><i><%- icon('wallet') %></i></div><b>RM <%= fmt(totals.sales) %></b>
+    <small><%= t('累计') %> · <%= t('本月') %> RM <%= fmt(totals.sales_month) %><% if (Number(settings.monthly_target) > 0) { %> <%= t('· 目标 RM') %> <%= fmt(Number(settings.monthly_target)) %><%= t('（') %><%= Math.round(totals.sales_month * 100 / Number(settings.monthly_target)) %><%= t('%）') %><% } %></small></div>
+  <div class="kpi k-orange"><div class="kpi-top"><span><%= t('总活动场数') %></span><i><%- icon('cal') %></i></div><b><%= totals.events %></b>
+    <small><%= t('累计') %> · <%= totals.pax %> pax</small></div>
+  <div class="kpi k-brown"><div class="kpi-top"><span><%= t('榴莲总公斤') %></span><i><%- icon('tag') %></i></div><b><%= Math.round(totals.kg * 10) / 10 %> kg</b>
+    <small><%= t('累计') %><% if (totals.events) { %> · <%= t('平均每场 {n} kg', { n: Math.round(totals.kg / totals.events) }) %><% } %></small></div>
+  <div class="kpi k-red"><div class="kpi-top"><span><%= t('待举办活动') %></span><i><%- icon('clock') %></i></div><b><%= upcomingN %></b>
+    <small><%= upcoming.length ? t('下一场：{x}', { x: upcoming[0].short }) : t('暂时没有。') %></small></div>
 </div>
 
-<div class="grid3">
+<div class="dash2 top">
   <section class="card">
     <h2><%= t('今天要做') %></h2>
     <% if (!todo.length) { %><p class="muted"><%= t('今天没有要做的，做得好 👍') %></p><% } %>
+    <div class="scroll">
     <% for (const td of todo) { %>
       <div class="drow">
         <span class="pill <%= td.tone %>"><%= t(td.tag) %></span>
@@ -33,41 +34,46 @@
         <% if (td.reminderId) { %><form method="post" action="/reminders/<%= td.reminderId %>/done" class="inline"><%- include('partials/csrf') %><input type="hidden" name="back" value="/"><button class="small"><%= t('完成') %></button></form><% } %>
       </div>
     <% } %>
-    <p class="more"><a href="/reminders"><%= t('全部提醒 →') %></a><% if (upcomingReminders) { %> <span class="muted"><%= t('（未来 7 天还有') %> <%= upcomingReminders %> <%= t('个）') %></span><% } %></p>
-  </section>
-
-  <section class="card">
-    <h2><%= t('销售漏斗（数量 + 金额）') %></h2>
-    <% for (const f of funnel) { %>
-      <div class="drow">
-        <a class="flabel" href="/deals?f=<%= f.stage %>&view=list"><%= t(f.label) %></a>
-        <span class="track"><span style="width: <%= Math.round(f.n * 100 / maxN) %>%"></span></span>
-        <span class="fnum"><%= f.n %></span><span class="famt"><%= f.amount ? 'RM ' + fmt(f.amount).replace(/\.00$/, '') : '—' %></span>
-      </div>
-    <% } %>
-    <div class="pills">
-      <a class="pill orange" href="/deals?f=next_time&view=list"><%= t('日后回访') %> <%= closed.next_time || 0 %></a>
-      <a class="pill grey" href="/deals?f=lost&view=list"><%= t('输单') %> <%= closed.lost || 0 %></a>
-      <a class="pill grey" href="/deals?f=cancelled&view=list"><%= t('取消') %> <%= closed.cancelled || 0 %></a>
-      <% if (avgDays != null) { %><span class="muted small"><%= t('平均从询问到确认：') %><%= avgDays %> <%= t('天') %></span><% } %>
     </div>
-    <p class="more"><a href="/deals"><%= t('所有询问 →') %></a></p>
+    <p class="more"><a href="/reminders"><%= t('全部提醒 →') %></a><% if (upcomingReminders) { %> <span class="muted"><%= t('（未来 7 天还有') %> <%= upcomingReminders %> <%= t('个）') %></span><% } %></p>
   </section>
 
   <section class="card">
     <h2><%= t('接下来的活动') %></h2>
     <% if (!upcoming.length) { %><p class="muted"><%= t('暂时没有。') %></p><% } %>
+    <div class="scroll">
     <% for (const e of upcoming) { %>
-      <div class="drow">
+      <div class="drow ev">
         <span class="edate"><%= e.short %></span>
         <span class="grow"><a href="/events/<%= e.id %>"><%= e.company || e.title %></a> · <%= e.venue || '' %><%= e.venue ? ' · ' : '' %><%= e.pax || '?' %> pax
-          <br><span class="muted small"><%= e.mix || (Math.round(e.durian_kg || 0) + ' kg') %><%= e.mix ? ' kg' : '' %></span></span>
+          <br><span class="muted small"><%= e.event_time ? e.event_time + ' · ' : '' %><%= e.mix || (Math.round(e.durian_kg || 0) + ' kg') %><%= e.mix ? ' kg' : '' %></span></span>
         <% if (e.pay) { %><span class="pill <%= e.pay.tone %>"><%= t(e.pay.label) %></span><% } %>
       </div>
     <% } %>
+    </div>
     <p class="more"><a href="/events"><%= t('日历 →') %></a></p>
   </section>
+</div>
 
+<section class="card funnel-card">
+  <h2><%= t('销售漏斗（数量 + 金额）') %></h2>
+  <% for (const f of funnel) { %>
+    <div class="drow">
+      <a class="flabel" href="/deals?f=<%= f.stage %>&view=list"><%= t(f.label) %></a>
+      <span class="track"><span style="width: <%= Math.round(f.n * 100 / maxN) %>%"></span></span>
+      <span class="fnum"><%= f.n %></span><span class="famt"><%= f.amount ? 'RM ' + fmt(f.amount).replace(/\.00$/, '') : '—' %></span>
+    </div>
+  <% } %>
+  <div class="pills">
+    <a class="pill orange" href="/deals?f=next_time&view=list"><%= t('日后回访') %> <%= closed.next_time || 0 %></a>
+    <a class="pill grey" href="/deals?f=lost&view=list"><%= t('输单') %> <%= closed.lost || 0 %></a>
+    <a class="pill grey" href="/deals?f=cancelled&view=list"><%= t('取消') %> <%= closed.cancelled || 0 %></a>
+    <% if (avgDays != null) { %><span class="muted small"><%= t('平均从询问到确认：') %><%= avgDays %> <%= t('天') %></span><% } %>
+  </div>
+  <p class="more"><a href="/deals"><%= t('所有询问 →') %></a></p>
+</section>
+
+<div class="dash2">
   <section class="card">
     <h2><%= t('下 14 天要订多少榴莲') %></h2>
     <% for (const o of orderRows) { %>

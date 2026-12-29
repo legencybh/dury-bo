@@ -146,12 +146,6 @@ html[data-theme="dark"] input[readonly].cost { background: var(--soft); color: v
 .s-quoted, .s-negotiating { background: #e3eefc; color: #1d4f91; }
 .chip { display: inline-block; background: #f0efe7; border-radius: 12px; padding: 1px 4px 1px 10px; margin: 2px; }
 
-.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px; }
-.tile { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
-.tile .k { color: var(--muted); font-size: 12px; }
-.tile .v { font-size: 24px; font-weight: 700; color: var(--green); }
-.tile .v.red { color: var(--red); }
-.tile .s { font-size: 12px; color: var(--muted); }
 .owner { background: #fffbe8; }
 .list { list-style: none; padding: 0; margin: 0; }
 .list li { padding: 6px 0; border-bottom: 1px dashed var(--line); }
@@ -242,9 +236,6 @@ textarea.details { font-size: 12px; }
 .dash-head h1 { margin: 0; }
 .dash-head .btn { margin-left: auto; }
 .alertbar { background: #fff8ec; border: 1px solid #f0dcb8; border-radius: 10px; padding: 10px 14px; margin-bottom: 14px; display: flex; flex-wrap: wrap; gap: 6px 18px; }
-.tile.warn { background: #fff8ec; border-color: #f0dcb8; }
-.grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; align-items: start; }
-.grid3 .card { margin-bottom: 0; min-width: 0; }
 .drow { display: flex; gap: 10px; align-items: center; padding: 7px 0; border-bottom: 1px solid #efece5; font-size: 13px; }
 .drow .grow { flex: 1; min-width: 0; }
 .drow .flabel { width: 150px; flex: none; color: var(--text); }
@@ -290,17 +281,6 @@ table.data th { background: var(--soft); color: var(--muted); font-size: 12px; f
 table.data td, table.data th { border-color: var(--line); }
 .crumb { font-size: 12px; color: var(--muted); margin-bottom: 2px; }
 .alertbar { border-radius: 12px; }
-/* Dashboard number cards */
-.tiles .tile { border-radius: 14px; box-shadow: var(--shadow); }
-.tiles .tile:nth-child(1) { background: linear-gradient(135deg, #193f25, #2b5a39); border: 0; }
-.tiles .tile:nth-child(2) { background: linear-gradient(135deg, #f9a026, #f7b955); border: 0; }
-.tiles .tile:nth-child(3) { background: linear-gradient(135deg, #e7b100, #ffc717); border: 0; }
-.tiles .tile:nth-child(4) { background: linear-gradient(135deg, #8a5a39, #a9734d); border: 0; }
-.tiles .tile:nth-child(-n+4) .k, .tiles .tile:nth-child(-n+4) .v, .tiles .tile:nth-child(-n+4) .s, .tiles .tile:nth-child(-n+4) .s.red { color: #fff; }
-.tiles .tile:nth-child(3) .k, .tiles .tile:nth-child(3) .v, .tiles .tile:nth-child(3) .s { color: var(--ink); }
-.tiles .tile.owner { background: var(--card); border: 1px solid var(--line); }
-.tiles .tile.owner .v { color: var(--green); }
-.tiles .tile.warn:nth-child(4) { outline: 2px solid var(--red); }
 .pill.orange { background: var(--orange); } .pill.red { background: var(--red); } .pill.green { background: var(--green); }
 .track { background: var(--soft); border-radius: 99px; } .track span { background: var(--green); border-radius: 99px; } .track .warn { background: var(--orange); }
 
@@ -311,7 +291,6 @@ html[data-theme="dark"] .flash.error { background: #2e1b17; border-color: #5a2c2
 html[data-theme="dark"] input:disabled, html[data-theme="dark"] select:disabled, html[data-theme="dark"] textarea:disabled { background: var(--soft); color: var(--muted); border-color: var(--line); }
 html[data-theme="dark"] .good { background: #1d2a1f; color: #9fd8ae; }
 html[data-theme="dark"] .pop-head span { background: #3a2a12; color: #f9c06a; }
-html[data-theme="dark"] .tiles .tile.owner .v { color: #9fd8ae; }
 html[data-theme="dark"] a { color: #8fc79f; }
 html[data-theme="dark"] .sb-link.on { color: #fff; }
 html[data-theme="dark"] .owner, html[data-theme="dark"] td.owner, html[data-theme="dark"] th.owner { background: #2a2417; }
@@ -327,12 +306,8 @@ html[data-theme="dark"] .owner, html[data-theme="dark"] td.owner, html[data-them
   .who { display: none; }
   main { padding: 14px 12px 50px; }
 }
-.tiles { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
-.tiles .tile .v { font-size: 20px; white-space: nowrap; }
 html[data-theme="dark"] table.data, html[data-theme="dark"] table.cal, html[data-theme="dark"] .dealcard, html[data-theme="dark"] .enquiry .steps a, html[data-theme="dark"] label.pick { background: var(--card); color: var(--text); }
-html[data-theme="dark"] tr.overdue td, html[data-theme="dark"] .overdue, html[data-theme="dark"] tr.bad td, html[data-theme="dark"] .tile.warn, html[data-theme="dark"] .note, html[data-theme="dark"] .owner { background: #2b2417; }
-@media (max-width: 600px) { .tiles { grid-template-columns: 1fr 1fr; } .tiles .tile .v { font-size: 17px; } }
-html[data-theme="dark"] .tile { background: var(--card); border-color: var(--line); }
+html[data-theme="dark"] tr.overdue td, html[data-theme="dark"] .overdue, html[data-theme="dark"] tr.bad td, html[data-theme="dark"] .note, html[data-theme="dark"] .owner { background: #2b2417; }
 /* Page header: breadcrumbs, title, description */
 .pagehead { margin-bottom: 18px; }
 .crumbs { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
@@ -696,3 +671,24 @@ table.data.grades { margin-bottom: 10px; }
 .mixbox { display: grid; gap: 4px; margin-top: 4px; }
 .mixbox label { display: flex; align-items: center; justify-content: flex-end; gap: 6px; font-size: 12px; white-space: nowrap; }
 .mixbox input { width: 60px; padding: 3px 6px; text-align: right; }
+
+/* Dashboard: to-do beside upcoming events, the funnel under both */
+.dash2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; margin-bottom: 16px; }
+.dash2 .card { margin-bottom: 0; min-width: 0; }
+.dash2.top { align-items: stretch; }
+.dash2.top .card { display: flex; flex-direction: column; }
+.dash2.top .scroll { max-height: 400px; overflow-y: auto; }
+.dash2.top .more { margin-top: auto; padding-top: 10px; }
+.funnel-card .drow .famt { width: 110px; }
+.funnel-card .pills { margin: 12px 0 0; }
+.funnel-card .pills a.pill, .funnel-card .pills a.pill:hover { color: #fff; border: 0; padding: 4px 12px; }
+.alertbar .red a { color: inherit; text-decoration: underline; }
+@media (max-width: 900px) { .dash2 { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 560px) {
+  .dash-kpis { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .dash-kpis .kpi { padding: 13px 14px; }
+  .dash-kpis .kpi b { font-size: 18px; }
+  .drow.ev { flex-wrap: wrap; }
+  .drow.ev .grow { flex-basis: calc(100% - 100px); }
+  .drow.ev .pill { margin-left: 94px; }
+}

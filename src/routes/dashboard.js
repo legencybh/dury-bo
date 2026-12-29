@@ -108,8 +108,8 @@ router.get('/', async (req, res) => {
   const alerts = [];
   const expTomorrow = expiring.filter((q) => q.valid_until === tomorrow).length;
   if (expTomorrow) alerts.push(`${expTomorrow} 张报价明天到期。`);
-  const overdueDeposits = overdue.filter((p) => p.kind === 'deposit').length;
-  if (overdueDeposits) alerts.push(`${overdueDeposits} 笔订金逾期。`);
+  // Every late payment counts here: deposits, balances and others.
+  const late = { n: overdue.length, amount: overdue.reduce((s, p) => s + p.amount_due - p.amount_paid, 0) };
 
   // ---- 2. Funnel with amounts (latest live quote per deal)
   const latestQuote = `(SELECT total FROM quotations q WHERE q.deal_id = d.id AND q.status NOT IN ('superseded','rejected') ORDER BY q.id DESC LIMIT 1)`;
@@ -125,29 +125,16 @@ router.get('/', async (req, res) => {
   const avg = await db.get(`SELECT AVG(julianday(e.created_at) - julianday(d.created_at)) days FROM events e JOIN deals d ON d.id = e.deal_id WHERE e.created_at >= ?`, since);
   const avgDays = avg && avg.days != null ? Math.max(0, Math.round(avg.days)) : null;
 
-  // ---- Tiles
-  const wonMonth = await db.get(`SELECT COUNT(*) n, COALESCE(SUM(q.total),0) amount FROM events e JOIN quotations q ON q.id = e.quotation_id
-    WHERE substr(e.created_at,1,7) = ? AND e.status != 'cancelled'`, month);
-  const talking = await db.get(`SELECT COUNT(*) n, COALESCE(SUM(${latestQuote}),0) amount FROM deals d WHERE stage IN ('quoted','negotiating')`);
-  const winRate = await db.get(`SELECT
-      SUM(CASE WHEN stage IN ('confirmed','preparing','done','paid') THEN 1 ELSE 0 END) won,
-      SUM(CASE WHEN stage IN ('lost','next_time','cancelled') THEN 1 ELSE 0 END) lost
-    FROM deals WHERE created_at >= ?`, since);
-  const receivable = await db.get(`SELECT COALESCE(SUM(p.amount_due - p.amount_paid),0) total,
-      COALESCE(SUM(CASE WHEN p.due_date < ? THEN p.amount_due - p.amount_paid END),0) overdue
-    FROM payments p JOIN deals d ON d.id = p.deal_id WHERE p.amount_paid < p.amount_due AND d.stage NOT IN ('cancelled','lost')`, today);
-  const next14 = await db.get(`SELECT COUNT(*) n, COALESCE(SUM(pax),0) pax, COALESCE(SUM(durian_kg),0) kg FROM events
-    WHERE event_date BETWEEN ? AND ? AND status NOT IN ('cancelled','done')`, today, in14);
-  let money = null;
-  if (seeCost) {
-    money = await db.get(`SELECT COALESCE(SUM(q.total),0) revenue, COALESCE(SUM(q.total_cost),0) cost FROM events e
-      JOIN quotations q ON q.id = e.quotation_id WHERE substr(e.event_date,1,7) = ? AND e.status != 'cancelled'`, month);
-  }
+  // ---- Four cards: totals of every confirmed event since the start (cancelled ones left out), and what is still to come.
+  const totals = await db.get(`SELECT COUNT(*) events, COALESCE(SUM(e.pax),0) pax, COALESCE(SUM(e.durian_kg),0) kg, COALESCE(SUM(q.total),0) sales,
+      COALESCE(SUM(CASE WHEN substr(e.created_at,1,7) = ? THEN q.total END),0) sales_month
+    FROM events e LEFT JOIN quotations q ON q.id = e.quotation_id WHERE e.status != 'cancelled'`, month);
+  const upcomingN = (await db.get(`SELECT COUNT(*) n FROM events WHERE event_date >= ? AND status NOT IN ('cancelled','done')`, today)).n;
 
   // ---- 3. Upcoming events with durian mix and payment status
   const upcoming = await db.all(`SELECT e.*, d.title, c.name company FROM events e JOIN deals d ON d.id = e.deal_id
     LEFT JOIN companies c ON c.id = d.company_id WHERE e.event_date >= ? AND e.status NOT IN ('cancelled','done')
-    ORDER BY e.event_date LIMIT 8`, today);
+    ORDER BY e.event_date, e.event_time LIMIT 8`, today);
   for (const e of upcoming) {
     e.short = shortDate(e.event_date, req.lang);
     const mix = e.quotation_id ? await db.all(`SELECT cost_group, SUM(qty) kg FROM quotation_items WHERE quotation_id = ? AND cost_group IS NOT NULL AND unit = 'kg'
@@ -196,8 +183,8 @@ router.get('/', async (req, res) => {
   const recallTotal = closed.next_time || 0;
 
   res.render('dashboard', {
-    title: '总览', countdown: seasonCountdown(today), needCost, alerts, todo, upcomingReminders,
-    funnel, maxN, closed, avgDays, wonMonth, talking, winRate, receivable, next14, money, month,
+    title: '总览', countdown: seasonCountdown(today), needCost, alerts, late, todo, upcomingReminders,
+    funnel, maxN, closed, avgDays, totals, upcomingN,
     upcoming, orderRows, seeCost, sources, lost, lostMax, recall, recallTotal,
   });
 });

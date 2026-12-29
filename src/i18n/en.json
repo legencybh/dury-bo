@@ -812,5 +812,8 @@
  "供应商成本": "Supplier Cost",
  "订货进度": "Order Progress",
  "订货": "Order",
- "还没订": "not ordered yet"
+ "还没订": "not ordered yet",
+ "地图": "Map",
+ "场地条件：": "Venue conditions: ",
+ "修改活动细节": "Edit Event Details"
 }

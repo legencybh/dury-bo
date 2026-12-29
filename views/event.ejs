@@ -1,22 +1,61 @@
 <%- include('partials/header') %>
-<%- include('partials/crumbs', { crumbs: [[t('活动日历'), '/events'], [e.title]] }) %>
-<div class="row-between">
-  <div>
-    <h1><%= e.title %></h1>
-    <span class="tag"><%= t(C.EVENT_STATUS[e.status]) %></span> <%- include('partials/stage', { stage: e.stage }) %>
-    <a href="/deals/<%= e.deal_id %>"><%= t('询问资料 / 收款 →') %></a>
-    <% if (quote) { %> · <a href="/quotes/<%= quote.id %>"><%= t('报价') %> <%= quote.number %><%= quote.version > 1 ? '-V' + quote.version : '' %></a><% } %>
+<%
+  const statusBtns = [];
+  if (can('event_edit') && e.status !== 'cancelled') {
+    const csrfInput = `<input type="hidden" name="_csrf" value="${csrf}">`;
+    const btn = (status, label, cls, confirmMsg) => `<form method="post" action="/events/${e.id}/status" class="inline"${confirmMsg ? ` onsubmit="return confirm(${JSON.stringify(confirmMsg).replace(/"/g, '&quot;')})"` : ''}>${csrfInput}<input type="hidden" name="status" value="${status}"><button class="${cls}">${label}</button></form>`;
+    if (e.status === 'confirmed') statusBtns.push(btn('preparing', t('开始准备'), ''));
+    if (['confirmed', 'preparing'].includes(e.status)) statusBtns.push(btn('ready', t('人手齐，确认出车'), 'primary'));
+    if (e.status !== 'done') statusBtns.push(btn('done', t('活动完成'), 'good', t('活动已经结束？')));
+  }
+  const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const wa = e.phone ? e.phone.replace(/\D/g, '').replace(/^0/, '60') : '';
+  const setting = (C.SETTINGS_TYPES.find((x) => x.key === e.setting) || {}).label;
+  const sec = { A: '吃的', B: '服务', C: '免费' };
+%>
+<%- include('partials/pagehead', { crumbs: [[t('活动日历'), '/events'], [e.title]], heading: e.title, actions: statusBtns.join(' ') }) %>
+<div class="event-tags">
+  <span class="tag"><%= t(C.EVENT_STATUS[e.status]) %></span> <%- include('partials/stage', { stage: e.stage }) %>
+  <a href="/deals/<%= e.deal_id %>"><%= t('询问资料 / 收款 →') %></a>
+  <% if (quote) { %> · <a href="/quotes/<%= quote.id %>"><%= t('报价') %> <%= quote.number %><%= quote.version > 1 ? '-V' + quote.version : '' %></a><% } %>
+</div>
+<% if (sameDay.length) { %><div class="flash warn"><%= t('同一天还有：') %><% for (const s of sameDay) { %><a href="/events/<%= s.id %>"><%= s.title %></a> <%= s.event_time || '' %><%= t('；') %><% } %><%= t('注意人手和车辆。') %></div><% } %>
+
+<section class="card event-summary">
+  <h2><%= t('活动资料') %></h2>
+  <div class="info-grid cols-4">
+    <div class="info"><span><%= t('日期') %></span><b class="big"><%= d(e.event_date) %><%= t('（') %><%= t(wd(e.event_date)) %><%= t('）') %></b></div>
+    <div class="info"><span><%= t('时间') %></span><b class="big"><%= e.event_time || '-' %></b><% if (e.assemble_time) { %><em><%= t('集合时间') %> <%= e.assemble_time %></em><% } %></div>
+    <div class="info"><span><%= t('人数') %></span><b class="big"><%= e.pax || '-' %> pax</b><em><%= [t(e.guest_type), e.event_type ? t(e.event_type) : ''].filter(Boolean).join(' · ') %></em></div>
+    <div class="info"><span><%= t('榴莲') %></span><b class="big"><%= e.durian_kg ? fmt(e.durian_kg) + ' kg' : '-' %></b><% if (e.durian_allowed) { %><em><%= t('可吃榴莲') %>: <%= t(e.durian_allowed) %></em><% } %></div>
+    <div class="info"><span><%= t('客户') %></span><b><%= e.company || '-' %></b><% if (e.company_address) { %><em><%= e.company_address %></em><% } %></div>
+    <div class="info"><span><%= t('联系人') %></span><b><%= [e.salutation, e.contact].filter(Boolean).join(' ') || '-' %><%= e.position ? t('（') + e.position + t('）') : '' %></b>
+      <em><%= e.phone || '' %><% if (wa) { %> · <a target="_blank" rel="noopener" href="https://wa.me/<%= wa %>">WhatsApp</a><% } %><%= e.email ? ' · ' + e.email : '' %></em></div>
+    <div class="info wide2"><span><%= t('场地') %></span><b><%= e.venue || '-' %><%= setting ? ' · ' + t(setting) : '' %><%= e.region ? ' · ' + e.region : '' %></b>
+      <% if (e.venue_address) { %><em><%= e.venue_address %> · <a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=<%= encodeURIComponent(e.venue_address) %>"><%= t('地图') %></a></em><% } %></div>
+    <% if (e.site_contact || e.site_phone || e.vehicle) { %>
+    <div class="info"><span><%= t('现场联络人') %></span><b><%= [e.site_contact, e.site_phone].filter(Boolean).join(' · ') || '-' %></b></div>
+    <div class="info"><span><%= t('车辆 / 司机') %></span><b><%= e.vehicle || '-' %></b></div>
+    <% } %>
+    <% if (quote) { %>
+    <div class="info"><span><%= t('报价') %></span><b><a href="/quotes/<%= quote.id %>"><%= quote.number %><%= quote.version > 1 ? '-V' + quote.version : '' %></a> · RM <%= fmt(quote.total) %></b></div>
+    <div class="info"><span><%= t('收款') %></span><b class="<%= pay.due && pay.paid >= pay.due ? 'green' : 'red' %>"><%= t('已收') %> RM <%= fmt(pay.paid) %> / RM <%= fmt(pay.due || quote.total) %></b></div>
+    <% } %>
   </div>
-  <% if (can('event_edit') && e.status !== 'cancelled') { %>
-  <div class="actions">
-    <% if (e.status === 'confirmed') { %><form method="post" action="/events/<%= e.id %>/status" class="inline"><%- include('partials/csrf') %><input type="hidden" name="status" value="preparing"><button><%= t('开始准备') %></button></form><% } %>
-    <% if (['confirmed','preparing'].includes(e.status)) { %><form method="post" action="/events/<%= e.id %>/status" class="inline"><%- include('partials/csrf') %><input type="hidden" name="status" value="ready"><button class="primary"><%= t('人手齐，确认出车') %></button></form><% } %>
-    <% if (e.status !== 'done') { %><form method="post" action="/events/<%= e.id %>/status" class="inline" onsubmit="return confirm('<%= t('活动已经结束？') %>')"><%- include('partials/csrf') %><input type="hidden" name="status" value="done"><button class="good"><%= t('活动完成') %></button></form><% } %>
+  <% if (items.length) { %>
+  <div class="event-items">
+    <% for (const s of ['A', 'B', 'C']) { const rows = items.filter((i) => i.section === s); if (!rows.length) continue; %>
+      <div class="ei-row"><span class="ei-sec"><%= t(sec[s]) %></span><span class="ei-list"><% for (const i of rows) { %><span class="chip"><%= i.description %> <b><%= Math.round(i.qty * 100) / 100 %> <%= i.unit || '' %></b></span><% } %></span></div>
+    <% } %>
   </div>
   <% } %>
-</div>
-<p><b><%= d(e.event_date) %><%= t('（') %><%= t(wd(e.event_date)) %><%= t('）') %></b> <%= e.event_time || '' %> · <%= e.company || '' %> · <%= e.contact || '' %> <%= e.phone || '' %></p>
-<% if (sameDay.length) { %><div class="flash warn"><%= t('同一天还有：') %><% for (const s of sameDay) { %><a href="/events/<%= s.id %>"><%= s.title %></a> <%= s.event_time || '' %><%= t('；') %><% } %><%= t('注意人手和车辆。') %></div><% } %>
+  <% if (e.requirements || e.site_notes) { %>
+  <div class="event-notes">
+    <% if (e.requirements) { %><p><b><%= t('特别要求：') %></b><%= e.requirements %></p><% } %>
+    <% if (e.site_notes) { %><p><b><%= t('场地条件：') %></b><%= e.site_notes %></p><% } %>
+  </div>
+  <% } %>
+</section>
 
 <div class="grid2">
   <section class="card" id="staff">
@@ -46,7 +85,7 @@
   </section>
 
   <section class="card">
-    <h2><%= t('活动细节') %></h2>
+    <h2><%= t('修改活动细节') %></h2>
     <form method="post" action="/events/<%= e.id %>" class="grid-form">
       <%- include('partials/csrf') %>
       <% const ro = can('event_edit') ? '' : 'disabled'; %>
@@ -122,11 +161,4 @@ document.querySelectorAll('form.wa-order').forEach(function (f) { f.addEventList
 </script>
 <% } %>
 
-<section class="card">
-  <h2><%= t('物资清单（来自报价）') %></h2>
-  <% if (e.requirements) { %><p class="note"><%= t('特别要求：') %><%= e.requirements %></p><% } %>
-  <table class="data">
-    <% for (const it of items) { %><tr><td><%= it.section %></td><td><%= it.description %></td><td class="num"><%= it.qty %></td><td><%= it.unit %></td></tr><% } %>
-  </table>
-</section>
 <%- include('partials/footer') %>

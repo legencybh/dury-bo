@@ -24,15 +24,14 @@ async function loadQuote(db, id) {
   return q;
 }
 
-// Products for the picker, with suggested selling price from today's wholesale cost.
+// Products for the picker, at the price in the products table. Costs are for Owners only.
 async function pickerProducts(db, settings, date, seeCost) {
   const products = await db.all('SELECT * FROM products WHERE active = 1 ORDER BY section, sort');
   const costs = await Q.productCosts(db, products, date);
   const grades = await Q.gradeCostsOn(db, date);
   return products.map((p) => {
     const cost = costs[p.id];
-    const suggested = p.cost_group && cost ? Q.suggestedPrice(cost, settings['margin_' + p.cost_group]) : null;
-    const out = { id: p.id, section: p.section, category: p.category, name: p.name, details: p.details || '', unit: p.unit, price: p.price, cost_group: p.cost_group, suggested };
+    const out = { id: p.id, section: p.section, category: p.category, name: p.name, details: p.details || '', unit: p.unit, price: p.price, cost_group: p.cost_group };
     if (seeCost) { out.cost = cost; out.grade_mix = Q.usualMix(settings, grades, p.cost_group); }
     return out;
   });
@@ -118,6 +117,9 @@ router.get('/quotes/:id', async (req, res) => {
     title: q.displayNumber, q, totals, editable, seeCost, versions, sharePath: sharePath(q),
     products: editable ? await pickerProducts(req.db, req.settings, q.quote_date, seeCost) : [],
     grades: seeCost && editable ? await Q.gradeCostsOn(req.db, q.quote_date) : {}, GRADES: Q.GRADES, parseMix: Q.parseMix,
+    // Durian lines priced under the target margin. Everyone gets the warning; only Owners get the numbers behind it.
+    low: new Set(editable ? q.items.filter((i) => i.section !== 'C' && Q.belowTarget(req.settings, i.cost_group, i.unit_price, i.unit_cost)).map((i) => i.id) : []),
+    targets: seeCost ? { MK: Number(req.settings.margin_MK), BT: Number(req.settings.margin_BT), BRANDED: Number(req.settings.margin_BRANDED) } : {},
     transport: Q.transportSuggestion(req.settings, foodServices),
     hasTransport: q.items.some((i) => /^Transport/i.test(i.description)),
     expired: q.status === 'sent' && dates.today() > q.valid_until,

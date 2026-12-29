@@ -33,7 +33,8 @@ test('full enquiry → quote → event → payment flow with roles', async (t) =
   const today = dates.today();
   r = await owner.post('/costs', { date: today, MK_C: '42', mix_MK_C: '100', BT_C: '50', mix_BT_C: '100', BRANDED_C: '25', mix_BRANDED_C: '100' });
   r = await owner.get('/costs');
-  assert.match(r.text, /RM 70/); // 42 / (1 - 0.4) = 70
+  assert.match(r.text, /RM 70/); // reference price: 42 / (1 - 0.4) = 70
+  assert.match((await owner.get('/')).text, /卖价不够目标利润：Musang King/); // 68 earns 38.2%, under 40%
 
   // Sales creates an enquiry.
   const sales = client(app.base);
@@ -80,7 +81,7 @@ test('full enquiry → quote → event → payment flow with roles', async (t) =
     form[`items[${i}][qty]`] = String(it.qty);
     form[`items[${i}][unit]`] = it.unit;
     form[`items[${i}][unit_price]`] = String(it.description.startsWith('Musang') ? 80 : it.unit_price);
-    if (it.description.startsWith('Musang')) assert.strictEqual(it.unit_price, 70, 'template uses suggested price');
+    if (it.description.startsWith('Musang')) assert.strictEqual(it.unit_price, 68, 'template uses the price in the products table');
     form[`items[${i}][unit_cost]`] = '0'; // ignored for Sales
   });
   form['items[99][section]'] = 'B';

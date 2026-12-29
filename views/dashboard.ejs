@@ -1,9 +1,10 @@
 <%- include('partials/header') %>
 <%- include('partials/pagehead', { crumbs: [[t('总览')]], heading: t('总览'), desc: countdown == null ? t('榴莲季进行中（6–8 月）') : t('榴莲季倒数：距离 6 月还有 {n} 天', { n: countdown }), actions: can('crm_edit') ? `<a class="btn primary" href="/deals/new">${t('+ 新询问')}</a>` : '' }) %>
 
-<% if (needCost || alerts.length || late.n) { %>
+<% if (needCost || lowPrices.length || alerts.length || late.n) { %>
 <div class="alertbar">
   <% if (needCost) { %><span><%= t('今天还没记录榴莲进价。') %><% if (can('money_edit')) { %><a href="/costs"><%= t('去记录 →') %></a><% } %></span><% } %>
+  <% if (lowPrices.length) { %><span><%= t('卖价不够目标利润：{x}。', { x: lowPrices.join(', ') }) %><a href="/costs"><%= t('去看 →') %></a></span><% } %>
   <% for (const a of alerts) { %><span><%= t(a) %></span><% } %>
   <% if (late.n) { %><span class="red"><%= t('{n} 笔付款逾期，共 RM {a}。', { n: late.n, a: fmt(late.amount) }) %> <a href="/payments?tab=o"><%= t('查看') %> →</a></span><% } %>
 </div>

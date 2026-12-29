@@ -1,0 +1,43 @@
+<%- include('partials/header') %>
+<div class="card legal" style="max-width:820px;margin:24px auto;line-height:1.6">
+<% if (page === 'privacy') { %>
+  <h1>Privacy Policy</h1>
+  <p class="muted small">Last updated: 29 December 2026</p>
+  <p>This policy explains how <b><%= company %></b> ("Dury Dury", "we") handles personal data in the Dury Dury back-office system at bo.durydury.com (the "System"), including data received through the WhatsApp Business Platform and email.</p>
+  <h2>Who uses the System</h2>
+  <p>The System is an internal tool used only by Dury Dury staff to manage durian buffet event enquiries, quotations, events and payments for our own business. It is not offered to other businesses or the public.</p>
+  <h2>What we collect</h2>
+  <ul>
+    <li>Contact details customers give us: name, company, position, phone number, email address, billing and venue address.</li>
+    <li>Enquiry and event details: dates, number of guests, venue, items requested, quotations and payments.</li>
+    <li>Messages customers send to our WhatsApp Business number and our company email, and our replies, including the WhatsApp profile name and phone number that come with each message.</li>
+  </ul>
+  <h2>How we use it</h2>
+  <p>Only to reply to enquiries, prepare quotations, run the events customers book with us, keep records of our conversations with each customer, and meet accounting and legal duties. We do not sell personal data, use it for advertising, or share it with other businesses, except service providers that run the System for us (our web host, Meta's WhatsApp Business Platform for WhatsApp messages, and our email provider).</p>
+  <h2>WhatsApp data</h2>
+  <p>Our WhatsApp Business number is connected to the System through Meta's official WhatsApp Business Platform (Cloud API). Messages to and from that number, and the chat history and contacts we choose to share when connecting the number, are stored in the System so staff can see each customer's conversation next to their enquiry. We only access WhatsApp data of our own business account.</p>
+  <h2>Storage and security</h2>
+  <p>Data is stored on our web server in Malaysia, protected by HTTPS, staff accounts with passwords, and role-based access. Only authorised staff can sign in.</p>
+  <h2>How long we keep it</h2>
+  <p>We keep enquiry, event and conversation records for as long as needed for the purposes above and for accounting records required by Malaysian law (normally 7 years), then delete them.</p>
+  <h2>Your rights</h2>
+  <p>Under the Personal Data Protection Act 2010 (Malaysia) you may ask to see, correct or delete your personal data. See our <a href="/data-deletion">data deletion instructions</a>, or contact us below.</p>
+  <h2>Contact</h2>
+  <p><%= company %><br><%= address %><br>Email: <a href="mailto:event@durydury.com">event@durydury.com</a></p>
+<% } else if (page === 'terms') { %>
+  <h1>Terms of Service</h1>
+  <p class="muted small">Last updated: 29 December 2026</p>
+  <p>The Dury Dury back-office system at bo.durydury.com is a private internal tool of <b><%= company %></b>. Only staff with an account given by the company may use it. Staff must keep their sign-in details private and use the System only for company work. Customer data in the System is handled under our <a href="/privacy">Privacy Policy</a>.</p>
+  <p>Contact: <a href="mailto:event@durydury.com">event@durydury.com</a></p>
+<% } else { %>
+  <h1>Data Deletion Instructions</h1>
+  <p>To have your personal data (including WhatsApp messages) deleted from the Dury Dury back-office system:</p>
+  <ol>
+    <li>Email <a href="mailto:event@durydury.com">event@durydury.com</a> with the subject "Delete my data".</li>
+    <li>Include the phone number and/or email address you used to contact us.</li>
+    <li>We will delete your contact details and conversation records within 30 days and confirm by email. Records we must keep by law (such as issued invoices) are kept only as long as required.</li>
+  </ol>
+  <p><%= company %> · <%= address %></p>
+<% } %>
+</div>
+<%- include('partials/footer') %>

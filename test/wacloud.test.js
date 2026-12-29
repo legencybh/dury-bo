@@ -125,3 +125,13 @@ test('Connect WhatsApp: code -> token, subscribe, contacts + history sync', asyn
   r = await u.get('/settings');
   assert.match(r.text, /已连接：\+601113029885/);
 });
+
+test('Public privacy, terms and data deletion pages (for Meta app review)', async (t) => {
+  const app = await startApp();
+  t.after(app.close);
+  for (const [p, re] of [['/privacy', /Privacy Policy[\s\S]*WhatsApp Business Platform/], ['/terms', /Terms of Service/], ['/data-deletion', /Delete my data/]]) {
+    const res = await fetch(app.base + p, { redirect: 'manual' });
+    assert.strictEqual(res.status, 200, p);
+    assert.match(await res.text(), re);
+  }
+});

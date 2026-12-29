@@ -178,6 +178,11 @@ async function createApp(db) {
   app.use(require('./routes/auth'));
   // Quotation PDF link sent to customers (no login).
   app.get('/q/:token', require('./routes/quotes').publicPdf);
+  // Public pages Meta asks for (privacy policy, terms, data deletion).
+  for (const page of ['privacy', 'terms', 'data-deletion']) {
+    app.get('/' + page, (req, res) => res.render('legal', { title: { privacy: 'Privacy Policy', terms: 'Terms of Service', 'data-deletion': 'Data Deletion' }[page], page,
+      company: req.settings.company_name || 'AGRO TECH ASIA SDN BHD', address: req.settings.company_address || '' }));
+  }
 
   // Everything below needs a login.
   app.use(async (req, res, next) => {

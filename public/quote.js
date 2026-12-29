@@ -64,7 +64,7 @@
       '<td><input name="items[' + i + '][qty]" value="' + esc(qtyVal) + '" class="qty num" size="6"></td>' +
       '<td><input name="items[' + i + '][unit]" value="' + esc(p.unit || '') + '" size="5" class="unit"></td>' +
       '<td><input name="items[' + i + '][unit_price]" value="' + esc(price) + '" class="price num" size="8"></td>' +
-      (Q.seeCost ? '<td class="owner"><input name="items[' + i + '][unit_cost]" value="' + esc(p.cost == null ? '' : p.cost) + '" class="cost num" size="7"></td>' : '') +
+      (Q.seeCost ? '<td class="owner"><input name="items[' + i + '][unit_cost]" value="' + esc(p.cost == null ? '' : p.cost) + '" class="cost num" size="7"' + (Q.editCost ? '' : ' readonly') + '></td>' : '') +
       '<td class="num amount"></td>' +
       '<td class="rowact"><button type="button" class="small split" title="' + L('同一个项目分两行，各用不同价钱', 'Split this item into two lines with different prices') + '">' + L('拆行', 'Split') + '</button> <label class="check small"><input type="checkbox" name="items[' + i + '][remove]" value="1" class="rm"> ' + L('删', 'Delete') + '</label></td>';
     if (p.after) p.after.after(tr); else table.appendChild(tr);

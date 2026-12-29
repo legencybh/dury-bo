@@ -34,12 +34,12 @@
         <datalist id="payTerms"><% for (const p of C.PAY_TERMS) { %><option value="<%= p %>"><% } %></datalist></label>
     </div>
     <div class="grid-form" style="margin-top:10px">
-      <% if (can('see_cost')) { %><label class="wide"><%= t('银行资料（只有 Owner 看得到）') %> <input name="bank" value="<%= s.bank || '' %>" placeholder="Maybank 1234 5678 9012"></label><% } %>
+      <% if (can('see_cost')) { %><label class="wide"><%= t('银行资料（只有 Owner 看得到）') %> <input name="bank" value="<%= s.bank || '' %>" placeholder="Maybank 1234 5678 9012" <%= can('money_edit') ? '' : 'disabled' %>></label><% } %>
       <label class="wide"><%= t('备注') %> <textarea name="notes" rows="3"><%= s.notes || '' %></textarea></label>
     </div>
   </section>
   <div class="formbar">
-    <span class="hint"><%= can('see_cost') ? t('保存后可以在供应商页面加价格表。') : '' %></span>
+    <span class="hint"><%= can('money_edit') ? t('保存后可以在供应商页面加价格表。') : '' %></span>
     <span class="formbar-btns"><a class="btn" href="<%= s.id ? '/suppliers/' + s.id : '/suppliers' %>"><%= t('取消 Cancel') %></a><button class="primary"><%= t('保存') %></button></span>
   </div>
 </form>

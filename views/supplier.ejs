@@ -39,12 +39,13 @@
     <% for (const p of prices) { const margin = p.sell && p.cost != null ? Math.round((p.sell - p.cost) / p.sell * 100) : null; %>
       <tr><td><b><%= p.item %></b></td><td><%= p.unit || '' %></td><td class="num"><%= p.cost != null ? fmt(p.cost) : t('看当天价') %></td>
         <td class="num"><%= p.sell ? fmt(p.sell) : '—' %></td><td class="num"><%= margin != null ? margin + '%' : '—' %></td><td><%= d(p.effective_date) %></td>
-        <td class="act"><form method="post" action="/suppliers/<%= s.id %>/prices/<%= p.id %>/delete" style="display:inline" onsubmit="return confirm(<%= JSON.stringify(t('删除这个价钱？')) %>)"><%- include('partials/csrf') %><button class="icon-btn del" title="<%= t('删除') %>"><%- icon('trash') %></button></form></td></tr>
+        <td class="act"><% if (can('money_edit')) { %><form method="post" action="/suppliers/<%= s.id %>/prices/<%= p.id %>/delete" style="display:inline" onsubmit="return confirm(<%= JSON.stringify(t('删除这个价钱？')) %>)"><%- include('partials/csrf') %><button class="icon-btn del" title="<%= t('删除') %>"><%- icon('trash') %></button></form><% } %></td></tr>
     <% } %>
     <% if (!prices.length) { %><tr><td colspan="7" class="empty-row"><%= t('还没有价钱。') %></td></tr><% } %>
     </tbody>
   </table>
   </div>
+  <% if (can('money_edit')) { %>
   <form method="post" action="/suppliers/<%= s.id %>/prices" class="grid-form price-add">
     <%- include('partials/csrf') %>
     <label><%= t('产品') %> <select name="product_id"><option value=""><%= t('请选择') %></option><% for (const p of products) { %><option value="<%= p.id %>"><%= p.name %></option><% } %></select></label>
@@ -54,6 +55,7 @@
     <label><%= t('生效日期') %> <input type="date" name="effective_date" value="<%= today %>"></label>
     <label class="btn-cell"><span>&nbsp;</span><button class="primary"><%= t('+ 加价钱') %></button></label>
   </form>
+  <% } %>
   <% if (history.length > prices.length) { %>
   <details class="price-history"><summary><%= t('看旧价钱（{n}）', { n: history.length - prices.length }) %></summary>
     <ul><% const cur = new Set(prices.map((p) => p.id)); for (const h of history) { if (cur.has(h.id)) continue; %><li><%= d(h.effective_date) %> · <%= h.item %> · <%= h.cost != null ? 'RM ' + fmt(h.cost) : t('看当天价') %><%= h.unit ? ' / ' + h.unit : '' %></li><% } %></ul>

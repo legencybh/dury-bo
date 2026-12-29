@@ -3,7 +3,7 @@
 
 <% if (needCost || alerts.length) { %>
 <div class="alertbar">
-  <% if (needCost) { %><span><%= t('今天还没记录榴莲进价。') %><a href="/costs"><%= t('去记录 →') %></a></span><% } %>
+  <% if (needCost) { %><span><%= t('今天还没记录榴莲进价。') %><% if (can('money_edit')) { %><a href="/costs"><%= t('去记录 →') %></a><% } %></span><% } %>
   <% for (const a of alerts) { %><span><%= t(a) %></span><% } %>
 </div>
 <% } %>

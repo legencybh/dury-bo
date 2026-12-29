@@ -9,7 +9,7 @@ async function userCount(db) {
   return (await db.get('SELECT COUNT(*) c FROM users')).c;
 }
 
-// First run: create the owner account.
+// First run: create the owner account (the Super Owner).
 router.get('/setup', async (req, res) => {
   if (await userCount(req.db) > 0) return res.redirect('/login');
   res.render('setup', { title: '第一次设定', error: null });
@@ -23,7 +23,7 @@ router.post('/setup', async (req, res) => {
   if (!name || !username || password.length < 8) {
     return res.render('setup', { title: '第一次设定', error: '请填名字、登入名，密码至少 8 个字。' });
   }
-  const info = await req.db.run(`INSERT INTO users (name, username, password_hash, role) VALUES (?, ?, ?, 'owner')`, name, username, bcrypt.hashSync(password, 10));
+  const info = await req.db.run(`INSERT INTO users (name, username, password_hash, role, is_super) VALUES (?, ?, ?, 'owner', 1)`, name, username, bcrypt.hashSync(password, 10));
   req.session.uid = Number(info.lastInsertRowid);
   res.redirect('/');
 });

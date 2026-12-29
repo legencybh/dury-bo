@@ -63,34 +63,49 @@ test('quote details, split line, PDF, WhatsApp send, follow-ups and auto next-ti
   r = await owner.get(`/quotes/${quoteId}/pdf`);
   assert.strictEqual(r.status, 200);
 
-  // WhatsApp: redirect to wa.me with the message (no link: the PDF goes as a file), quote marked sent, follow-ups on day 1, 3, 7.
+  // WhatsApp: redirect to wa.me with the share link, quote marked sent, follow-ups on day 1, 3, 7.
   await owner.get(`/quotes/${quoteId}`);
   r = await owner.post(`/quotes/${quoteId}/whatsapp`, {});
   assert.strictEqual(r.status, 302);
   assert.match(r.location, /^https:\/\/wa\.me\/60122148856\?text=/);
   const sent = await db.get('SELECT * FROM quotations WHERE id = ?', quoteId);
   assert.strictEqual(sent.status, 'sent');
-  const text = decodeURIComponent(r.location.split('?text=')[1]);
-  assert.match(text, /^Hi Ms Elvina Ting, .*\nAttached is our quotation QT\w+ \(PDF\) for your durian buffet on /);
-  assert.doesNotMatch(text, /https?:|\/q\//);
+  assert.ok(sent.share_token);
+  // The link shows the quotation number, then 8 characters that cannot be guessed.
+  const link = decodeURIComponent(r.location).match(/\/q\/(\S+)/)[1];
+  assert.match(link, new RegExp('^' + sent.number + '-[a-z2-9]{8}$'));
   assert.strictEqual((await db.get('SELECT stage FROM deals WHERE id = ?', dealId)).stage, 'quoted');
   const rem = await db.all(`SELECT auto_key, due_date, title FROM reminders WHERE deal_id = ? AND auto_key LIKE 'quote:%' ORDER BY due_date`, dealId);
   assert.deepStrictEqual(rem.map((x) => x.auto_key), [1, 3, 7].map((d) => `quote:${quoteId}:d${d}`));
   assert.match(rem[0].title, /收到报价吗/);
   assert.match(rem[2].title, /最后一次/);
 
-  // The page carries the PDF name and message for wasend.js; after sharing from a phone it comes back to the quotation.
-  r = await owner.get(`/quotes/${quoteId}`);
-  assert.match(r.text, /data-file="QT\w+_Hannover-re_Malaysia\.pdf"/);
-  r = await owner.post(`/quotes/${quoteId}/whatsapp`, { shared: '1' });
-  assert.strictEqual(r.location, `/quotes/${quoteId}`);
-
-  // Links sent to customers earlier still work without login; a wrong token does not.
-  const oldToken = 'a'.repeat(24);
-  await db.run('UPDATE quotations SET share_token = ? WHERE id = ?', oldToken, quoteId);
+  // The customer link works without login; a wrong token does not.
   const anon = client(app.base);
-  r = await anon.get('/q/' + oldToken);
-  assert.strictEqual(r.status, 200);
+  for (const good of [link, link.toLowerCase(), sent.share_token]) { // the last one is how links looked before
+    r = await anon.get('/q/' + good);
+    assert.strictEqual(r.status, 200, good);
+    assert.match(r.text, /^%PDF/);
+  }
+  for (const bad of [sent.number, sent.number + '-', sent.number + '-aaaaaaaa', 'QT209901011-' + link.slice(-8)]) {
+    r = await anon.get('/q/' + bad);
+    assert.strictEqual(r.status, 404, bad);
+  }
+  r = await owner.get(`/quotes/${quoteId}`);
+  assert.match(r.text, new RegExp(`href="/q/${link}"`));
+  // A new version gets its own link with its own number, and the V1 link does not open it.
+  r = await owner.post(`/quotes/${quoteId}/revise`, {});
+  const v2 = Number(r.location.split('/').pop());
+  r = await owner.post(`/quotes/${v2}/whatsapp`, {});
+  const link2 = decodeURIComponent(r.location).match(/\/q\/(\S+)/)[1];
+  assert.match(link2, new RegExp('^' + sent.number + '-V2-[a-z2-9]{8}$'));
+  assert.strictEqual((await anon.get('/q/' + link2)).status, 200);
+  assert.strictEqual((await anon.get('/q/' + sent.number + '-V2-' + link.slice(-8))).status, 404);
+  await db.run('DELETE FROM quotation_items WHERE quotation_id = ?', v2);
+  await db.run(`DELETE FROM reminders WHERE auto_key LIKE 'quote:' || ? || ':%'`, v2);
+  await db.run('DELETE FROM quotations WHERE id = ?', v2);
+  await db.run(`UPDATE quotations SET status = 'sent' WHERE id = ?`, quoteId);
+  await db.run(`UPDATE deals SET stage = 'quoted' WHERE id = ?`, dealId);
   r = await anon.get('/q/' + 'x'.repeat(24));
   assert.strictEqual(r.status, 404);
 

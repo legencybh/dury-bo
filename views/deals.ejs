@@ -7,6 +7,7 @@
   const arrow = (key) => (sort === key ? (dir === 'asc' ? ' ↑' : ' ↓') : '');
   const when = (r) => r.event_date ? d(r.event_date) : (r.event_date_text || t('日期未定'));
   const filtered = q || stage || setting || owner || from;
+  // No delete controls on this page (canDel is not used here). POST /deals/delete still exists, Owner only.
   const canDel = can('deal_delete'), canEdit = can('crm_edit');
   // New enquiries start from All (search first to avoid duplicates) or In Sales, where new ones land.
   const canNew = canEdit && (tab.key === 'all' || tab.key === 'sales');
@@ -38,18 +39,15 @@
   <% if (filtered) { %><a class="btn" href="<%= base %>"><%= t('清除') %></a><% } %>
 </form>
 
-<% if (canNew || canDel) { %>
+<% if (canNew) { %>
 <div class="actionbar">
-  <% if (canNew) { %><a class="btn primary" href="/deals/new<%= tab.key === 'all' ? '' : '?from=' + tab.path %>"><%= t('+ 新询问') %></a><% } %>
-  <% if (canDel) { %><button type="button" class="btn danger" id="bulkDelBtn" disabled><%= t('- 删除') %> <span id="selCount"></span></button><% } %>
+  <a class="btn primary" href="/deals/new<%= tab.key === 'all' ? '' : '?from=' + tab.path %>"><%= t('+ 新询问') %></a>
 </div>
 <% } %>
 
-<form class="tablecard" method="post" action="/deals/delete" id="bulkDel">
-<%- include('partials/csrf') %><input type="hidden" name="back" value="<%= originalUrl %>">
+<div class="tablecard">
 <table class="data deals-table">
   <thead><tr>
-    <% if (canDel) { %><th class="chk"><input type="checkbox" id="chkAll" title="<%= t('全选') %>"></th><% } %>
     <th><a href="<%= sortLink('company') %>"><%= t('客户 / 询问') %><%= arrow('company') %></a></th>
     <th><%= t('联络人') %></th>
     <th><a href="<%= sortLink('date') %>"><%= t('活动日期') %><%= arrow('date') %></a></th>
@@ -63,7 +61,6 @@
   <tbody>
   <% for (const r of rows) { %>
     <tr>
-      <% if (canDel) { %><td class="chk"><input type="checkbox" name="ids" value="<%= r.id %>"></td><% } %>
       <td><b class="cust"><%= r.company || r.title %></b><% if (r.company && r.title && !r.title.startsWith(r.company)) { %><div class="muted small"><%= r.title %></div><% } %></td>
       <td><%= r.contact || '' %><% if (r.phone) { %><div class="muted small"><%= r.phone %></div><% } %></td>
       <td><%= when(r) %><% if (r.setting) { %><div class="muted small"><%= r.setting === 'instore' ? t('店内') : t('外场') %><%= r.venue ? ' · ' + r.venue : '' %></div><% } %></td>
@@ -75,11 +72,10 @@
       <td class="act">
         <a class="icon-btn view" href="/deals/<%= r.id %>" title="<%= t('查看') %>"><%- icon('eye') %></a>
         <% if (canEdit) { %><a class="icon-btn edit" href="/deals/<%= r.id %>/edit" title="<%= t('编辑') %>"><%- icon('edit') %></a><% } %>
-        <% if (canDel) { %><button type="button" class="icon-btn del" data-id="<%= r.id %>" data-name="<%= r.company || r.title %>" title="<%= t('删除') %>"><%- icon('trash') %></button><% } %>
       </td>
     </tr>
   <% } %>
-  <% if (!rows.length) { %><tr><td colspan="<%= canDel ? 10 : 9 %>" class="empty-row"><%= filtered ? t('找不到符合的询问，试试换个关键字或清除筛选。') : t('这里还没有询问。') %></td></tr><% } %>
+  <% if (!rows.length) { %><tr><td colspan="9" class="empty-row"><%= filtered ? t('找不到符合的询问，试试换个关键字或清除筛选。') : t('这里还没有询问。') %></td></tr><% } %>
   </tbody>
 </table>
 <% if (stats.n) { %>
@@ -99,7 +95,7 @@
   </span><% } %>
 </div>
 <% } %>
-</form>
+</div>
 <script>
 // Filters apply as soon as they change; typing searches after a short pause.
 (function () {
@@ -108,31 +104,6 @@
   var q = f.querySelector('input[name=q]'), timer;
   q.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(function () { f.submit(); }, 600); });
   if (q.value) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
-})();
-// Tick rows, then "- Delete" removes them all at once. The bin icon removes one row.
-(function () {
-  var form = document.getElementById('bulkDel'), btn = document.getElementById('bulkDelBtn'); if (!form || !btn) return;
-  var boxes = form.querySelectorAll('input[name=ids]'), all = document.getElementById('chkAll'), count = document.getElementById('selCount');
-  function sync() {
-    var n = form.querySelectorAll('input[name=ids]:checked').length;
-    btn.disabled = !n; count.textContent = n ? '(' + n + ')' : '';
-    if (all) { all.checked = n && n === boxes.length; all.indeterminate = n > 0 && n < boxes.length; }
-    boxes.forEach(function (b) { b.closest('tr').classList.toggle('sel', b.checked); });
-  }
-  boxes.forEach(function (b) { b.addEventListener('change', sync); });
-  if (all) all.addEventListener('change', function () { boxes.forEach(function (b) { b.checked = all.checked; }); sync(); });
-  btn.addEventListener('click', function () {
-    var n = form.querySelectorAll('input[name=ids]:checked').length;
-    if (n && confirm(<%- JSON.stringify(t('确定删除选中的询问吗？它们的报价、活动、提醒和记录也会一起删除，删除后不能恢复。')) %>)) form.submit();
-  });
-  form.querySelectorAll('button.del').forEach(function (b) {
-    b.addEventListener('click', function () {
-      if (!confirm(<%- JSON.stringify(t('确定删除这笔询问吗？')) %> + '\n' + b.dataset.name + '\n\n' + <%- JSON.stringify(t('它的报价、活动、提醒和记录也会一起删除，删除后不能恢复。')) %>)) return;
-      boxes.forEach(function (x) { x.checked = x.value === b.dataset.id; });
-      form.submit();
-    });
-  });
-  sync();
 })();
 </script>
 <%- include('partials/footer') %>

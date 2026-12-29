@@ -203,7 +203,7 @@
  "其他特别要求": "Other Special Requests",
  "只写勾选里没有的东西，只给自己人看，不会印在报价单。": "Only what the checklist doesn't cover. Internal only, not printed on the quote. ",
  "第一条备注（客户原话、WhatsApp 内容）": "First Note (Customer's Own Words or WhatsApp Message)",
- "勾了榴莲、水果或服务，卡片会自动移到「收集资料」。没有的项目可以在 设定 › 产品 加。": "Ticking durian, fruit or services moves the card to Qualifying. Add missing items in Settings › Products. ",
+ "勾了榴莲、水果或服务，卡片会自动移到「收集资料」。没有的项目可以在 每日进价 › 产品与价格 加。": "Ticking durian, fruit or services moves the card to Qualifying. Add missing items in Daily cost › Products & prices. ",
  "询问 Enquiries": "Enquiries",
  "进行中（全部）": "Open (all)",
  "全部": "All",
@@ -629,8 +629,8 @@
  "每个月的活动、人手安排，和要提前订的榴莲。": "Events by month, with staffing and how much durian to order.",
  "订金和尾款：谁还没付、哪些已经逾期。": "Deposits and balances: who still owes and what is overdue.",
  "每个询问要跟进的事，按日期排好。做完按「完成」，没空就「延后」。": "Follow-ups for every enquiry, by date. Press Done when finished, or Snooze.",
- "记录每天的榴莲进价，系统自动算出建议卖价。只有老板看得到。": "Record the daily durian cost and the system works out the suggested price. Only the owner sees this.",
- "系统规则、公司资料、产品价格和登入账号。": "System rules, company details, product prices and user accounts.",
+ "记录每天的榴莲进价，管理产品和卖价，系统自动算出建议卖价。只有老板看得到。": "Record the daily durian cost and manage products and selling prices. Suggested selling prices are worked out for you. Only Owners can see this.",
+ "系统规则、公司资料和登入账号。": "System rules, company details and user accounts.",
  "每日进价": "Daily cost",
  "还在谈的询问：新询问、收集资料、已报价、跟进/修改。": "Enquiries still in progress: new, qualifying, quoted, negotiating.",
  "客户已确认的活动：准备中和已完成，等收齐款。": "Events the customer confirmed: preparing and done, waiting for full payment.",
@@ -757,7 +757,7 @@
  "付款方式": "Payment Terms",
  "银行资料": "Bank Details",
  "价格表": "Price List",
- "进价对照「设定 › 产品」的卖价，自动算利润。改价钱就加一行新的，旧价钱会留着方便比较。": "Cost prices are compared with the selling price in Settings › Products to work out the margin. To change a price, add a new line; old prices are kept for comparison.",
+ "进价对照「每日进价 › 产品与价格」的卖价，自动算利润。改价钱就加一行新的，旧价钱会留着方便比较。": "Cost prices are compared with the selling price in Daily cost › Products & prices to work out the margin. To change a price, add a new line; old prices are kept for comparison.",
  "产品": "Product",
  "卖价 RM": "Sell RM",
  "利润": "Margin",
@@ -954,5 +954,6 @@
  "还没有 Super Owner，所以每个 Owner 都可以改价钱和账号。": "There is no Super Owner yet, so every Owner can change prices and accounts.",
  "把自己的账号设为 Super Owner？设了就不能转给别人。": "Make your own account the Super Owner? It cannot be passed to someone else later.",
  "设我的账号为 Super Owner": "Make my account the Super Owner",
- "价钱、价钱规则、银行资料、产品和登入账号只有 Super Owner 能改，你可以看。": "Only the Super Owner can change prices, price rules, bank details, products and user accounts. You can view them."
+ "价钱规则、银行资料和登入账号只有 Super Owner 能改，你可以看。": "Only the Super Owner can change price rules, bank details and user accounts. You can view them.",
+ "产品和卖价只有 Super Owner 能改，你可以看。": "Only the Super Owner can change products and selling prices. You can view them."
 }

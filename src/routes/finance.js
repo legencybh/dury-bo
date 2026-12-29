@@ -66,7 +66,8 @@ router.get('/costs', requirePerm('costs'), async (req, res) => {
     margin: req.settings['margin_' + g.key],
     price: current[g.key] ? Q.suggestedPrice(current[g.key].cost, req.settings['margin_' + g.key]) : null,
   }));
-  res.render('costs', { title: '每日进价 Daily Cost', history, suggestions, today });
+  const products = await req.db.all('SELECT * FROM products ORDER BY section, sort, id');
+  res.render('costs', { title: '每日进价 Daily Cost', history, suggestions, today, products });
 });
 
 router.post('/costs', requirePerm('money_edit'), async (req, res) => {

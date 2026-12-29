@@ -32,6 +32,10 @@ test('an Owner sees the money parts but only the Super Owner changes them', asyn
   assert.doesNotMatch(r.text, /href="\/backup"|开新账号|加产品/);
   r = await two.get('/costs');
   assert.match(r.text, /38\.00/);
+  assert.match(r.text, /id="products"/, 'products and prices are on the Daily Cost page');
+  assert.match(r.text, /name="price" value="68"/);
+  assert.doesNotMatch(r.text, /加产品/);
+  assert.doesNotMatch((await two.get('/settings')).text, /id="products"/);
   r = await two.get('/suppliers/' + sup);
   assert.match(r.text, /CIMB 9/);
   assert.match(r.text, /40\.00/);

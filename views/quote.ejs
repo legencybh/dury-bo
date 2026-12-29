@@ -112,5 +112,5 @@ window.QUOTE = {
 </script>
 <script src="/static/words.js?v=<%= v %>"></script>
 <script src="/static/quote.js?v=<%= v %>"></script>
-<% if (q.sent_at) { %><p class="muted small"><%= t('发出日期：') %><%= d(q.sent_at) %><% if (q.share_token) { %> <%= t('· 客户看的 PDF 链接：') %><a href="/q/<%= q.share_token %>" target="_blank">/q/<%= q.share_token %></a><% } %></p><% } %>
+<% if (q.sent_at) { %><p class="muted small"><%= t('发出日期：') %><%= d(q.sent_at) %><% if (sharePath) { %> <%= t('· 客户看的 PDF 链接：') %><a href="<%= sharePath %>" target="_blank"><%= sharePath %></a><% } %></p><% } %>
 <%- include('partials/footer') %>

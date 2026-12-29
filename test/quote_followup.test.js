@@ -71,7 +71,9 @@ test('quote details, split line, PDF, WhatsApp send, follow-ups and auto next-ti
   const sent = await db.get('SELECT * FROM quotations WHERE id = ?', quoteId);
   assert.strictEqual(sent.status, 'sent');
   assert.ok(sent.share_token);
-  assert.match(decodeURIComponent(r.location), new RegExp('/q/' + sent.share_token));
+  // The link shows the quotation number, then 8 characters that cannot be guessed.
+  const link = decodeURIComponent(r.location).match(/\/q\/(\S+)/)[1];
+  assert.match(link, new RegExp('^' + sent.number + '-[a-z2-9]{8}$'));
   assert.strictEqual((await db.get('SELECT stage FROM deals WHERE id = ?', dealId)).stage, 'quoted');
   const rem = await db.all(`SELECT auto_key, due_date, title FROM reminders WHERE deal_id = ? AND auto_key LIKE 'quote:%' ORDER BY due_date`, dealId);
   assert.deepStrictEqual(rem.map((x) => x.auto_key), [1, 3, 7].map((d) => `quote:${quoteId}:d${d}`));
@@ -80,8 +82,30 @@ test('quote details, split line, PDF, WhatsApp send, follow-ups and auto next-ti
 
   // The customer link works without login; a wrong token does not.
   const anon = client(app.base);
-  r = await anon.get('/q/' + sent.share_token);
-  assert.strictEqual(r.status, 200);
+  for (const good of [link, link.toLowerCase(), sent.share_token]) { // the last one is how links looked before
+    r = await anon.get('/q/' + good);
+    assert.strictEqual(r.status, 200, good);
+    assert.match(r.text, /^%PDF/);
+  }
+  for (const bad of [sent.number, sent.number + '-', sent.number + '-aaaaaaaa', 'QT209901011-' + link.slice(-8)]) {
+    r = await anon.get('/q/' + bad);
+    assert.strictEqual(r.status, 404, bad);
+  }
+  r = await owner.get(`/quotes/${quoteId}`);
+  assert.match(r.text, new RegExp(`href="/q/${link}"`));
+  // A new version gets its own link with its own number, and the V1 link does not open it.
+  r = await owner.post(`/quotes/${quoteId}/revise`, {});
+  const v2 = Number(r.location.split('/').pop());
+  r = await owner.post(`/quotes/${v2}/whatsapp`, {});
+  const link2 = decodeURIComponent(r.location).match(/\/q\/(\S+)/)[1];
+  assert.match(link2, new RegExp('^' + sent.number + '-V2-[a-z2-9]{8}$'));
+  assert.strictEqual((await anon.get('/q/' + link2)).status, 200);
+  assert.strictEqual((await anon.get('/q/' + sent.number + '-V2-' + link.slice(-8))).status, 404);
+  await db.run('DELETE FROM quotation_items WHERE quotation_id = ?', v2);
+  await db.run(`DELETE FROM reminders WHERE auto_key LIKE 'quote:' || ? || ':%'`, v2);
+  await db.run('DELETE FROM quotations WHERE id = ?', v2);
+  await db.run(`UPDATE quotations SET status = 'sent' WHERE id = ?`, quoteId);
+  await db.run(`UPDATE deals SET stage = 'quoted' WHERE id = ?`, dealId);
   r = await anon.get('/q/' + 'x'.repeat(24));
   assert.strictEqual(r.status, 404);
 

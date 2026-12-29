@@ -110,7 +110,7 @@ router.get('/quotes/:id', async (req, res) => {
   versions.forEach((v) => { v.label = quoteLabel(v); });
   const foodServices = q.items.filter((i) => i.section !== 'C' && !/^Transport/i.test(i.description)).reduce((s, i) => s + i.amount, 0);
   res.render('quote', {
-    title: q.displayNumber, q, totals, editable, seeCost, versions,
+    title: q.displayNumber, q, totals, editable, seeCost, versions, sharePath: sharePath(q),
     products: editable ? await pickerProducts(req.db, req.settings, q.quote_date, seeCost) : [],
     transport: Q.transportSuggestion(req.settings, foodServices),
     hasTransport: q.items.some((i) => /^Transport/i.test(i.description)),
@@ -216,6 +216,35 @@ async function shareToken(db, q) {
   return token;
 }
 
+// Customer link: /q/QT202612003-k7xm9p2a. The quotation number can be read, and the 8 characters after it
+// (made from this quotation's random share_token) stop anyone from opening other quotations by guessing numbers.
+const KEY_CHARS = 'abcdefghjkmnpqrstuvwxyz23456789';
+function linkKey(token) {
+  const h = crypto.createHash('sha256').update('quote-link:' + token).digest();
+  let n = h.readBigUInt64BE(0);
+  let key = '';
+  for (let i = 0; i < 8; i += 1) { key += KEY_CHARS[Number(n % 31n)]; n /= 31n; }
+  return key;
+}
+
+function sharePath(q) {
+  return q.share_token ? `/q/${Q.displayNumber(q)}-${linkKey(q.share_token)}` : null;
+}
+
+async function findShared(db, code) {
+  // Links sent before the quotation number was in the link: the token alone.
+  if (code.length >= 20) {
+    const old = await db.get('SELECT id FROM quotations WHERE share_token = ?', code);
+    if (old) return old;
+  }
+  const m = /^(.+)-([a-z0-9]{8})$/i.exec(code);
+  if (!m) return null;
+  const rows = await db.all(`SELECT id, share_token FROM quotations WHERE share_token IS NOT NULL
+    AND number || CASE WHEN version > 1 THEN '-V' || version ELSE '' END = ?`, m[1].toUpperCase());
+  const key = Buffer.from(m[2].toLowerCase());
+  return rows.find((r) => crypto.timingSafeEqual(Buffer.from(linkKey(r.share_token)), key)) || null;
+}
+
 function whatsappText(q, link) {
   const deal = q.deal;
   const who = [deal.salutation, deal.contact].filter(Boolean).join(' ');
@@ -240,8 +269,8 @@ router.post('/quotes/:id/send', requirePerm('quote_edit'), async (req, res) => {
 router.post('/quotes/:id/whatsapp', requirePerm('quote_edit'), async (req, res) => {
   const q = await loadQuote(req.db, req.params.id);
   if (!q) return res.status(404).end();
-  const token = await shareToken(req.db, q);
-  const link = `${req.protocol}://${req.get('host')}/q/${token}`;
+  await shareToken(req.db, q);
+  const link = `${req.protocol}://${req.get('host')}${sharePath(q)}`;
   await markSent(req.db, req.settings, q, req.user, 'WhatsApp');
   const phone = waPhone(q.deal.phone);
   const text = encodeURIComponent(whatsappText(q, link));
@@ -322,10 +351,9 @@ router.get('/quotes/:id/pdf', async (req, res) => {
   sendPdf(req, res, q, !req.query.download);
 });
 
-// The link sent to the customer on WhatsApp. No login; the token is random and only this quotation's.
+// The link sent to the customer on WhatsApp. No login; the end of the link is random and only this quotation's.
 async function publicPdf(req, res) {
-  const token = String(req.params.token || '');
-  const row = token.length >= 20 && await req.db.get('SELECT id FROM quotations WHERE share_token = ?', token);
+  const row = await findShared(req.db, String(req.params.token || ''));
   if (!row) return res.status(404).send('Quotation not found.');
   sendPdf(req, res, await loadQuote(req.db, row.id), true);
 }

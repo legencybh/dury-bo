@@ -6,6 +6,7 @@ const Q = require('../lib/quote');
 const C = require('../lib/constants');
 const { waPhone } = require('../util');
 const { linkFor } = require('../lib/reminders');
+const EL = require('../lib/eventlist');
 
 const router = express.Router();
 
@@ -21,7 +22,6 @@ const monthLabel = (d, lang) => {
   return lang !== 'en' ? `${t.getUTCFullYear()}年${t.getUTCMonth() + 1}月` : `${MON[t.getUTCMonth()]} ${t.getUTCFullYear()}`;
 };
 const GROUP_LABEL = { MK: 'Musang King D197', BT: 'Black Thorn D200', BRANDED: '名种' };
-const GROUP_SHORT = { MK: 'MK', BT: 'BT', BRANDED: '名种' };
 
 // What kind of job a reminder is, from its automatic key.
 function reminderTag(key) {
@@ -134,27 +134,15 @@ router.get('/', async (req, res) => {
   const avgDays = avg && avg.days != null ? Math.max(0, Math.round(avg.days)) : null;
 
   // ---- Four cards: totals of every confirmed event since the start (cancelled ones left out), and what is still to come.
-  const totals = await db.get(`SELECT COUNT(*) events, COALESCE(SUM(e.pax),0) pax, COALESCE(SUM(e.durian_kg),0) kg, COALESCE(SUM(q.total),0) sales,
-      COALESCE(SUM(CASE WHEN substr(e.created_at,1,7) = ? THEN q.total END),0) sales_month
-    FROM events e LEFT JOIN quotations q ON q.id = e.quotation_id WHERE e.status != 'cancelled'`, month);
-  const upcomingN = (await db.get(`SELECT COUNT(*) n FROM events WHERE event_date >= ? AND status NOT IN ('cancelled','done')`, today)).n;
+  // Each card opens the event list with the same rows.
+  const totals = await EL.totals(db, 'all', today);
+  const upcomingN = (await EL.totals(db, 'upcoming', today)).events;
 
   // ---- 3. Upcoming events with durian mix and payment status
-  const upcoming = await db.all(`SELECT e.*, d.title, c.name company FROM events e JOIN deals d ON d.id = e.deal_id
-    LEFT JOIN companies c ON c.id = d.company_id WHERE e.event_date >= ? AND e.status NOT IN ('cancelled','done')
-    ORDER BY e.event_date, e.event_time LIMIT 8`, today);
+  const upcoming = await EL.rows(db, 'upcoming', today, { limit: 8 });
   for (const e of upcoming) {
     e.short = shortDate(e.event_date, req.lang);
-    const mix = e.quotation_id ? await db.all(`SELECT cost_group, SUM(qty) kg FROM quotation_items WHERE quotation_id = ? AND cost_group IS NOT NULL AND unit = 'kg'
-      GROUP BY cost_group ORDER BY cost_group`, e.quotation_id) : [];
-    e.mix = mix.map((m) => `${req.t(GROUP_SHORT[m.cost_group] || m.cost_group)} ${Math.round(m.kg * 10) / 10}`).join(' / ');
-    const pays = await db.all('SELECT kind, amount_due, amount_paid FROM payments WHERE deal_id = ?', e.deal_id);
-    const dep = pays.find((p) => p.kind === 'deposit');
-    const owed = pays.reduce((s, p) => s + p.amount_due - p.amount_paid, 0);
-    if (!pays.length) e.pay = null;
-    else if (owed <= 0.004) e.pay = { label: '已收齐', tone: 'green' };
-    else if (dep && dep.amount_paid < dep.amount_due) e.pay = { label: '等订金', tone: 'orange' };
-    else e.pay = { label: '订金已收 · 尾款未收', tone: 'green' };
+    e.mix = EL.mixText(e.grades, req.t);
   }
 
   // ---- 4. Durian to order for confirmed events in the next 14 days

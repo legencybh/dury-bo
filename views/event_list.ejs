@@ -1,0 +1,37 @@
+<%- include('partials/header') %>
+<%- include('partials/pagehead', { crumbs: [[t('活动日历'), '/events'], [t('活动名单')]], heading: t('活动名单'), desc: t('所有已确认的活动，取消的不算。最下面的合计和总览格子的数字一样。') }) %>
+<%
+  const tabs = [['all', '全部活动'], ['upcoming', '待举办活动'], ['past', '已过去的活动']];
+  const url = (o) => '/events/list?' + new URLSearchParams({ show, sort, dir, ...o });
+  const kg = (n) => Math.round((n || 0) * 10) / 10;
+  const sum = stats[show];
+  const head = (key, label) => `<th${sort === key ? ` aria-sort="${dir === 'asc' ? 'ascending' : 'descending'}"` : ''}><a href="${url({ sort: key, dir: sort === key && dir === 'desc' ? 'asc' : 'desc' }).replace(/&/g, '&amp;')}">${t(label)}${sort === key ? (dir === 'asc' ? ' ▲' : ' ▼') : ''}</a></th>`;
+%>
+<nav class="tabs"><% for (const [k, label] of tabs) { %><a href="/events/list?show=<%= k %>" class="<%= show === k ? 'on' : '' %>"><%= t(label) %><em><%= stats[k].events %></em></a><% } %></nav>
+
+<div class="tablecard">
+<table class="data deals-table event-list">
+  <thead><tr><%- head('date', '活动日期') %><th><%= t('客户 / 场地') %></th><%- head('pax', '人数') %><%- head('kg', '榴莲 kg') %><%- head('sales', '销售额 RM') %><th><%= t('状态') %></th><th><%= t('付款') %></th><th class="act"><%= t('操作') %></th></tr></thead>
+  <tbody>
+  <% for (const e of rows) { %>
+    <tr>
+      <td class="c"><%= d(e.event_date) %><% if (e.event_time) { %><div class="muted small"><%= e.event_time %></div><% } %></td>
+      <td><b class="cust"><%= e.company || e.title %></b><% if (e.venue) { %><div class="muted small"><%= e.venue %></div><% } %></td>
+      <td class="num"><%= e.pax || '-' %></td>
+      <td class="num"><%= kg(e.durian_kg) %><% if (e.mix) { %><div class="muted small"><%= e.mix %></div><% } %></td>
+      <td class="num"><%= fmt(e.sales || 0) %></td>
+      <td class="c"><%= t(C.EVENT_STATUS[e.status] || e.status) %></td>
+      <td class="c"><% if (e.pay) { %><span class="pill <%= e.pay.tone %>"><%= t(e.pay.label) %></span><% } else { %>-<% } %></td>
+      <td class="act"><a class="icon-btn view" href="/events/<%= e.id %>" title="<%= t('查看') %>" aria-label="<%= t('查看') %>"><%- icon('eye') %></a></td>
+    </tr>
+  <% } %>
+  <% if (!rows.length) { %><tr><td colspan="8" class="empty-row"><%= t('没有。') %></td></tr><% } %>
+  </tbody>
+  <% if (rows.length) { %><tfoot><tr><td colspan="2"><%= t('合计 {n} 场', { n: sum.events }) %></td><td class="num"><%= sum.pax %></td><td class="num"><%= kg(sum.kg) %></td><td class="num"><%= fmt(sum.sales) %></td><td colspan="3"></td></tr></tfoot><% } %>
+</table>
+<% if (pages > 1) { %>
+<div class="pager"><span class="muted"><%= page %> / <%= pages %></span>
+  <span class="pager-links"><% if (page > 1) { %><a class="btn" href="<%= url({ page: page - 1 }) %>">‹</a><% } %><% if (page < pages) { %><a class="btn" href="<%= url({ page: page + 1 }) %>">›</a><% } %></span></div>
+<% } %>
+</div>
+<%- include('partials/footer') %>

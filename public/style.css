@@ -696,3 +696,7 @@ table.data.grades .refcol { color: var(--muted); font-weight: 400; }
   .drow.ev .grow { flex-basis: calc(100% - 100px); }
   .drow.ev .pill { margin-left: 94px; }
 }
+/* Event list opened from the dashboard cards */
+.event-list tfoot td { background: var(--soft); font-weight: 700; border-top: 2px solid var(--green); }
+.event-list thead th a { display: block; white-space: nowrap; }
+@media (max-width: 560px) { .dash-kpis .kpi-foot em { display: none; } }

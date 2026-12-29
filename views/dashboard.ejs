@@ -11,14 +11,14 @@
 <% } %>
 
 <div class="kpis dash-kpis">
-  <div class="kpi k-green"><div class="kpi-top"><span><%= t('总销售额') %></span><i><%- icon('wallet') %></i></div><b>RM <%= fmt(totals.sales) %></b>
-    <small><%= t('累计') %> · <%= t('本月') %> RM <%= fmt(totals.sales_month) %><% if (Number(settings.monthly_target) > 0) { %> <%= t('· 目标 RM') %> <%= fmt(Number(settings.monthly_target)) %><%= t('（') %><%= Math.round(totals.sales_month * 100 / Number(settings.monthly_target)) %><%= t('%）') %><% } %></small></div>
-  <div class="kpi k-orange"><div class="kpi-top"><span><%= t('总活动场数') %></span><i><%- icon('cal') %></i></div><b><%= totals.events %></b>
-    <small><%= t('累计') %> · <%= totals.pax %> pax</small></div>
-  <div class="kpi k-brown"><div class="kpi-top"><span><%= t('榴莲总公斤') %></span><i><%- icon('tag') %></i></div><b><%= Math.round(totals.kg * 10) / 10 %> kg</b>
-    <small><%= t('累计') %><% if (totals.events) { %> · <%= t('平均每场 {n} kg', { n: Math.round(totals.kg / totals.events) }) %><% } %></small></div>
-  <div class="kpi k-red"><div class="kpi-top"><span><%= t('待举办活动') %></span><i><%- icon('clock') %></i></div><b><%= upcomingN %></b>
-    <small><%= upcoming.length ? t('下一场：{x}', { x: upcoming[0].short }) : t('暂时没有。') %></small></div>
+  <a class="kpi k-green" href="/events/list?sort=sales"><div class="kpi-top"><span><%= t('总销售额') %></span><i><%- icon('wallet') %></i></div><b>RM <%= fmt(totals.sales) %></b>
+    <div class="kpi-foot"><small><%= t('累计') %> · <%= t('本月') %> RM <%= fmt(totals.sales_month) %><% if (Number(settings.monthly_target) > 0) { %> <%= t('· 目标 RM') %> <%= fmt(Number(settings.monthly_target)) %><%= t('（') %><%= Math.round(totals.sales_month * 100 / Number(settings.monthly_target)) %><%= t('%）') %><% } %></small><em><%= t('查看') %> →</em></div></a>
+  <a class="kpi k-orange" href="/events/list"><div class="kpi-top"><span><%= t('总活动场数') %></span><i><%- icon('cal') %></i></div><b><%= totals.events %></b>
+    <div class="kpi-foot"><small><%= t('累计') %> · <%= totals.pax %> pax</small><em><%= t('查看') %> →</em></div></a>
+  <a class="kpi k-brown" href="/events/list?sort=kg"><div class="kpi-top"><span><%= t('榴莲总公斤') %></span><i><%- icon('tag') %></i></div><b><%= Math.round(totals.kg * 10) / 10 %> kg</b>
+    <div class="kpi-foot"><small><%= t('累计') %><% if (totals.events) { %> · <%= t('平均每场 {n} kg', { n: Math.round(totals.kg / totals.events) }) %><% } %></small><em><%= t('查看') %> →</em></div></a>
+  <a class="kpi k-red" href="/events/list?show=upcoming"><div class="kpi-top"><span><%= t('待举办活动') %></span><i><%- icon('clock') %></i></div><b><%= upcomingN %></b>
+    <div class="kpi-foot"><small><%= upcoming.length ? t('下一场：{x}', { x: upcoming[0].short }) : t('暂时没有。') %></small><em><%= t('查看') %> →</em></div></a>
 </div>
 
 <div class="dash2 top">

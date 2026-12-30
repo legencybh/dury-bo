@@ -74,7 +74,7 @@ router.get('/events/list', async (req, res) => {
 });
 
 async function loadEvent(db, id) {
-  return await db.get(`SELECT e.*, d.title, d.stage, d.setting, d.event_type, d.guest_type, d.requirements, d.venue_address, d.region, d.durian_allowed, d.id deal_id,
+  return await db.get(`SELECT e.*, d.title, d.stage, d.setting, d.event_type, d.guest_type, d.requirements, d.venue_address, d.region, d.durian_allowed, d.durian_unload, d.id deal_id,
       c.name company, c.address company_address, k.name contact, k.salutation, k.position, k.phone, k.email FROM events e JOIN deals d ON d.id = e.deal_id
       LEFT JOIN companies c ON c.id = d.company_id LEFT JOIN contacts k ON k.id = d.contact_id WHERE e.id = ?`, id);
 }

@@ -196,7 +196,7 @@ function dealForm(req) {
     event_date: dates.isValidDate(b.event_date) ? b.event_date : null, event_date_text: str(b.event_date_text),
     event_time: ('event_start' in b || 'event_end' in b) ? (ET.toText(b.event_start, b.event_end) || str(b.event_time_keep)) : str(b.event_time), venue: str(b.venue), venue_address: str(b.venue_address), region: str(b.region),
     pax: int(b.pax), budget: num(b.budget), requirements: str(b.requirements),
-    durian_allowed: E.DURIAN_ALLOWED.includes(b.durian_allowed) ? b.durian_allowed : null,
+    durian_unload: str(b.durian_unload),
   };
 }
 
@@ -252,9 +252,9 @@ router.post('/deals', requirePerm('crm_edit'), async (req, res) => {
     f.title = `${cname}${f.event_date ? ' ' + dates.display(f.event_date) : f.event_date_text ? ' ' + f.event_date_text : ''}`;
   }
   const info = await req.db.run(`INSERT INTO deals (title, company_id, contact_id, owner_id, source, event_type, setting, guest_type, durian_pref,
-      enquiry_date, event_date, event_date_text, event_time, venue, venue_address, durian_allowed, region, pax, budget, requirements, stage)
+      enquiry_date, event_date, event_date_text, event_time, venue, venue_address, durian_unload, region, pax, budget, requirements, stage)
     VALUES (@title, @company_id, @contact_id, @owner_id, @source, @event_type, @setting, @guest_type, @durian_pref,
-      @enquiry_date, @event_date, @event_date_text, @event_time, @venue, @venue_address, @durian_allowed, @region, @pax, @budget, @requirements, @stage)`, { ...f, company_id: companyId, contact_id: contactId, stage: 'qualifying' });
+      @enquiry_date, @event_date, @event_date_text, @event_time, @venue, @venue_address, @durian_unload, @region, @pax, @budget, @requirements, @stage)`, { ...f, company_id: companyId, contact_id: contactId, stage: 'qualifying' });
   const id = Number(info.lastInsertRowid);
   await E.saveItems(req.db, id, items);
   await logActivity(req.db, id, req.user.id, 'stage', '新询问建立');
@@ -272,7 +272,7 @@ function missingInfo(deal) {
   if (!deal.pax) miss.push('人数');
   if (!deal.guest_type) miss.push('客群');
   if (!deal.setting) miss.push('场景 On-Site/In-Store');
-  if (deal.setting === 'onsite' && (!deal.durian_allowed || deal.durian_allowed === '还没问')) miss.push('场地可以吃榴莲吗');
+  if (deal.setting === 'onsite' && !deal.durian_unload) miss.push('榴莲下货地点');
   return miss;
 }
 
@@ -322,7 +322,7 @@ router.post('/deals/:id', requirePerm('crm_edit'), async (req, res) => {
   await req.db.run(`UPDATE deals SET title=@title, company_id=@company_id, contact_id=@contact_id, owner_id=@owner_id, source=@source,
       event_type=@event_type, setting=@setting, guest_type=@guest_type, durian_pref=@durian_pref, enquiry_date=@enquiry_date,
       event_date=@event_date, event_date_text=@event_date_text, event_time=@event_time, venue=@venue, venue_address=@venue_address,
-      durian_allowed=@durian_allowed, region=@region, pax=@pax,
+      durian_unload=@durian_unload, region=@region, pax=@pax,
       budget=@budget, requirements=@requirements, updated_at=datetime('now') WHERE id=@id`, { ...f, title: f.title || old.title, company_id: companyId, contact_id: contactId, id: old.id });
   if (C.stageNow(old.stage) !== old.stage) await setStage(req.db, old.id, C.stageNow(old.stage), req.user.id);
   // Keep the event date in step with the deal.

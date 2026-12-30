@@ -60,7 +60,6 @@ const SUPPLIER_CATS = [
   { key: 'tables', label: '桌椅' }, { key: 'transport', label: '罗里 / 运输' }, { key: 'photo', label: '摄影' }, { key: 'other', label: '其他' },
 ];
 const PAY_TERMS = ['COD', '7 天', '30 天', '先付订金'];
-const DURIAN_ALLOWED = ['还没问', '可以 · 室内', '可以 · 户外', '不可以'];
 const DURIAN_PREFS = ['Musang King', 'Black Thorn', '名种', 'Mix'];
 const REGIONS = ['KL', 'Selangor', 'Putrajaya', 'Negeri Sembilan', 'Melaka', 'Johor', 'Penang', 'Perak', 'Pahang', '其他'];
 const COST_GROUPS = [
@@ -98,6 +97,6 @@ const DEAL_TABS = [
 module.exports = {
   STAGES, STAGE_LABEL, stageNow, withOldStages, PIPELINE_STAGES, DEAL_TABS, WON_STAGES, LOST_REASONS, SOURCES, EVENT_KINDS, EVENT_TYPES,
   splitEventType, eventTypeName, eventKind,
-  SETTINGS_TYPES, GUEST_TYPES, SALUTATIONS, DURIAN_ALLOWED, DURIAN_PREFS, REGIONS, COST_GROUPS, TEMPLATES, ROLES,
+  SETTINGS_TYPES, GUEST_TYPES, SALUTATIONS, DURIAN_PREFS, REGIONS, COST_GROUPS, TEMPLATES, ROLES,
   STAFF_ROLES, EVENT_STATUS, SUPPLIER_CATS, PAY_TERMS,
 };

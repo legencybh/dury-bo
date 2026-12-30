@@ -29,7 +29,7 @@ function clean(raw, { ref, source }) {
     event_start: isTime(raw.event_start) ? raw.event_start : '', event_end: isTime(raw.event_end) ? raw.event_end : '',
     venue: line(raw.venue, 120), venue_address: line(raw.venue_address, 300), region: one(raw.region, C.REGIONS),
     pax: Number(raw.pax) > 0 && Number(raw.pax) <= 20000 ? Math.round(Number(raw.pax)) : 0,
-    guest_type: one(raw.guest_type, C.GUEST_TYPES), durian_allowed: one(raw.durian_allowed, C.DURIAN_ALLOWED.slice(1)),
+    guest_type: one(raw.guest_type, C.GUEST_TYPES), durian_unload: line(raw.durian_unload, 300),
     budget: Number(raw.budget) > 0 && Number(raw.budget) < 1e8 ? Number(raw.budget) : 0, requirements: Rules.clip(raw.requirements, 1000),
   };
   if (f.event_date) f.event_date_text = '';
@@ -92,7 +92,7 @@ function missing({ fields: f, items }, cat) {
   if (!has(f.setting)) out.push('setting');
   if (f.setting !== 'instore') {
     if (!has(f.venue) && !has(f.venue_address)) out.push('venue');
-    if (!has(f.durian_allowed)) out.push('durian_allowed');
+    if (!has(f.durian_unload)) out.push('durian_unload');
   }
   if (!has(f.pax)) out.push('pax');
   if (!has(f.guest_type) && !personal) out.push('guest_type');
@@ -104,10 +104,10 @@ function missing({ fields: f, items }, cat) {
 // Each question is a line the customer can fill in; mailread.js reads the same labels back from their answer.
 const ASK = {
   en: { company_name: 'Company name', company_address: 'Company address', contact_name: 'Full name', contact_salutation: 'How should we address you (Mr / Ms / Mrs / Dr)', contact_phone: 'Phone number', contact_position: 'Position',
-    event_date: 'Event date', event_start: 'Start and end time', setting: 'At your venue, or at our store', venue: 'Venue name', venue_address: 'Venue address', durian_allowed: 'Is durian allowed at the venue (indoor / outdoor)',
+    event_date: 'Event date', event_start: 'Start and end time', setting: 'At your venue, or at our store', venue: 'Venue name', venue_address: 'Venue address', durian_unload: 'Where can our team unload the durians (e.g. loading bay, service lift)',
     pax: 'Number of guests', guest_type: 'Type of guests (e.g. VIP, staff, factory workers, family)', durian: 'Durian varieties you would like' },
   zh: { company_name: '公司名称', company_address: '公司地址', contact_name: '全名', contact_salutation: '怎么称呼您（先生 / 小姐 / 太太 / Dr）', contact_phone: '电话号码', contact_position: '职位',
-    event_date: '活动日期', event_start: '开始和结束时间', setting: '在您的场地，还是我们的店', venue: '场地名称', venue_address: '场地地址', durian_allowed: '场地可以吃榴莲吗（室内 / 户外）',
+    event_date: '活动日期', event_start: '开始和结束时间', setting: '在您的场地，还是我们的店', venue: '场地名称', venue_address: '场地地址', durian_unload: '我们可以在哪里把榴莲下货（例如 loading bay、货梯）',
     pax: '人数', guest_type: '客人是哪一类（例如 VIP、员工、工厂工人、家人）', durian: '想要的榴莲种类' },
 };
 

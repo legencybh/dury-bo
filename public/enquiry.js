@@ -9,6 +9,7 @@
   var paxInput = document.getElementById('pax');
   var rows = Array.prototype.slice.call(form.querySelectorAll('label.pick'));
   var isNew = form.dataset.new === '1';
+  var kgNote = document.getElementById('kgNote');
 
   function pax() { return Number(paxInput.value) || 0; }
   function round2(n) { return Math.round(n * 100) / 100; }
@@ -50,6 +51,24 @@
     else if (k === 'manpower') q.value = manpower() || '';
     else q.value = 1;
   }
+  // Durian Selection: the suggested kg for the guests next to the ticked kg. Only a suggestion, it never stops a save.
+  function showKg() {
+    if (!kgNote) return;
+    var picked = kind('durian').filter(function (r) { return box(r).checked; });
+    var need = round2(pax() * kgPerPax), kg = durianKg();
+    var n1 = function (n) { return Math.round(n * 10) / 10; };
+    var msg;
+    if (!pax()) msg = EN ? 'Suggested ' + kgPerPax + ' kg per pax.' : '建议每人 ' + kgPerPax + ' kg。';
+    else {
+      msg = EN ? 'Suggested ' + need + ' kg (' + pax() + ' pax × ' + kgPerPax + ' kg).' : '建议 ' + need + ' kg（' + pax() + ' 人 × ' + kgPerPax + ' kg）。';
+      // An even split is rounded to 0.01 kg per durian, so a tiny gap is not "less".
+      if (picked.length) {
+        var less = n1(need - kg);
+        msg += EN ? ' Now ' + n1(kg) + ' kg' + (less > 0 ? ', ' + less + ' kg less.' : '.') : '现在 ' + n1(kg) + ' kg' + (less > 0 ? '，少 ' + less + ' kg。' : '。');
+      }
+    }
+    if (kgNote.textContent !== msg) kgNote.textContent = msg;
+  }
   // One of the two dates is enough, and our own store needs no venue details. An existing enquiry only shows the marks.
   function required(input, on) {
     input.required = on && isNew;
@@ -63,6 +82,7 @@
   }
   function refresh() {
     rows.forEach(function (r) { r.classList.toggle('on', box(r).checked); });
+    showKg();
     var man = document.getElementById('manNow');
     if (man) man.textContent = manpower() ? (EN ? 'Suggested now: ' + manpower() + ' people.' : '现在建议 ' + manpower() + ' 人。') : '';
   }

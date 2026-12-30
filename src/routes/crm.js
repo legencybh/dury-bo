@@ -212,8 +212,13 @@ async function formOptions(db) {
 
 // "Save & Create Quotation" makes the quotation and opens it (the one it already has after a second click);
 // plain Save (it has a quotation, is over, or no right to quote) opens the enquiry.
+// "Save & View Quotation" opens the one in use: the newest that is not replaced or declined.
 async function afterSave(req, id) {
-  if (req.body.next !== 'quote' || !can(req.user, 'quote_edit')) return '/deals/' + id;
+  if (!['quote', 'view'].includes(req.body.next) || !can(req.user, 'quote_edit')) return '/deals/' + id;
+  if (req.body.next === 'view') {
+    const q = await req.db.get("SELECT id FROM quotations WHERE deal_id = ? ORDER BY status IN ('superseded', 'rejected'), id DESC LIMIT 1", id);
+    return q ? '/quotes/' + q.id : '/deals/' + id;
+  }
   const deal = await req.db.get('SELECT * FROM deals WHERE id = ?', id);
   return '/quotes/' + await createQuote(req.db, req.settings, deal, req.user, { first: true });
 }
@@ -337,10 +342,11 @@ router.get('/deals/:id/edit', requirePerm('crm_edit'), async (req, res) => {
   if (!deal) return res.status(404).render('message', { title: '找不到', message: '没有这笔询问。' });
   const company = deal.company_id ? await req.db.get('SELECT * FROM companies WHERE id = ?', deal.company_id) : null;
   const contact = deal.contact_id ? await req.db.get('SELECT * FROM contacts WHERE id = ?', deal.contact_id) : null;
-  // Editing offers "Save & Create Quotation" only while the enquiry has no quotation yet and the event can still happen.
+  // While the event can still happen, saving goes on to the quotation: a new one, or the one the enquiry already has.
   const over = C.DEAL_TABS.some((x) => ['follow_up', 'closed'].includes(x.key) && x.stages.includes(deal.stage));
-  const canQuote = can(req.user, 'quote_edit') && !await req.db.get('SELECT 1 FROM quotations WHERE deal_id = ?', deal.id);
-  res.render('deal_form', { title: '编辑询问', canQuote: canQuote && !over, deal, company, contact, items: await E.loadItems(req.db, deal.id), ...(await formOptions(req.db)) });
+  const canQuote = can(req.user, 'quote_edit') && !over;
+  const hasQuote = Boolean(await req.db.get('SELECT 1 FROM quotations WHERE deal_id = ?', deal.id));
+  res.render('deal_form', { title: '编辑询问', canQuote, hasQuote, deal, company, contact, items: await E.loadItems(req.db, deal.id), ...(await formOptions(req.db)) });
 });
 
 router.post('/deals/:id', requirePerm('crm_edit'), async (req, res) => {

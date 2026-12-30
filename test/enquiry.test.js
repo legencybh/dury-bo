@@ -150,7 +150,16 @@ test('Save & Create Quotation goes from the enquiry straight to its new quotatio
   assert.match(r.text, /\+ 新报价/);
   r = await owner.get(`/deals/${id}/edit`);
   assert.doesNotMatch(r.text, /保存并开报价单/, 'the enquiry already has a quotation');
-  assert.match(r.text, /<button class="primary">保存<\/button>/);
+  assert.match(r.text, /<button class="primary" name="next" value="view">保存并查看报价单<\/button>/);
+  const has = await app.db.all('SELECT * FROM quotations WHERE deal_id = ?', id);
+  assert.strictEqual((await owner.post(`/deals/${id}`, { ...form, next: 'view' })).location, '/quotes/' + has[0].id);
+  assert.deepStrictEqual(await app.db.all('SELECT * FROM quotations WHERE deal_id = ?', id), has, 'saving neither adds nor changes a quotation');
+  const newer = await app.db.run("INSERT INTO quotations (deal_id, number, status, quote_date, valid_until) VALUES (?, 'X-1', 'superseded', '2026-01-01', '2026-01-08')", id);
+  assert.strictEqual((await owner.post(`/deals/${id}`, { ...form, next: 'view' })).location, '/quotes/' + has[0].id, 'not a replaced one');
+  await app.db.run('DELETE FROM quotations WHERE id = ?', Number(newer.lastInsertRowid));
+  await app.db.run("UPDATE deals SET stage = 'done' WHERE id = ?", id);
+  r = await owner.get(`/deals/${id}/edit`);
+  assert.match(r.text, /<button class="primary">保存<\/button>/, 'a finished event is only saved');
 });
 
 test('Corporate or Personal: event types, other events and customer details', async (t) => {

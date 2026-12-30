@@ -1,19 +1,45 @@
 <%- include('partials/header') %>
-<%- include('partials/pagehead', { crumbs: [[t('报价单 Quotations')]], heading: t('报价单 Quotations'), desc: t('所有报价单和它们的状态，可以直接打开 PDF。'), actions: '' }) %>
+<%- include('partials/pagehead', { crumbs: [[t('报价单 Quotations')]], heading: t('报价单 Quotations'), desc: t('所有报价单和它们的状态。'), actions: '' }) %>
+<%
+  const link = (n) => '/quotes?' + new URLSearchParams(Object.entries({ q: q || '', status: status || '', page: n }).filter(([, v]) => v));
+  const mayEdit = can('quote_edit');
+%>
 <form class="toolbar card" method="get">
+  <label class="search"><%- icon('search') %><input name="q" value="<%= q || '' %>" placeholder="<%= t('编号 / 客户') %>" autocomplete="off"></label>
   <select name="status" onchange="this.form.submit()"><option value=""><%= t('全部状态') %></option>
     <% for (const s of ['draft','sent','accepted','rejected','superseded']) { %><option value="<%= s %>" <%= status === s ? 'selected' : '' %>><%= qs(s) %></option><% } %></select>
-  <label class="search"><%- icon('search') %><input name="q" value="<%= q || '' %>" placeholder="<%= t('编号 / 客户') %>"></label><button class="primary"><%= t('搜') %></button>
+  <button class="primary"><%= t('搜') %></button>
+  <% if (q || status) { %><a class="btn" href="/quotes"><%= t('清除') %></a><% } %>
 </form>
-<table class="data">
-  <thead><tr><th><%= t('编号') %></th><th><%= t('日期') %></th><th><%= t('客户') %></th><th><%= t('活动日期') %></th><th><%= t('状态') %></th><th class="num"><%= t('总额 RM') %></th><th></th></tr></thead>
+<div class="tablecard">
+<table class="data deals-table quotes-table">
+  <thead><tr><th><%= t('报价单号码') %></th><th><%= t('客户') %></th><th><%= t('报价日期') %></th><th><%= t('活动日期') %></th><th><%= t('状态') %></th><th class="num"><%= t('总额 RM') %></th><th class="act"><%= t('操作') %></th></tr></thead>
   <tbody>
-  <% for (const r of rows) { %>
-    <tr><td><a href="/quotes/<%= r.id %>"><%= r.label %></a></td><td><%= d(r.quote_date) %></td><td><a href="/deals/<%= r.deal_id %>"><%= r.company || r.deal %></a></td>
-      <td><%= d(r.event_date) %></td><td><span class="tag q-<%= r.status %>"><%= qs(r.status) %></span></td><td class="num"><%= fmt(r.total) %></td>
-      <td><a href="/quotes/<%= r.id %>/pdf" target="_blank">PDF</a></td></tr>
+  <% for (const r of rows) {
+    // Only drafts can be deleted, and only drafts and sent quotations can be edited. The rest show why on hover.
+    const open = ['draft', 'sent'].includes(r.status);
+    const noEdit = t('已锁定，不能改'), noDel = t('只有草稿可以删除。'); %>
+    <tr><td><a href="/quotes/<%= r.id %>"><b><%= r.label %></b></a></td>
+      <td><a href="/deals/<%= r.deal_id %>"><%= r.company || r.contact || r.deal %></a></td>
+      <td class="c day"><%= d(r.quote_date) %></td><td class="c day"><%= d(r.event_date) %></td>
+      <td class="c"><span class="tag q-<%= r.status %>"><%= qs(r.status) %></span></td><td class="num"><%= fmt(r.total) %></td>
+      <td class="act">
+        <a class="icon-btn view" href="/quotes/<%= r.id %>/pdf" target="_blank" title="<%= t('查看') %>" aria-label="<%= t('查看') %>"><%- icon('eye') %></a>
+        <% if (mayEdit) { %><% if (open) { %><a class="icon-btn edit" href="/quotes/<%= r.id %>" title="<%= t('编辑') %>" aria-label="<%= t('编辑') %>"><%- icon('edit') %></a><% } else { %><span class="icon-btn off" role="img" title="<%= noEdit %>" aria-label="<%= noEdit %>"><%- icon('edit') %></span><% } %><% } %>
+        <a class="icon-btn view" href="/quotes/<%= r.id %>/pdf?download=1" title="<%= t('下载') %>" aria-label="<%= t('下载') %>"><%- icon('download') %></a>
+        <% if (mayEdit) { %><% if (r.status === 'draft') { %><form method="post" action="/quotes/<%= r.id %>/delete" class="inline" onsubmit="return confirm('<%= t('删除报价草稿 {q}？', { q: r.label }) %>')"><%- include('partials/csrf') %><input type="hidden" name="back" value="list"><button class="icon-btn del" title="<%= t('删除') %>" aria-label="<%= t('删除') %>"><%- icon('trash') %></button></form><% } else { %><span class="icon-btn off" role="img" title="<%= noDel %>" aria-label="<%= noDel %>"><%- icon('trash') %></span><% } %><% } %>
+      </td></tr>
   <% } %>
-  <% if (!rows.length) { %><tr><td colspan="7" class="muted"><%= t('没有报价。去「询问」里开一张。') %></td></tr><% } %>
+  <% if (!rows.length) { %><tr><td colspan="7" class="empty-row"><%= q || status ? t('没有。') : t('没有报价。去「询问」里开一张。') %></td></tr><% } %>
   </tbody>
 </table>
+<% if (total) { %>
+<div class="pager">
+  <span class="muted"><%= t('显示 {a}–{b}，共 {n} 笔', { a: (page - 1) * pageSize + 1, b: Math.min(page * pageSize, total), n: total }) %></span>
+  <% if (pages > 1) { %><span class="pager-links">
+    <% if (page > 1) { %><a class="btn" href="<%= link(page - 1) %>">‹</a><% } %><span class="pager-gap"><%= page %> / <%= pages %></span><% if (page < pages) { %><a class="btn" href="<%= link(page + 1) %>">›</a><% } %>
+  </span><% } %>
+</div>
+<% } %>
+</div>
 <%- include('partials/footer') %>

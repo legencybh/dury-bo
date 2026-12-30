@@ -203,11 +203,34 @@ function parseAddresses(text) {
   return { list, bad };
 }
 
+// A posted To / Cc / Subject / Message form -> { form, to, cc, error }. `t` translates; `form` is what was typed, to show it again.
+const MAX_PEOPLE = 50;
+function readForm(b, t) {
+  const form = {
+    id: /^[0-9a-f]{32}$/.test(b.id) ? b.id : require('crypto').randomBytes(16).toString('hex'),
+    to: String(b.to || '').slice(0, 5000), cc: String(b.cc || '').slice(0, 5000),
+    subject: String(b.subject || '').replace(/[\r\n]+/g, ' ').trim().slice(0, 300),
+    body: String(b.body || '').replace(/\r\n?/g, '\n').trimEnd().slice(0, 50000),
+  };
+  const to = parseAddresses(form.to);
+  const cc = parseAddresses(form.cc);
+  cc.list = cc.list.filter((c) => !to.list.some((p) => p.address === c.address));
+  const bad = [...to.bad, ...cc.bad];
+  let error = null;
+  if (bad.length) error = t('这些不是正确的 email 地址：{x}', { x: bad.join(', ') });
+  else if (!to.list.length) error = t('请填写寄给谁。');
+  else if (to.list.length + cc.list.length > MAX_PEOPLE) error = t('一次最多寄给 {n} 个地址。', { n: MAX_PEOPLE });
+  else if (!form.subject) error = t('请填写主题。');
+  else if (!form.body.trim()) error = t('请填写内容。');
+  return { form, to: to.list, cc: cc.list, error };
+}
+
 // Send one plain-text email from the company mailbox and keep a copy in Sent and in the Conversation log.
+// `attachments` is a list of { filename, content (Buffer), contentType }.
 // `to` and `cc` are lists of { address, name }; `sentBy` is the user who pressed Send.
 // Returns the addresses the mail server refused (the others did get it); throws when nobody got it.
 // Only called when a person presses Send. `transport` and `connect` can be swapped in tests.
-async function sendMail(db, { to, cc = [], subject, text, replyTo, sentBy, id }, { transport, connect = imapConnect } = {}) {
+async function sendMail(db, { to, cc = [], subject, text, replyTo, sentBy, id, attachments = [] }, { transport, connect = imapConnect } = {}) {
   const cfg = await getMailSettings(db);
   if (!cfg.smtpHost || !cfg.user || !cfg.pass) throw new Error('mailbox not set up');
   const nodemailer = require('nodemailer');
@@ -215,14 +238,14 @@ async function sendMail(db, { to, cc = [], subject, text, replyTo, sentBy, id },
   const date = new Date();
   // Built once, so the customer's copy and the Sent copy are the same.
   const { message } = await nodemailer.createTransport({ streamTransport: true, buffer: true, newline: 'windows' })
-    .sendMail({ from: { name: 'Dury Dury', address: cfg.user }, to, cc, subject, text, date, messageId, ...(replyTo ? { inReplyTo: replyTo, references: replyTo } : {}) });
+    .sendMail({ from: { name: 'Dury Dury', address: cfg.user }, to, cc, subject, text, date, messageId, attachments, ...(replyTo ? { inReplyTo: replyTo, references: replyTo } : {}) });
   const smtp = transport || nodemailer.createTransport({ host: cfg.smtpHost, port: cfg.smtpPort, secure: cfg.smtpPort === 465, requireTLS: cfg.smtpPort !== 465,
     auth: { user: cfg.user, pass: cfg.pass }, connectionTimeout: 20000, greetingTimeout: 20000, socketTimeout: 40000 });
   const info = await smtp.sendMail({ envelope: { from: cfg.user, to: [...to, ...cc].map((p) => p.address) }, raw: message });
   // It has gone out: nothing after this point may report a failure (someone would send it again).
   let client;
   try {
-    await recordEmail(db, { direction: 'out', messageId, to, cc, subject, text, date, sentBy }, cfg.user);
+    await recordEmail(db, { direction: 'out', messageId, to, cc, subject, text, date, sentBy, attachments: attachments.map((a) => ({ name: a.filename, size: a.content.length })) }, cfg.user);
     client = await connect(cfg);
     await client.saveSent(message);
   } catch (e) { console.error('sent, but no copy saved', e.message); }
@@ -246,4 +269,4 @@ async function messagesFor(db, contact) {
   return out;
 }
 
-module.exports = { sendMail, recipientsOf, parseAddresses, getMailSettings, setSetting, syncMail, recordEmail, cleanBody, textToHtml, plainText, unreadCount, messagesFor, sqlTime };
+module.exports = { sendMail, readForm, recipientsOf, parseAddresses, getMailSettings, setSetting, syncMail, recordEmail, cleanBody, textToHtml, plainText, unreadCount, messagesFor, sqlTime };

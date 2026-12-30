@@ -60,7 +60,8 @@ test('enquiry form: customer details, venue and checklist flow into the quote', 
   assert.match(r.text, /Ms Elvina Ting/);
   assert.match(r.text, /Musang King \(D197\) 10\.43 kg/);
   r = await owner.get(`/deals/${dealId}/edit`);
-  assert.doesNotMatch(r.text, /class="req"| required[ >]/, 'editing an older enquiry does not force the customer details');
+  assert.match(r.text, /class="req"/, 'the same marks as on a new enquiry');
+  assert.doesNotMatch(r.text, / required[ >]/, 'editing an older enquiry does not force the customer details');
   assert.match(r.text, /value="10.43"/);
   assert.match(r.text, /type="time" name="event_start" value="20:30"/, 'saved time shows in the Start Time picker');
   assert.match(r.text, /type="time" name="event_end" value="21:30"/);
@@ -78,9 +79,7 @@ test('enquiry form: customer details, venue and checklist flow into the quote', 
   assert.strictEqual((await db.get('SELECT durian_pref FROM deals WHERE id = ?', dealId)).durian_pref, 'Musang King');
 
   // New quote: each ticked item becomes a line.
-  r = await owner.get(`/deals/${dealId}/quotes/new`);
-  assert.match(r.text, /询问里勾了 <b>2<\/b> 项/);
-  r = await owner.post(`/deals/${dealId}/quotes`, { template: 'onsite', quote_date: dates.today(), pax: '19' });
+  r = await owner.post(`/deals/${dealId}/quotes`, {});
   const qid = Number(r.location.split('/').pop());
   const lines = await db.all('SELECT description, qty, section FROM quotation_items WHERE quotation_id = ? ORDER BY sort', qid);
   assert.deepStrictEqual(lines.map((l) => [l.description, l.qty, l.section]), [['Musang King (D197)', 20, 'A'], ['Dining Utensils & Consumables', 1, 'C']]);
@@ -101,14 +100,37 @@ test('Save & Create Quotation goes from the enquiry straight to its new quotatio
   r = await owner.post('/deals', form);
   assert.match(r.location, /^\/deals\/\d+$/, 'plain Save opens the enquiry');
   r = await owner.post('/deals', { ...form, next: 'quote' });
-  assert.match(r.location, /^\/deals\/\d+\/quotes\/new$/);
-  const id = r.location.split('/')[2];
+  assert.match(r.location, /^\/quotes\/\d+$/, 'the quotation is made and opened at once');
+  const made = await app.db.get('SELECT * FROM quotations WHERE id = ?', r.location.split('/')[2]);
+  assert.strictEqual(made.pax, 50);
+  assert.strictEqual(made.quote_date, dates.today());
+  assert.strictEqual(made.valid_until, dates.addDays(dates.today(), 5));
+  assert.strictEqual((await app.db.get('SELECT qty FROM quotation_items WHERE quotation_id = ?', made.id)).qty, 80);
   r = await owner.get(r.location);
   assert.match(r.text, /value="instore" selected/);
-  assert.match(r.text, /name="pax" value="50"/);
+  assert.match(r.text, new RegExp(`<input value="${made.number}" disabled>`), 'the number is shown, not editable');
 
+  // The number and the option name cannot be changed by sending them anyway; the venue type is saved on the enquiry and leaves the lines alone.
+  await app.db.run("UPDATE quotations SET option_label = 'Pool Side' WHERE id = ?", made.id);
+  const line = await app.db.get('SELECT * FROM quotation_items WHERE quotation_id = ?', made.id);
+  await owner.post(`/quotes/${made.id}`, { number: 'QT209901019', option_label: 'x', setting: 'onsite', quote_date: made.quote_date, valid_until: made.valid_until, pax: '50', terms: made.terms,
+    'items[0][id]': line.id, 'items[0][product_id]': line.product_id, 'items[0][section]': 'A', 'items[0][description]': line.description, 'items[0][qty]': line.qty, 'items[0][unit]': 'kg', 'items[0][unit_price]': line.unit_price });
+  const after = await app.db.get('SELECT * FROM quotations WHERE id = ?', made.id);
+  assert.deepStrictEqual([after.number, after.option_label, after.total], [made.number, 'Pool Side', made.total]);
+  assert.strictEqual((await app.db.get('SELECT setting FROM deals WHERE id = ?', made.deal_id)).setting, 'onsite');
+
+  // A double click, or Back and Save again, opens the same enquiry and quotation.
+  const twice = { ...form, company_name: 'Twice Co', next: 'quote', form_key: 'k1' };
+  const [a, b] = await Promise.all([owner.post('/deals', twice), owner.post('/deals', twice)]);
+  assert.strictEqual(a.location, b.location);
+  assert.strictEqual((await owner.post('/deals', twice)).location, a.location);
+  assert.strictEqual((await app.db.get("SELECT COUNT(*) n FROM deals d JOIN quotations q ON q.deal_id = d.id WHERE d.title = 'Twice Co'")).n, 1);
+
+  // An enquiry without a quotation yet.
+  r = await owner.post('/deals', form);
+  const id = r.location.split('/')[2];
   r = await owner.get(`/deals/${id}`);
-  assert.match(r.text, /<p><a class="btn primary" href="\/deals\/\d+\/quotes\/new">\+ 开报价单<\/a>/, 'the empty Quotations card has the button');
+  assert.match(r.text, /action="\/deals\/\d+\/quotes"[^]*?\+ 开报价单<\/button>/, 'the empty Quotations card has the button');
   r = await owner.get(`/deals/${id}/edit`);
   assert.match(r.text, /<button class="primary" name="next" value="quote">保存并开报价单<\/button>/);
   assert.doesNotMatch(r.text, /<button[^>]*>保存<\/button>/, 'no quotation yet: one save button when editing too');
@@ -120,15 +142,24 @@ test('Save & Create Quotation goes from the enquiry straight to its new quotatio
   }
   await app.db.run("UPDATE deals SET stage = 'qualifying' WHERE id = ?", id);
   r = await owner.post(`/deals/${id}`, { ...form, next: 'quote' });
-  assert.strictEqual(r.location, `/deals/${id}/quotes/new`, 'editing can go on to the quotation too');
-
-  await owner.post(`/deals/${id}/quotes`, { template: 'instore', pax: '50' });
+  assert.match(r.location, /^\/quotes\/\d+$/, 'editing can go on to the quotation too');
+  assert.strictEqual((await owner.post(`/deals/${id}`, { ...form, next: 'quote' })).location, r.location, 'a second click opens the same quotation');
+  assert.strictEqual((await owner.post(`/deals/${id}/quotes`, {})).location, r.location, 'so does a double click on + New Quotation');
   r = await owner.get(`/deals/${id}`);
   assert.doesNotMatch(r.text, /开报价单/);
   assert.match(r.text, /\+ 新报价/);
   r = await owner.get(`/deals/${id}/edit`);
   assert.doesNotMatch(r.text, /保存并开报价单/, 'the enquiry already has a quotation');
-  assert.match(r.text, /<button class="primary">保存<\/button>/);
+  assert.match(r.text, /<button class="primary" name="next" value="view">保存并查看报价单<\/button>/);
+  const has = await app.db.all('SELECT * FROM quotations WHERE deal_id = ?', id);
+  assert.strictEqual((await owner.post(`/deals/${id}`, { ...form, next: 'view' })).location, '/quotes/' + has[0].id);
+  assert.deepStrictEqual(await app.db.all('SELECT * FROM quotations WHERE deal_id = ?', id), has, 'saving neither adds nor changes a quotation');
+  const newer = await app.db.run("INSERT INTO quotations (deal_id, number, status, quote_date, valid_until) VALUES (?, 'X-1', 'superseded', '2026-01-01', '2026-01-08')", id);
+  assert.strictEqual((await owner.post(`/deals/${id}`, { ...form, next: 'view' })).location, '/quotes/' + has[0].id, 'not a replaced one');
+  await app.db.run('DELETE FROM quotations WHERE id = ?', Number(newer.lastInsertRowid));
+  await app.db.run("UPDATE deals SET stage = 'done' WHERE id = ?", id);
+  r = await owner.get(`/deals/${id}/edit`);
+  assert.match(r.text, /<button class="primary">保存<\/button>/, 'a finished event is only saved');
 });
 
 test('Corporate or Personal: event types, other events and customer details', async (t) => {

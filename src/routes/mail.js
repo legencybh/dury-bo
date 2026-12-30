@@ -43,7 +43,6 @@ router.get(['/email', '/email/sent'], requirePerm('crm_edit'), async (req, res) 
 // ---------- Compose: a new email ----------
 // Every opened form carries its own id, which becomes the email's Message-ID: a second click or a reload cannot send it twice.
 const sending = new Set();
-const MAX_PEOPLE = 50;
 
 async function composePage(req, res, form, error) {
   const cfg = await Mail.getMailSettings(req.db);
@@ -55,36 +54,22 @@ router.get('/email/compose', requirePerm('crm_edit'), (req, res) => composePage(
 
 router.post('/email/compose', requirePerm('crm_edit'), async (req, res) => {
   const db = req.db;
-  const b = req.body;
-  const form = {
-    id: /^[0-9a-f]{32}$/.test(b.id) ? b.id : crypto.randomBytes(16).toString('hex'),
-    to: String(b.to || '').slice(0, 5000), cc: String(b.cc || '').slice(0, 5000),
-    subject: String(b.subject || '').replace(/[\r\n]+/g, ' ').trim().slice(0, 300),
-    body: String(b.body || '').replace(/\r\n?/g, '\n').trimEnd().slice(0, 50000),
-  };
-  const to = Mail.parseAddresses(form.to);
-  const cc = Mail.parseAddresses(form.cc);
-  cc.list = cc.list.filter((c) => !to.list.some((p) => p.address === c.address));
-  const bad = [...to.bad, ...cc.bad];
   // Whatever is wrong, the page comes back with everything that was typed.
-  if (bad.length) return composePage(req, res, form, req.t('这些不是正确的 email 地址：{x}', { x: bad.join(', ') }));
-  if (!to.list.length) return composePage(req, res, form, req.t('请填写寄给谁。'));
-  if (to.list.length + cc.list.length > MAX_PEOPLE) return composePage(req, res, form, req.t('一次最多寄给 {n} 个地址。', { n: MAX_PEOPLE }));
-  if (!form.subject) return composePage(req, res, form, req.t('请填写主题。'));
-  if (!form.body.trim()) return composePage(req, res, form, req.t('请填写内容。'));
+  const { form, to, cc, error } = Mail.readForm(req.body, req.t);
+  if (error) return composePage(req, res, form, error);
   const already = sending.has(form.id) || await db.get(`SELECT 1 FROM messages WHERE ext_id LIKE ?`, `email:<${form.id}@%`);
   // Checked again after the wait above: two clicks at the same moment.
   if (already || sending.has(form.id)) { req.flash('error', '这封邮件已经寄出，或者正在寄出。'); return res.redirect('/email/sent'); }
   sending.add(form.id);
   let refused;
   try {
-    refused = await Mail.sendMail(db, { to: to.list, cc: cc.list, subject: form.subject, text: form.body + '\n', sentBy: req.user.id, id: form.id }, req.app.locals.mailOpts);
+    refused = await Mail.sendMail(db, { to, cc, subject: form.subject, text: form.body + '\n', sentBy: req.user.id, id: form.id }, req.app.locals.mailOpts);
   } catch (e) {
     sending.delete(form.id);
     return composePage(req, res, form, req.t('没有寄出：{e}', { e: e.message === 'mailbox not set up' ? req.t('还没连上公司邮箱。') : e.message }));
   }
   if (refused.length) req.flash('error', req.t('已寄出，但这些地址被拒收：{x}', { x: refused.join(', ') }));
-  else req.flash('ok', req.t('已寄给 {x}。', { x: [...to.list, ...cc.list].map((p) => p.address).join(', ') }));
+  else req.flash('ok', req.t('已寄给 {x}。', { x: [...to, ...cc].map((p) => p.address).join(', ') }));
   res.redirect('/email/sent');
 });
 

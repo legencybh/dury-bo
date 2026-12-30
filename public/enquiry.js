@@ -50,14 +50,13 @@
     else if (k === 'manpower') q.value = manpower() || '';
     else q.value = 1;
   }
-  // New enquiry: one of the two dates is enough, and our own store needs no venue details.
+  // One of the two dates is enough, and our own store needs no venue details. An existing enquiry only shows the marks.
   function required(input, on) {
-    input.required = on;
+    input.required = on && isNew;
     var star = input.closest('label').querySelector('.req');
     if (star) star.hidden = !on;
   }
   function checkEvent() {
-    if (!isNew) return;
     required(form.elements.event_date, !form.elements.event_date_text.value.trim());
     var inStore = form.elements.setting.value === 'instore';
     Array.prototype.forEach.call(form.querySelectorAll('[data-onsite]'), function (i) { required(i, !inStore); });

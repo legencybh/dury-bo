@@ -43,7 +43,7 @@
   <!-- ========== Step 1: decides which customer fields Step 2 shows ========== -->
   <h2 class="step-title" id="step1"><%= t('Step 1 · 活动类型') %></h2>
   <section class="card block">
-    <div class="kinds" role="radiogroup" aria-labelledby="step1">
+    <div class="kind-cards" role="radiogroup" aria-labelledby="step1">
       <% for (const g of C.EVENT_KINDS) { %><label class="kind"><input type="radio" name="event_kind" value="<%= g.key %>"<%= kindNow === g.key ? ' checked' : '' %><%= deal.id ? '' : ' required' %>>
         <span><b><%= t(g.label) %></b><em><%= t(g.hint) %></em></span></label><% } %>
     </div>

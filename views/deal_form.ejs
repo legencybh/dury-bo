@@ -74,13 +74,13 @@
       <label><%= t('活动日期') %> <input type="date" name="event_date" value="<%= deal.event_date || '' %>"></label>
       <label><%= t('暂定日期（日期还没定时填）') %> <input name="event_date_text" value="<%= deal.event_date_text || '' %>" placeholder="Mid Aug / TBD"></label>
     </div>
-    <div class="grid-form cols-2">
+    <div class="grid-form cols-3">
       <label><%= t('开始时间') %> <%- timeSel('event_start', ev ? ev.start : '') %></label>
       <label><%= t('结束时间') %> <%- timeSel('event_end', ev ? ev.end : '') %>
         <% if (!ev) { %><input type="hidden" name="event_time_keep" value="<%= deal.event_time %>"><span class="hint"><%= t('之前写的时间：') %><%= deal.event_time %></span><% } %></label>
+      <label><%= t('场地名称') %> <input name="venue" value="<%= deal.venue || '' %>" placeholder="Petaling Street 1 (No.91G)"></label>
     </div>
     <div class="grid-form">
-      <label class="wide"><%= t('场地名称') %> <input name="venue" value="<%= deal.venue || '' %>" placeholder="Petaling Street 1 (No.91G)"></label>
       <label class="wide"><%= t('场地地址（给司机看，不印在报价单）') %> <textarea name="venue_address" rows="3" placeholder="No. 91G, Jalan Petaling, 50000 Kuala Lumpur"><%= deal.venue_address || '' %></textarea></label>
     </div>
     <div class="grid-form cols-3">

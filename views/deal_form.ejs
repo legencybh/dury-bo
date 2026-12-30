@@ -127,8 +127,8 @@
   </section>
 
   <div class="formbar">
-    <span class="hint"><%= t('勾了榴莲、水果或服务，卡片会自动移到「收集资料」。没有的项目可以在 设定 › 产品 加。') %></span>
-    <span class="formbar-btns"><a class="btn" href="<%= deal.id ? '/deals/' + deal.id : '/deals/' + fromTab.path %>"><%= t('取消 Cancel') %></a><button class="primary"><%= t('保存') %></button></span>
+    <span class="hint"><%= t('勾了榴莲、水果或服务，卡片会自动移到「收集资料」。没有的项目可以在 每日进价 › 产品与价格 加。') %></span>
+    <span class="formbar-btns"><a class="btn" href="<%= deal.id ? '/deals/' + deal.id : '/deals/' + fromTab.path %>"><%= t('取消 Cancel') %></a><% if (canQuote) { %><button><%= t('保存') %></button><button class="primary" name="next" value="quote"><%= t('保存并开报价单') %></button><% } else { %><button class="primary"><%= t('保存') %></button><% } %></span>
   </div>
 </form>
 <script src="/static/enquiry.js?v=<%= v %>"></script>

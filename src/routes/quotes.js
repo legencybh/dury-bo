@@ -24,23 +24,24 @@ async function loadQuote(db, id) {
   return q;
 }
 
-// Products for the picker, with suggested selling price from today's wholesale cost.
+// Products for the picker, at the price in the products table. Costs are for Owners only.
 async function pickerProducts(db, settings, date, seeCost) {
-  const costs = await Q.costsOn(db, date);
-  return (await db.all('SELECT * FROM products WHERE active = 1 ORDER BY section, sort')).map((p) => {
-    const cost = p.cost_group ? (costs[p.cost_group] ? costs[p.cost_group].cost : null) : p.cost;
-    const suggested = p.cost_group && cost ? Q.suggestedPrice(cost, settings['margin_' + p.cost_group]) : null;
-    const out = { id: p.id, section: p.section, category: p.category, name: p.name, details: p.details || '', unit: p.unit, price: p.price, cost_group: p.cost_group, suggested };
-    if (seeCost) out.cost = cost;
+  const products = await db.all('SELECT * FROM products WHERE active = 1 ORDER BY section, sort');
+  const costs = await Q.productCosts(db, products, date);
+  const grades = await Q.gradeCostsOn(db, date);
+  return products.map((p) => {
+    const cost = costs[p.id];
+    const out = { id: p.id, section: p.section, category: p.category, name: p.name, details: p.details || '', unit: p.unit, price: p.price, cost_group: p.cost_group };
+    if (seeCost) { out.cost = cost; out.grade_mix = Q.usualMix(settings, grades, p.cost_group); }
     return out;
   });
 }
 
 async function insertItems(db, quoteId, items) {
   for (const [i, it] of items.entries()) {
-    await db.run(`INSERT INTO quotation_items (quotation_id, section, product_id, description, details, qty, unit, unit_price, unit_cost, cost_group, amount, sort)
-      VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`, quoteId, it.section, it.product_id || null, it.description, it.details || null, it.qty, it.unit, it.unit_price,
-    it.unit_cost == null || it.unit_cost === '' ? null : it.unit_cost, it.cost_group || null, it.amount, i);
+    await db.run(`INSERT INTO quotation_items (quotation_id, section, product_id, description, details, qty, unit, unit_price, unit_cost, cost_group, grade_mix, amount, sort)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`, quoteId, it.section, it.product_id || null, it.description, it.details || null, it.qty, it.unit, it.unit_price,
+    it.unit_cost == null || it.unit_cost === '' ? null : it.unit_cost, it.cost_group || null, it.cost_group ? it.grade_mix || null : null, it.amount, i);
   }
 }
 
@@ -115,6 +116,10 @@ router.get('/quotes/:id', async (req, res) => {
     pays,
     title: q.displayNumber, q, totals, editable, seeCost, versions, sharePath: sharePath(q),
     products: editable ? await pickerProducts(req.db, req.settings, q.quote_date, seeCost) : [],
+    grades: seeCost && editable ? await Q.gradeCostsOn(req.db, q.quote_date) : {}, GRADES: Q.GRADES, parseMix: Q.parseMix,
+    // Durian lines priced under the target margin. Everyone gets the warning; only Owners get the numbers behind it.
+    low: new Set(editable ? q.items.filter((i) => i.section !== 'C' && Q.belowTarget(req.settings, i.cost_group, i.unit_price, i.unit_cost)).map((i) => i.id) : []),
+    targets: seeCost ? { MK: Number(req.settings.margin_MK), BT: Number(req.settings.margin_BT), BRANDED: Number(req.settings.margin_BRANDED) } : {},
     transport: Q.transportSuggestion(req.settings, foodServices),
     hasTransport: q.items.some((i) => /^Transport/i.test(i.description)),
     expired: q.status === 'sent' && dates.today() > q.valid_until,
@@ -129,9 +134,11 @@ router.post('/quotes/:id', requirePerm('quote_edit'), async (req, res) => {
   if (!['draft', 'sent'].includes(q.status)) { req.flash('error', '这张报价已锁定，请出新版本。'); return res.redirect('/quotes/' + q.id); }
   const editCost = can(req.user, 'money_edit');
   const date = dates.isValidDate(req.body.quote_date) ? req.body.quote_date : q.quote_date;
-  const costs = await Q.costsOn(db, date);
+  const grades = await Q.gradeCostsOn(db, date);
   const existing = Object.fromEntries((await db.all('SELECT * FROM quotation_items WHERE quotation_id = ?', q.id)).map((i) => [i.id, i]));
-  const products = Object.fromEntries((await db.all('SELECT * FROM products')).map((p) => [p.id, p]));
+  const allProducts = await db.all('SELECT * FROM products');
+  const products = Object.fromEntries(allProducts.map((p) => [p.id, p]));
+  const costs = await Q.productCosts(db, allProducts, date);
 
   const items = [];
   for (const raw of list(req.body.items)) {
@@ -141,14 +148,15 @@ router.post('/quotes/:id', requirePerm('quote_edit'), async (req, res) => {
     const product = products[int(raw.product_id)];
     const old = existing[int(raw.id)];
     const costGroup = product ? product.cost_group : (old ? old.cost_group : null);
-    let unitCost;
-    if (editCost) unitCost = num(raw.unit_cost);
-    else if (old && (!product || old.product_id === product.id)) unitCost = old.unit_cost; // Only the Super Owner changes a cost.
-    else unitCost = product ? (product.cost_group ? (costs[product.cost_group] || {}).cost : product.cost) : null;
+    // Only the Super Owner changes a cost or the grades behind it.
+    let unitCost, gradeMix;
+    if (editCost) { unitCost = num(raw.unit_cost); gradeMix = Q.formatMix(Q.parseMix(raw.grade_mix)); }
+    else if (old && (!product || old.product_id === product.id)) { unitCost = old.unit_cost; gradeMix = old.grade_mix; }
+    else { unitCost = product ? costs[product.id] : null; gradeMix = Q.usualMix(req.settings, grades, costGroup); }
     items.push({
       section: ['A', 'B', 'C'].includes(raw.section) ? raw.section : 'A',
       product_id: product ? product.id : null, description, details: str(raw.details), qty: num(raw.qty, 0), unit: str(raw.unit) || '',
-      unit_price: num(raw.unit_price, 0), unit_cost: unitCost == null ? null : unitCost, cost_group: costGroup,
+      unit_price: num(raw.unit_price, 0), unit_cost: unitCost == null ? null : unitCost, cost_group: costGroup, grade_mix: gradeMix,
     });
   }
   const order = { A: 0, B: 1, C: 2 };
@@ -289,9 +297,19 @@ async function copyQuote(db, settings, q, user, { newNumber, optionLabel }) {
     VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`, q.deal_id, number, version, optionLabel !== undefined ? optionLabel : q.option_label, q.template,
     today, Q.validUntil(settings, today), q.pax, q.discount, q.notes, q.terms, user.id);
   const id = Number(info.lastInsertRowid);
-  // Refresh durian costs to today's wholesale price.
-  const costs = await Q.costsOn(db, today);
-  const items = q.items.map((i) => ({ ...i, unit_cost: i.cost_group && costs[i.cost_group] ? costs[i.cost_group].cost : i.unit_cost }));
+  // Refresh costs: durian to today's wholesale price (with this line's own grades), others to the chosen supplier's price.
+  const daily = await Q.costsOn(db, today);
+  const grades = await Q.gradeCostsOn(db, today);
+  const bought = await db.all('SELECT * FROM products WHERE supplier_id IS NOT NULL AND cost_group IS NULL');
+  const costs = await Q.productCosts(db, bought, today);
+  const items = q.items.map((i) => {
+    let cost = null;
+    if (i.cost_group) {
+      if (i.grade_mix) cost = Q.mixCost(grades[i.cost_group], Q.parseMix(i.grade_mix));
+      if (cost == null && daily[i.cost_group]) cost = daily[i.cost_group].cost;
+    } else if (i.product_id) cost = costs[i.product_id];
+    return { ...i, unit_cost: cost == null ? i.unit_cost : cost };
+  });
   Q.computeTotals(items);
   await insertItems(db, id, items);
   await saveTotals(db, id);

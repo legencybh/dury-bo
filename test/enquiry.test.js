@@ -20,8 +20,8 @@ test('enquiry form: customer details, venue and checklist flow into the quote', 
   assert.match(r.text, /name="contact_phone" required/, 'a new enquiry needs the Step 1 fields');
   assert.strictEqual(/水果与甜品[\s\S]*?class="pick-name">([^<]+)</.exec(r.text)[1], 'Fresh Coconut', 'Fresh Coconut is the first fruit option');
   r = await owner.get('/deals/new?from=sales');
-  assert.match(r.text, /<span class="sep">›<\/span><a href="\/deals\/sales">销售中<\/a>/, 'breadcrumb follows the sub page');
-  assert.match(r.text, /href="\/deals\/sales" class="on"/, 'In Sales is lit');
+  assert.match(r.text, /<span class="sep">›<\/span><a href="\/deals\/sales">洽谈中<\/a>/, 'breadcrumb follows the sub page');
+  assert.match(r.text, /href="\/deals\/sales" class="on"/, 'In Discussion is lit');
   assert.doesNotMatch(r.text, /href="\/deals\/all" class="on"/);
   r = await owner.get('/deals/new');
   assert.match(r.text, /href="\/deals\/all" class="on"/, 'All Enquiries is lit in the sub menu');
@@ -81,4 +81,37 @@ test('enquiry form: customer details, venue and checklist flow into the quote', 
   const qid = Number(r.location.split('/').pop());
   const lines = await db.all('SELECT description, qty, section FROM quotation_items WHERE quotation_id = ? ORDER BY sort', qid);
   assert.deepStrictEqual(lines.map((l) => [l.description, l.qty, l.section]), [['Musang King (D197)', 20, 'A'], ['Dining Utensils & Consumables', 1, 'C']]);
+});
+
+test('Save & Create Quotation goes from the enquiry straight to its new quotation', async (t) => {
+  const app = await startApp();
+  t.after(app.close);
+  const owner = client(app.base);
+  await owner.get('/setup');
+  await owner.post('/setup', { name: 'CC', username: 'cc', password: 'secret123' });
+  const mk = (await app.db.all('SELECT * FROM products')).find((x) => /Musang King/.test(x.name));
+
+  let r = await owner.get('/deals/new');
+  assert.match(r.text, /<button>保存<\/button><button class="primary" name="next" value="quote">保存并开报价单<\/button>/, 'Save comes first, so Enter only saves');
+  const form = { company_name: 'Jimmy Company', contact_name: 'Jimmy', contact_phone: '0123456789', setting: 'instore', pax: '50', pick: [mk.id], ['qty_' + mk.id]: '80' };
+  r = await owner.post('/deals', form);
+  assert.match(r.location, /^\/deals\/\d+$/, 'plain Save opens the enquiry');
+  r = await owner.post('/deals', { ...form, next: 'quote' });
+  assert.match(r.location, /^\/deals\/\d+\/quotes\/new$/);
+  const id = r.location.split('/')[2];
+  r = await owner.get(r.location);
+  assert.match(r.text, /value="instore" selected/);
+  assert.match(r.text, /name="pax" value="50"/);
+
+  r = await owner.get(`/deals/${id}`);
+  assert.match(r.text, /<p><a class="btn primary" href="\/deals\/\d+\/quotes\/new">\+ 开报价单<\/a>/, 'the empty Quotations card has the button');
+  r = await owner.post(`/deals/${id}`, { ...form, next: 'quote' });
+  assert.strictEqual(r.location, `/deals/${id}/quotes/new`, 'editing can go on to the quotation too');
+
+  await owner.post(`/deals/${id}/quotes`, { template: 'instore', pax: '50' });
+  r = await owner.get(`/deals/${id}`);
+  assert.doesNotMatch(r.text, /开报价单/);
+  assert.match(r.text, /\+ 新报价/);
+  r = await owner.get(`/deals/${id}/edit`);
+  assert.doesNotMatch(r.text, /保存并开报价单/, 'the enquiry already has a quotation');
 });

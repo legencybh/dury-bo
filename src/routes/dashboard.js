@@ -2,9 +2,11 @@
 const express = require('express');
 const { can } = require('../app');
 const dates = require('../lib/dates');
+const Q = require('../lib/quote');
 const C = require('../lib/constants');
 const { waPhone } = require('../util');
 const { linkFor } = require('../lib/reminders');
+const EL = require('../lib/eventlist');
 
 const router = express.Router();
 
@@ -20,7 +22,6 @@ const monthLabel = (d, lang) => {
   return lang !== 'en' ? `${t.getUTCFullYear()}年${t.getUTCMonth() + 1}月` : `${MON[t.getUTCMonth()]} ${t.getUTCFullYear()}`;
 };
 const GROUP_LABEL = { MK: 'Musang King D197', BT: 'Black Thorn D200', BRANDED: '名种' };
-const GROUP_SHORT = { MK: 'MK', BT: 'BT', BRANDED: '名种' };
 
 // What kind of job a reminder is, from its automatic key.
 function reminderTag(key) {
@@ -105,17 +106,25 @@ router.get('/', async (req, res) => {
 
   // ---- Alert strip
   const needCost = seeCost && !(await db.get('SELECT 1 FROM daily_costs WHERE date = ?', today));
+  // Owners: durian whose own selling price no longer reaches the target margin at the latest cost.
+  const lowPrices = [];
+  if (seeCost) {
+    const durian = await db.all('SELECT * FROM products WHERE active = 1 AND cost_group IS NOT NULL ORDER BY sort');
+    const cost = await Q.productCosts(db, durian, today);
+    lowPrices.push(...durian.filter((p) => Q.belowTarget(req.settings, p.cost_group, p.price, cost[p.id])).map((p) => p.name));
+  }
   const alerts = [];
   const expTomorrow = expiring.filter((q) => q.valid_until === tomorrow).length;
   if (expTomorrow) alerts.push(`${expTomorrow} 张报价明天到期。`);
-  const overdueDeposits = overdue.filter((p) => p.kind === 'deposit').length;
-  if (overdueDeposits) alerts.push(`${overdueDeposits} 笔订金逾期。`);
+  // Every late payment counts here: deposits, balances and others.
+  const late = { n: overdue.length, amount: overdue.reduce((s, p) => s + p.amount_due - p.amount_paid, 0) };
 
   // ---- 2. Funnel with amounts (latest live quote per deal)
   const latestQuote = `(SELECT total FROM quotations q WHERE q.deal_id = d.id AND q.status NOT IN ('superseded','rejected') ORDER BY q.id DESC LIMIT 1)`;
   const funnel = [];
-  for (const stage of C.PIPELINE_STAGES) {
+  for (const stage of ['new', ...C.PIPELINE_STAGES]) {
     const r = await db.get(`SELECT COUNT(*) n, COALESCE(SUM(${latestQuote}), 0) amount FROM deals d WHERE stage = ?`, stage);
+    if (stage === 'new' && !r.n) continue; // only while old enquiries still hold it
     funnel.push({ stage, label: C.STAGE_LABEL[stage], ...r });
   }
   const maxN = Math.max(1, ...funnel.map((f) => f.n));
@@ -124,41 +133,16 @@ router.get('/', async (req, res) => {
   const avg = await db.get(`SELECT AVG(julianday(e.created_at) - julianday(d.created_at)) days FROM events e JOIN deals d ON d.id = e.deal_id WHERE e.created_at >= ?`, since);
   const avgDays = avg && avg.days != null ? Math.max(0, Math.round(avg.days)) : null;
 
-  // ---- Tiles
-  const wonMonth = await db.get(`SELECT COUNT(*) n, COALESCE(SUM(q.total),0) amount FROM events e JOIN quotations q ON q.id = e.quotation_id
-    WHERE substr(e.created_at,1,7) = ? AND e.status != 'cancelled'`, month);
-  const talking = await db.get(`SELECT COUNT(*) n, COALESCE(SUM(${latestQuote}),0) amount FROM deals d WHERE stage IN ('quoted','negotiating')`);
-  const winRate = await db.get(`SELECT
-      SUM(CASE WHEN stage IN ('confirmed','preparing','done','paid') THEN 1 ELSE 0 END) won,
-      SUM(CASE WHEN stage IN ('lost','next_time','cancelled') THEN 1 ELSE 0 END) lost
-    FROM deals WHERE created_at >= ?`, since);
-  const receivable = await db.get(`SELECT COALESCE(SUM(p.amount_due - p.amount_paid),0) total,
-      COALESCE(SUM(CASE WHEN p.due_date < ? THEN p.amount_due - p.amount_paid END),0) overdue
-    FROM payments p JOIN deals d ON d.id = p.deal_id WHERE p.amount_paid < p.amount_due AND d.stage NOT IN ('cancelled','lost')`, today);
-  const next14 = await db.get(`SELECT COUNT(*) n, COALESCE(SUM(pax),0) pax, COALESCE(SUM(durian_kg),0) kg FROM events
-    WHERE event_date BETWEEN ? AND ? AND status NOT IN ('cancelled','done')`, today, in14);
-  let money = null;
-  if (seeCost) {
-    money = await db.get(`SELECT COALESCE(SUM(q.total),0) revenue, COALESCE(SUM(q.total_cost),0) cost FROM events e
-      JOIN quotations q ON q.id = e.quotation_id WHERE substr(e.event_date,1,7) = ? AND e.status != 'cancelled'`, month);
-  }
+  // ---- Four cards: totals of every confirmed event since the start (cancelled ones left out), and what is still to come.
+  // Each card opens the event list with the same rows.
+  const totals = await EL.totals(db, 'all', today);
+  const upcomingN = (await EL.totals(db, 'upcoming', today)).events;
 
   // ---- 3. Upcoming events with durian mix and payment status
-  const upcoming = await db.all(`SELECT e.*, d.title, c.name company FROM events e JOIN deals d ON d.id = e.deal_id
-    LEFT JOIN companies c ON c.id = d.company_id WHERE e.event_date >= ? AND e.status NOT IN ('cancelled','done')
-    ORDER BY e.event_date LIMIT 8`, today);
+  const upcoming = await EL.rows(db, 'upcoming', today, { limit: 8 });
   for (const e of upcoming) {
     e.short = shortDate(e.event_date, req.lang);
-    const mix = e.quotation_id ? await db.all(`SELECT cost_group, SUM(qty) kg FROM quotation_items WHERE quotation_id = ? AND cost_group IS NOT NULL AND unit = 'kg'
-      GROUP BY cost_group ORDER BY cost_group`, e.quotation_id) : [];
-    e.mix = mix.map((m) => `${req.t(GROUP_SHORT[m.cost_group] || m.cost_group)} ${Math.round(m.kg * 10) / 10}`).join(' / ');
-    const pays = await db.all('SELECT kind, amount_due, amount_paid FROM payments WHERE deal_id = ?', e.deal_id);
-    const dep = pays.find((p) => p.kind === 'deposit');
-    const owed = pays.reduce((s, p) => s + p.amount_due - p.amount_paid, 0);
-    if (!pays.length) e.pay = null;
-    else if (owed <= 0.004) e.pay = { label: '已收齐', tone: 'green' };
-    else if (dep && dep.amount_paid < dep.amount_due) e.pay = { label: '等订金', tone: 'orange' };
-    else e.pay = { label: '订金已收 · 尾款未收', tone: 'green' };
+    e.mix = EL.mixText(e.grades, req.t);
   }
 
   // ---- 4. Durian to order for confirmed events in the next 14 days
@@ -195,8 +179,8 @@ router.get('/', async (req, res) => {
   const recallTotal = closed.next_time || 0;
 
   res.render('dashboard', {
-    title: '总览', countdown: seasonCountdown(today), needCost, alerts, todo, upcomingReminders,
-    funnel, maxN, closed, avgDays, wonMonth, talking, winRate, receivable, next14, money, month,
+    title: '总览', countdown: seasonCountdown(today), needCost, lowPrices, alerts, late, todo, upcomingReminders,
+    funnel, maxN, closed, avgDays, totals, upcomingN,
     upcoming, orderRows, seeCost, sources, lost, lostMax, recall, recallTotal,
   });
 });

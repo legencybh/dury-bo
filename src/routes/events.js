@@ -2,6 +2,7 @@
 const express = require('express');
 const { requirePerm, can } = require('../app');
 const O = require('../lib/orders');
+const EL = require('../lib/eventlist');
 const { str, num, int } = require('../util');
 const dates = require('../lib/dates');
 const R = require('../lib/reminders');
@@ -54,6 +55,22 @@ router.get('/events', async (req, res) => {
   const prev = dates.addMonths(`${month}-01`, -1).slice(0, 7);
   const next = dates.addMonths(`${month}-01`, 1).slice(0, 7);
   res.render('calendar', { title: '活动日历 Events', month, weeks, events, tentative, clashDays, summary, prev, next });
+});
+
+// Event list: what the dashboard cards open. The bottom line adds up every page and equals the card.
+const LIST_SIZE = 10;
+router.get('/events/list', async (req, res) => {
+  const show = ['upcoming', 'past'].includes(req.query.show) ? req.query.show : 'all';
+  const sort = Object.prototype.hasOwnProperty.call(EL.SORTS, req.query.sort) ? req.query.sort : 'date';
+  const dir = ['asc', 'desc'].includes(req.query.dir) ? req.query.dir : (sort === 'date' && show === 'upcoming' ? 'asc' : 'desc');
+  const today = dates.today();
+  const stats = {};
+  for (const k of Object.keys(EL.WHERE)) stats[k] = await EL.totals(req.db, k, today);
+  const pages = Math.max(1, Math.ceil(stats[show].events / LIST_SIZE));
+  const page = Math.min(pages, Math.max(1, parseInt(req.query.page, 10) || 1));
+  const rows = await EL.rows(req.db, show, today, { sort, dir: dir.toUpperCase(), limit: LIST_SIZE, offset: (page - 1) * LIST_SIZE });
+  for (const e of rows) e.mix = EL.mixText(e.grades, req.t);
+  res.render('event_list', { title: '活动名单', show, sort, dir, stats, rows, page, pages });
 });
 
 async function loadEvent(db, id) {

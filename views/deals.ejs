@@ -9,7 +9,7 @@
   const filtered = q || stage || setting || owner || from;
   // No delete controls on this page (canDel is not used here). POST /deals/delete still exists, Owner only.
   const canDel = can('deal_delete'), canEdit = can('crm_edit');
-  // New enquiries start from All (search first to avoid duplicates) or In Sales, where new ones land.
+  // New enquiries start from All (search first to avoid duplicates) or In Discussion, where new ones land.
   const canNew = canEdit && (tab.key === 'all' || tab.key === 'sales');
 %>
 <%- include('partials/pagehead', {
@@ -18,11 +18,12 @@
   desc: t(tab.desc),
 }) %>
 
+<%# Each card is a shortcut to a fixed list, the same on every Enquiries page. %>
 <div class="kpis">
-  <div class="kpi k-green"><div class="kpi-top"><span><%= t('询问总数') %></span><i><%- icon('inbox') %></i></div><b><%= stats.n %></b><small><%= t('本月新增 {n} 笔', { n: stats.newmonth || 0 }) %></small></div>
-  <div class="kpi k-orange"><div class="kpi-top"><span><%= t('报价总值') %></span><i><%- icon('wallet') %></i></div><b>RM <%= fmt(stats.amount) %></b><small><%= t('{n} 笔询问的最新报价', { n: stats.quoted || 0 }) %></small></div>
-  <div class="kpi k-red"><div class="kpi-top"><span><%= t('需要跟进') %></span><i><%- icon('bell') %></i></div><b><%= stats.due || 0 %></b><small><%= t('跟进日期已到或已过') %></small></div>
-  <div class="kpi k-brown"><div class="kpi-top"><span><%= t('等待报价') %></span><i><%- icon('file') %></i></div><b><%= stats.noquote || 0 %></b><small><%= t('还在进行、还没报价的询问') %></small></div>
+  <a class="kpi k-green" href="/deals/sales?stage=qualifying"><div class="kpi-top"><span><%= t('询问总数') %></span><i><%- icon('inbox') %></i></div><b><%= stats.n %></b><div class="kpi-foot"><small><%= t('本月新增 {n} 笔', { n: stats.newmonth || 0 }) %></small><em><%= t('查看') %> →</em></div></a>
+  <a class="kpi k-orange" href="/deals/sales?stage=quoted"><div class="kpi-top"><span><%= t('报价总值') %></span><i><%- icon('wallet') %></i></div><b>RM <%= fmt(stats.amount) %></b><div class="kpi-foot"><small><%= t('{n} 笔询问的最新报价', { n: stats.quoted || 0 }) %></small><em><%= t('查看') %> →</em></div></a>
+  <a class="kpi k-red" href="/deals/next-time"><div class="kpi-top"><span><%= t('需要跟进') %></span><i><%- icon('bell') %></i></div><b><%= stats.due || 0 %></b><div class="kpi-foot"><small><%= t('跟进日期已到或已过') %></small><em><%= t('查看') %> →</em></div></a>
+  <a class="kpi k-brown" href="/deals/sales?stage=negotiating"><div class="kpi-top"><span><%= t('等待报价') %></span><i><%- icon('file') %></i></div><b><%= stats.noquote || 0 %></b><div class="kpi-foot"><small><%= t('还在进行、还没报价的询问') %></small><em><%= t('查看') %> →</em></div></a>
 </div>
 
 <form class="toolbar card" method="get" action="<%= base %>" id="dealSearch">
@@ -54,7 +55,7 @@
     <th class="num"><%= t('人数') %></th>
     <th><%= t('阶段') %></th>
     <th class="num"><a href="<%= sortLink('amount') %>"><%= t('金额') %><%= arrow('amount') %></a></th>
-    <th><a href="<%= sortLink(tab.key === 'next_time' ? 'recall' : 'due') %>"><%= tab.key === 'next_time' ? t('回访') : t('跟进') %><%= arrow(tab.key === 'next_time' ? 'recall' : 'due') %></a></th>
+    <th><a href="<%= sortLink(tab.key === 'follow_up' ? 'recall' : 'due') %>"><%= tab.key === 'follow_up' ? t('回访') : t('跟进') %><%= arrow(tab.key === 'follow_up' ? 'recall' : 'due') %></a></th>
     <th><%= t('负责人') %></th>
     <th class="act"><%= t('操作') %></th>
   </tr></thead>
@@ -71,7 +72,7 @@
         // WhatsApp button: opens this customer's chat on WhatsApp Web, nothing is sent. The follow-up date shows on hover.
         const tip = [t('用 WhatsApp 联络 {name}', { name: r.contact || r.company || r.title }), r.phone, r.next_due ? t('跟进日期 {d}', { d: d(r.next_due) }) : ''].filter(Boolean).join(' · ');
         const noWa = (r.phone ? t('电话不对') : t('没有电话')) + ' · ' + t('先在编辑里填对的电话');
-      %><% if (r.wa) { %><a class="icon-btn wa" href="https://web.whatsapp.com/send?phone=<%= r.wa %>" data-wa="<%= r.wa %>" target="_blank" rel="noopener noreferrer" title="<%= tip %>" aria-label="<%= tip %>"><%- icon('whatsapp') %></a><% } else { %><span class="icon-btn wa off" role="img" title="<%= noWa %>" aria-label="<%= noWa %>"><%- icon('whatsapp') %></span><% } %><% if (tab.key === 'next_time' && r.recall_date) { %><div class="muted small"><%= d(r.recall_date) %></div><% } %></td>
+      %><% if (r.wa) { %><a class="icon-btn wa" href="https://web.whatsapp.com/send?phone=<%= r.wa %>" data-wa="<%= r.wa %>" target="_blank" rel="noopener noreferrer" title="<%= tip %>" aria-label="<%= tip %>"><%- icon('whatsapp') %></a><% } else { %><span class="icon-btn wa off" role="img" title="<%= noWa %>" aria-label="<%= noWa %>"><%- icon('whatsapp') %></span><% } %><% if (r.stage === 'next_time' && tab.key === 'follow_up' && r.recall_date) { %><div class="muted small"><%= d(r.recall_date) %></div><% } %></td>
       <td class="c"><% if (r.owner) { %><span class="who-cell"><span class="av sm"><%= r.owner.trim().charAt(0).toUpperCase() %></span><%= r.owner %></span><% } %></td>
       <td class="act">
         <a class="icon-btn view" href="/deals/<%= r.id %>" title="<%= t('查看') %>"><%- icon('eye') %></a>

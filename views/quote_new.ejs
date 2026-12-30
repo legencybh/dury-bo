@@ -13,7 +13,7 @@
     <label class="check"><input type="checkbox" name="use_enquiry" value="0"> <%= t('不用，改用模板默认') %></label></p>
   <% } %>
   <p class="wide muted"><%= picked ? t('（不用询问的勾选时）') : '' %><%= t('系统会按') %> <b><%= settings.default_kg_per_pax %> kg × pax</b> <%= t('先帮你带出榴莲（目前') %> <%= kg %> <%= t('kg，偏好：') %><%= deal.durian_pref || 'Mix' %><%= t('），矿泉水 = pax，再加 Takeaway 盒。建立后每一行都可以改。') %></p>
-  <% if (!Object.keys(costs).length && can('see_cost')) { %><p class="wide flash warn"><%= t('还没有记录进价，建议卖价算不出来。') %><a href="/costs"><%= t('先记录今天进价') %></a></p><% } %>
+  <% if (!Object.keys(costs).length && can('see_cost')) { %><p class="wide flash warn"><%= t('还没有记录进价，算不出成本和利润。') %><a href="/costs"><%= t('先记录今天进价') %></a></p><% } %>
   <div class="wide"><button class="primary"><%= t('建立报价') %></button></div>
 </form>
 <%- include('partials/footer') %>

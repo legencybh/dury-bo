@@ -77,7 +77,7 @@ test('every page can switch to English and back', async (t) => {
   await u.post(`/payments/${pay[1]}/void-invoice`, {});
 
   const pages = [`/payments?open=${pay[1]}&step=request`, `/payments?open=${pay[1]}&step=number`, `/payments?open=${pay[0]}&step=number`, `/payments?open=${pay[0]}&step=send`, `/payments?open=${pay[0]}&step=paid`, '/payments?tab=p', '/', '/deals/new?mail=901', '/email/901', '/email/901/reply', '/email/902', '/deals', '/deals?view=list', '/deals/new', `/deals/${dealId}`, `/deals/${dealId}/edit`, `/deals/${lostId}`,
-    '/companies', '/companies/new', '/quotes', `/quotes/${quoteId}`, `/quotes/${quoteId}/customer`, `/deals/${dealId}/quotes/new`, '/events', `/events/${ev.id}`,
+    '/companies', '/companies/new', '/quotes', `/quotes/${quoteId}`, `/quotes/${quoteId}/customer`, `/deals/${dealId}/quotes/new`, '/events', '/events/list', '/events/list?show=upcoming&sort=kg', `/events/${ev.id}`,
     '/payments', '/reminders', '/staff', '/costs', '/settings', '/account', '/whatsapp', '/email', '/email/sent', '/email/903', '/email/compose', '/suppliers', '/suppliers/new', `/suppliers/${sup.id}`, `/suppliers/${sup.id}/edit`, '/nope'];
   const report = {};
   for (const p of pages) {

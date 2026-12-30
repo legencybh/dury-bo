@@ -82,6 +82,16 @@ CREATE TABLE IF NOT EXISTS daily_costs (
   UNIQUE (date, cost_group)
 );
 
+-- Durian cost per grade (A, B, C, CC). daily_costs keeps the average of the usual mix.
+CREATE TABLE IF NOT EXISTS daily_grade_costs (
+  id INTEGER PRIMARY KEY,
+  date TEXT NOT NULL,
+  cost_group TEXT NOT NULL,
+  grade TEXT NOT NULL,
+  cost_per_kg REAL NOT NULL,
+  UNIQUE (date, cost_group, grade)
+);
+
 CREATE TABLE IF NOT EXISTS quotations (
   id INTEGER PRIMARY KEY,
   deal_id INTEGER NOT NULL REFERENCES deals(id) ON DELETE CASCADE,
@@ -334,6 +344,10 @@ const COMPANY = {
 
 // Defaults for open questions are deliberately editable in 设定 (Settings).
 const DEFAULT_SETTINGS = {
+  // Usual durian grade mix in % (Jimmy, 2026-12-29). Changed on the Daily Cost page.
+  grade_mix_MK: 'B:10,C:60,CC:30',
+  grade_mix_BT: 'B:10,C:60,CC:30',
+  grade_mix_BRANDED: 'B:50,C:50',
   ...COMPANY,
   company_logo: '',
   payment_term: 'Bank Transfer',
@@ -400,6 +414,10 @@ const ADDED_COLUMNS = [
   ['deals', 'durian_allowed', 'TEXT'],
   ['products', 'details', 'TEXT'],
   ['quotation_items', 'details', 'TEXT'],
+  // The supplier we buy this product from; its latest price is the cost.
+  ['products', 'supplier_id', 'INTEGER'],
+  // Durian grades in this line, e.g. B:20,C:80 (see src/lib/quote.js). Never shown to the customer.
+  ['quotation_items', 'grade_mix', 'TEXT'],
   ['quotations', 'share_token', 'TEXT'],
   // The whole email (body is shortened for the Conversation log) and its attachment names.
   ['messages', 'full_text', 'TEXT'],

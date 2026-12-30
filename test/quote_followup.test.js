@@ -122,7 +122,7 @@ test('quote details, split line, PDF, WhatsApp send, follow-ups and auto next-ti
   // Dashboard shows every block, and the deal on the recall list.
   r = await owner.get('/');
   assert.strictEqual(r.status, 200);
-  for (const t of ['今天要做', '销售漏斗', '接下来的活动', '下 14 天要订多少榴莲', '哪个来源最好', '输单 / 等下次原因', '等下次回访名单', '客户没回复']) assert.ok(r.text.includes(t), t);
+  for (const t of ['今天要做', '销售漏斗', '接下来的活动', '下 14 天要订多少榴莲', '哪个来源最好', '输单 / 日后回访原因', '日后回访名单', '客户没回复']) assert.ok(r.text.includes(t), t);
   assert.match(r.text, /Hannover-re Malaysia/);
 
   // Cancelled needs a reason too.

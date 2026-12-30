@@ -8,6 +8,7 @@
   var crewPax = Number(form.dataset.crewPax) || 50;
   var paxInput = document.getElementById('pax');
   var rows = Array.prototype.slice.call(form.querySelectorAll('label.pick'));
+  var isNew = form.dataset.new === '1';
 
   function pax() { return Number(paxInput.value) || 0; }
   function round2(n) { return Math.round(n * 100) / 100; }
@@ -45,18 +46,24 @@
     var k = row.dataset.kind;
     if (k === 'durian') return fillDurians();
     if (Number(q.value)) return;
-    else if (k === 'pax') q.value = pax() || '';
+    else if (k === 'pax') { q.value = pax() || ''; q.dataset.auto = '1'; }
     else if (k === 'manpower') q.value = manpower() || '';
     else q.value = 1;
   }
+  // New enquiry: one of the two dates is enough, and our own store needs no venue details.
+  function required(input, on) {
+    input.required = on;
+    var star = input.closest('label').querySelector('.req');
+    if (star) star.hidden = !on;
+  }
+  function checkEvent() {
+    if (!isNew) return;
+    required(form.elements.event_date, !form.elements.event_date_text.value.trim());
+    var inStore = form.elements.setting.value === 'instore';
+    Array.prototype.forEach.call(form.querySelectorAll('[data-onsite]'), function (i) { required(i, !inStore); });
+  }
   function refresh() {
     rows.forEach(function (r) { r.classList.toggle('on', box(r).checked); });
-    var kg = round2(durianKg());
-    var sug = pax() * kgPerPax;
-    var kgNow = document.getElementById('kgNow');
-    if (kgNow) kgNow.textContent = EN
-      ? (pax() ? 'Suggested ' + sug + ' kg, ticked now ' + kg + ' kg.' : (kg ? 'Ticked now ' + kg + ' kg.' : ''))
-      : (pax() ? '建议 ' + sug + ' kg，现在勾了 ' + kg + ' kg。' : (kg ? '现在勾了 ' + kg + ' kg。' : ''));
     var man = document.getElementById('manNow');
     if (man) man.textContent = manpower() ? (EN ? 'Suggested now: ' + manpower() + ' people.' : '现在建议 ' + manpower() + ' 人。') : '';
   }
@@ -74,8 +81,20 @@
       refresh();
     });
   });
-  paxInput.addEventListener('input', refresh);
+  // Amounts filled in for you follow the number of guests; amounts you typed yourself stay.
+  paxInput.addEventListener('input', function () {
+    fillDurians();
+    kind('pax').forEach(function (r) {
+      if (box(r).checked && (!Number(qty(r).value) || qty(r).dataset.auto === '1')) { qty(r).value = pax() || ''; qty(r).dataset.auto = '1'; }
+    });
+    refresh();
+  });
+  form.elements.event_date_text.addEventListener('input', checkEvent);
+  form.elements.setting.addEventListener('change', checkEvent);
   // Ticked from a customer's email without an amount: suggest one, as if ticked by hand.
   rows.filter(function (r) { return r.dataset.fill; }).forEach(fillDefault);
   refresh();
+  checkEvent();
+  // Coming back with the browser's Back button: it puts the earlier answers back.
+  window.addEventListener('pageshow', function () { refresh(); checkEvent(); });
 })();

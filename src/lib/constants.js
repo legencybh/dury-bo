@@ -65,7 +65,7 @@ const REGIONS = ['KL', 'Selangor', 'Putrajaya', 'Negeri Sembilan', 'Melaka', 'Jo
 const COST_GROUPS = [
   { key: 'MK', label: 'Musang King' },
   { key: 'BT', label: 'Black Thorn' },
-  { key: 'BRANDED', label: '名种 (XO/D101/Red Prawn/Tekka)' },
+  { key: 'BRANDED', label: '名种' },
 ];
 const TEMPLATES = [
   { key: 'onsite', label: 'On-Site' },

@@ -142,8 +142,8 @@
       <% if (!notice.phone) { %><div class="flash warn"><%= t('这位客户没有电话，WhatsApp 打开后要自己选对话。') %></div><% } %>
       <label class="f"><%= t('发给客户的信息（可以改）') %><textarea class="bubble" name="text" rows="11"><%= notice.text %></textarea></label>
     </div>
-    <div class="dlg-f"><span class="hint"><%= t('WhatsApp 打开后，还要自己按发送。') %></span><a class="btn" href="<%= back %>"><%= t('以后再说') %></a>
-      <button class="whatsapp"><%- icon('whatsapp') %><%= t('打开 WhatsApp') %></button></div>
+    <div class="dlg-f"><a class="btn left" href="<%= back %>"><%= t('以后再说') %></a>
+      <button class="whatsapp"><%- icon('whatsapp') %><%= t('发送') %></button></div>
   </form>
 </div>
 </div>

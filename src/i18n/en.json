@@ -1059,5 +1059,13 @@
  "不够目标利润": "Below target margin",
  "价钱偏低，请先问老板": "Low price, ask the Owner first",
  "卖价不够目标利润：{x}。": "Selling price below target margin: {x}. ",
- "去看 →": "Check →"
+ "去看 →": "Check →",
+ "付款": "Payment",
+ "活动名单": "Event List",
+ "所有已确认的活动，取消的不算。最下面的合计和总览格子的数字一样。": "Every confirmed event, without cancelled ones. The total at the bottom equals the Dashboard cards.",
+ "全部活动": "All Events",
+ "已过去的活动": "Past Events",
+ "客户 / 场地": "Customer / Venue",
+ "销售额 RM": "Sales RM",
+ "合计 {n} 场": "Total, {n} event(s)"
 }

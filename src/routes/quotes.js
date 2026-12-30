@@ -121,13 +121,10 @@ router.get('/quotes/:id', async (req, res) => {
   const foodServices = q.items.filter((i) => i.section !== 'C' && !/^Transport/i.test(i.description)).reduce((s, i) => s + i.amount, 0);
   const pays = q.status === 'accepted' ? await dealPayments(req.db, q.deal_id) : [];
   const emailed = await lastEmail(req.db, q.id);
-  // ?whatsapp=1: the message that sends the quotation, with the link to its PDF.
-  // ?notify=1: the message that tells the customer to check their email (only once it was emailed).
-  let notice = null;
-  if (req.query.whatsapp && editable) notice = { quote: true, phone: waPhone(q.deal.phone), text: quoteWhatsapp(q, await customerLink(req, q), req.user) };
-  else if (emailed && req.query.notify && can(req.user, 'quote_edit')) notice = { phone: waPhone(q.deal.phone), text: quoteNotice(q, emailed.to, req.user) };
   res.render('quote', {
-    pays, emailed, notice,
+    pays, emailed,
+    // ?notify=1: the WhatsApp message that tells the customer to check their email (only once it was emailed).
+    notice: emailed && req.query.notify && can(req.user, 'quote_edit') ? { phone: waPhone(q.deal.phone), text: quoteNotice(q, emailed.to, req.user) } : null,
     title: q.displayNumber, q, totals, editable, seeCost, versions, sharePath: sharePath(q),
     products: editable ? await pickerProducts(req.db, req.settings, q.quote_date, seeCost) : [],
     grades: seeCost && editable ? await Q.gradeCostsOn(req.db, q.quote_date) : {}, GRADES: Q.GRADES, parseMix: Q.parseMix,
@@ -347,12 +344,11 @@ router.post('/quotes/:id/email', requirePerm('quote_edit'), async (req, res) => 
 });
 
 // Send the quotation on WhatsApp: open the chat with the message and the PDF link, and record the quotation as sent.
-// WhatsApp only opens with the text in it; staff still press send there.
+// WhatsApp only opens with the text in it; staff can still change it there, and press send.
 router.post('/quotes/:id/send-whatsapp', requirePerm('quote_edit'), async (req, res) => {
   const q = await openQuote(req, res);
   if (!q) return;
-  const link = await customerLink(req, q);
-  const text = (str(req.body.text) || quoteWhatsapp(q, link, req.user)).replace(/\r\n?/g, '\n').slice(0, 3000);
+  const text = quoteWhatsapp(q, await customerLink(req, q), req.user);
   await markSent(req.db, req.settings, q, req.user, 'WhatsApp');
   res.redirect(`https://wa.me/${waPhone(q.deal.phone)}?text=${encodeURIComponent(text)}`);
 });

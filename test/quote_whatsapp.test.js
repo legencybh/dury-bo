@@ -16,19 +16,15 @@ test('Send on WhatsApp: message with the PDF link, recorded as sent; accepting i
   const items = () => db.all('SELECT * FROM quotation_items WHERE quotation_id = ? ORDER BY id', id);
   const before = await get(); const lines = await items();
 
-  // A draft: both ways to send stand side by side. Opening the message sends nothing yet.
+  // A draft: both ways to send stand side by side.
   let r = await u.get(`/quotes/${id}`);
-  assert.match(r.text, new RegExp(`href="/quotes/${id}/email"[\\s\\S]*?</a>\\s*<a class="btn whatsapp" href="/quotes/${id}\\?whatsapp=1"`));
-  assert.doesNotMatch(r.text, /标记为已接受|id="noticeDlg"/);
-  r = await u.get(`/quotes/${id}?whatsapp=1`);
-  assert.match(r.text, new RegExp(`action="/quotes/${id}/send-whatsapp"`));
-  const text = r.text.match(/<textarea class="bubble"[^>]*>([\s\S]*?)<\/textarea>/)[1];
-  assert.match(text, /^Hi Ms Amy, this is CC from Dury Dury/);
-  assert.strictEqual((await get()).status, 'draft');
+  assert.match(r.text, new RegExp(`href="/quotes/${id}/email"[\\s\\S]*?</a>\\s*<form method="post" action="/quotes/${id}/send-whatsapp" target="_blank"`));
+  assert.doesNotMatch(r.text, /标记为已接受/);
 
   // Sent: the chat opens with the text, the link works without login, the quotation counts as sent and nothing in it changes.
-  r = await u.post(`/quotes/${id}/send-whatsapp`, { text });
+  r = await u.post(`/quotes/${id}/send-whatsapp`, {});
   assert.match(r.location, /^https:\/\/wa\.me\/60123456789\?text=/);
+  assert.match(decodeURIComponent(r.location.split('text=')[1]), /^Hi Ms Amy, this is CC from Dury Dury/);
   const link = decodeURIComponent(r.location).match(/https?:\/\/[^/]+(\/q\/\S+)/)[1];
   assert.strictEqual((await client(app.base).get(link)).status, 200);
   const after = await get();
@@ -47,8 +43,7 @@ test('Send on WhatsApp: message with the PDF link, recorded as sent; accepting i
 
   // An accepted quotation is locked: no sending.
   await u.post(`/quotes/${id}/accept`, {});
-  r = await u.get(`/quotes/${id}?whatsapp=1`);
-  assert.doesNotMatch(r.text, /id="noticeDlg"|href="\/quotes\/\d+\?whatsapp=1"/);
+  assert.doesNotMatch((await u.get(`/quotes/${id}`)).text, /send-whatsapp/);
   assert.strictEqual((await u.post(`/quotes/${id}/send-whatsapp`, {})).location, `/quotes/${id}`);
   assert.strictEqual((await get()).status, 'accepted');
 });

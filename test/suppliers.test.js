@@ -44,14 +44,6 @@ test('suppliers: list, default per category, price list for the Owner only', asy
   assert.match(r.text, /Raub Durian/);
   assert.doesNotMatch(r.text, /KL Canopy/);
 
-  await owner.post('/suppliers', { name: 'KL Bin', categories: ['roro', 'cleaner'] });
-  for (const cat of ['roro', 'cleaner']) {
-    r = await owner.get('/suppliers?cat=' + cat);
-    assert.match(r.text, /KL Bin/);
-    assert.match(r.text, /垃圾桶 RORO Bin, 清洁工人/);
-    assert.doesNotMatch(r.text, /KL Canopy/);
-  }
-
   const sales = client(app.base);
   await sales.post('/login', { username: 'lynn', password: 'salespass1' });
   r = await sales.get('/suppliers');

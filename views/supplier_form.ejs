@@ -3,12 +3,17 @@
   const cats = String(s.categories || '').split(',');
   const isDefault = !!s.default_for;
   const star = ' <b class="req">*</b>';
+  // What an "Other" supplier supplies is kept in Supplies: alone, or after "Other: " when there is more in that box.
+  const parts = /^(?:([\s\S]*?) · )?Other: ([\s\S]*)$/.exec(s.supplies || '');
+  const onlyOther = cats.length === 1 && cats[0] === 'other';
+  const otherText = parts ? parts[2] : onlyOther ? s.supplies || '' : '';
+  const supplies = parts ? parts[1] || '' : onlyOther ? '' : s.supplies || '';
 %>
 <%- include('partials/pagehead', {
   crumbs: s.id ? [[t('供应商'), '/suppliers'], [s.name, '/suppliers/' + s.id], [t(title)]] : [[t('供应商'), '/suppliers'], [t(title)]],
   heading: t(title),
 }) %>
-<form method="post" action="<%= s.id ? '/suppliers/' + s.id : '/suppliers' %>" class="enquiry">
+<form method="post" action="<%= s.id ? '/suppliers/' + s.id : '/suppliers' %>" class="enquiry" id="supplierForm">
   <%- include('partials/csrf') %>
   <h2 class="step-title"><%= t('基本资料') %></h2>
   <section class="card block">
@@ -18,6 +23,8 @@
     <div class="grid-form" style="margin-top:10px">
       <div class="wide"><div class="field-label"><%= t('类别（可以选多过一个）') %></div>
         <div class="cat-picks"><% for (const c of C.SUPPLIER_CATS) { %><label class="check cat-pick"><input type="checkbox" name="categories" value="<%= c.key %>" <%= cats.includes(c.key) ? 'checked' : '' %>> <%= t(c.label) %></label><% } %></div>
+        <label id="otherBox" style="margin-top:10px" <%= cats.includes('other') ? '' : 'hidden' %>><span><%= t('其他：请写明供应什么') %><%- star %></span>
+          <textarea id="otherText" rows="2" maxlength="500" placeholder="<%= t('例如 RORO Bin、清洁工人') %>"><%= otherText %></textarea></label>
         <label class="check" style="margin-top:8px"><input type="checkbox" name="is_default" value="1" <%= isDefault ? 'checked' : '' %>> <%= t('设为这些类别的默认供应商（活动订货会自动选它）') %></label>
       </div>
     </div>
@@ -25,7 +32,7 @@
       <label><%= t('联系人') %> <input name="contact" value="<%= s.contact || '' %>" placeholder="Ah Meng"></label>
       <label><%= t('电话 / WhatsApp') %> <input name="phone" value="<%= s.phone || '' %>" placeholder="012-3456789" inputmode="tel"></label>
       <label class="wide"><%= t('地区 / 送货范围') %> <input name="area" value="<%= s.area || '' %>" placeholder="Raub, Pahang · delivers KL, Selangor"></label>
-      <label class="wide"><%= t('供应') %> <input name="supplies" value="<%= s.supplies || '' %>" placeholder="Musang King, Black Thorn"></label>
+      <label class="wide"><%= t('供应') %> <input id="supplies" value="<%= supplies %>" placeholder="Musang King, Black Thorn"></label>
     </div>
     <div class="grid-form cols-3" style="margin-top:10px">
       <label><%= t('要提前几天订') %> <input type="number" min="0" name="lead_days" value="<%= s.lead_days != null ? s.lead_days : '' %>" placeholder="2"></label>
@@ -42,5 +49,27 @@
     <span class="hint"><%= can('money_edit') ? t('保存后可以在供应商页面加价格表。') : '' %></span>
     <span class="formbar-btns"><a class="btn" href="<%= s.id ? '/suppliers/' + s.id : '/suppliers' %>"><%= t('取消 Cancel') %></a><button class="primary"><%= t('保存') %></button></span>
   </div>
+  <input type="hidden" name="supplies" id="suppliesAll" value="<%= s.supplies || '' %>">
 </form>
+<script>
+  // Other ticked: a box asks what they supply. Both boxes are saved together as Supplies.
+  (function () {
+    var f = document.getElementById('supplierForm'), other = f.querySelector('[name=categories][value=other]');
+    var box = document.getElementById('otherBox'), text = document.getElementById('otherText'), sup = document.getElementById('supplies');
+    // A supplier saved as Other before this box existed can still be edited without filling it in.
+    var old = <%- JSON.stringify(cats.includes('other') && !otherText) %>;
+    function line(v) { return v.split(/\s*\n\s*/).filter(Boolean).join(', ').trim(); }
+    function show(e) {
+      box.hidden = !other.checked;
+      text.required = other.checked && !old;
+      if (e && other.checked) text.focus();
+      var a = line(sup.value), b = other.checked ? line(text.value) : '';
+      var only = other.checked && f.querySelectorAll('[name=categories]:checked').length === 1;
+      document.getElementById('suppliesAll').value = !b ? a : !a && only ? b : (a ? a + ' · ' : '') + 'Other: ' + b;
+    }
+    f.addEventListener('change', function (e) { show(e.target === other ? e : null); });
+    f.addEventListener('submit', function () { show(); });
+    window.addEventListener('pageshow', function () { show(); });
+  })();
+</script>
 <%- include('partials/footer') %>

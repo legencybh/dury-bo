@@ -57,8 +57,7 @@ const SALUTATIONS = ['Mr', 'Ms', 'Mrs', 'Dr', "Dato'", 'Datin', "Dato' Sri", 'Ta
 const SUPPLIER_CATS = [
   { key: 'durian', label: '榴莲' }, { key: 'coconut', label: '椰子' }, { key: 'fruit', label: '水果' },
   { key: 'dessert', label: '甜品 / Cendol' }, { key: 'canopy', label: '帐篷 Canopy' }, { key: 'aircooler', label: '冷风机' },
-  { key: 'tables', label: '桌椅' }, { key: 'transport', label: '罗里 / 运输' }, { key: 'photo', label: '摄影' },
-  { key: 'roro', label: '垃圾桶 RORO Bin' }, { key: 'cleaner', label: '清洁工人' }, { key: 'other', label: '其他' },
+  { key: 'tables', label: '桌椅' }, { key: 'transport', label: '罗里 / 运输' }, { key: 'photo', label: '摄影' }, { key: 'other', label: '其他' },
 ];
 const PAY_TERMS = ['COD', '7 天', '30 天', '先付订金'];
 const DURIAN_PREFS = ['Musang King', 'Black Thorn', '名种', 'Mix'];

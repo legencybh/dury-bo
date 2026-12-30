@@ -91,13 +91,6 @@ const SORTS = {
   recall: 'CASE WHEN d.stage = \'next_time\' THEN COALESCE(d.recall_date, \'9999\') ELSE \'9999\' END', due: 'due',
 };
 
-// Summary cards: which rows each card counts (same rules as the numbers on the cards).
-const CARD_ROWS = {
-  quoted: 'COALESCE(amount, 0) > 0',
-  due: 'due > 0',
-  noquote: "COALESCE(amount, 0) = 0 AND d.stage NOT IN ('paid', 'lost', 'cancelled')",
-};
-
 // Number for the WhatsApp button on the list. '' when there is no phone, or when the text cannot be one
 // phone number (too short, or two numbers typed in one box), so the button never opens a wrong chat.
 function waNumber(phone) {
@@ -110,8 +103,6 @@ async function dealsPage(req, res, tab, extra = {}) {
   const query = { ...req.query, ...extra };
   const stage = tab.stages.includes(query.stage) ? query.stage : '';
   const stages = C.withOldStages(stage ? [stage] : tab.stages);
-  // Clicking a summary card shows the enquiries that card counts.
-  const show = CARD_ROWS[query.show] ? query.show : '';
   const q = str(query.q);
   const setting = ['onsite', 'instore'].includes(query.setting) ? query.setting : '';
   const owner = query.owner === 'me' ? String(req.user.id) : (/^\d+$/.test(query.owner || '') ? query.owner : '');
@@ -136,15 +127,14 @@ async function dealsPage(req, res, tab, extra = {}) {
       SUM(CASE WHEN due > 0 THEN 1 ELSE 0 END) due,
       SUM(CASE WHEN COALESCE(amount, 0) = 0 AND d.stage NOT IN ('paid', 'lost', 'cancelled') THEN 1 ELSE 0 END) noquote,
       SUM(CASE WHEN substr(datetime(d.created_at, '+8 hours'), 1, 7) = '${today.slice(0, 7)}' THEN 1 ELSE 0 END) newmonth ${base}`, ...args);
-  const total = (show ? stats[show] : stats.n) || 0;
-  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const pages = Math.max(1, Math.ceil(stats.n / PAGE_SIZE));
   const page = Math.min(pages, Math.max(1, parseInt(query.page, 10) || 1));
   const order = `ORDER BY ${SORTS[sort]} ${dir}, d.id DESC`;
-  const rows = await db.all(`SELECT d.* ${base} ${show ? `AND ${CARD_ROWS[show]}` : ''} ${order} LIMIT ${PAGE_SIZE} OFFSET ${(page - 1) * PAGE_SIZE}`, ...args);
+  const rows = await db.all(`SELECT d.* ${base} ${order} LIMIT ${PAGE_SIZE} OFFSET ${(page - 1) * PAGE_SIZE}`, ...args);
   for (const r of rows) r.wa = waNumber(r.phone);
   const users = await db.all('SELECT id, name FROM users WHERE active = 1 ORDER BY name');
   res.render('deals', {
-    title: tab.label, tab, tabs: DEAL_TABS, rows, stats, show, total, page, pages, pageSize: PAGE_SIZE,
+    title: tab.label, tab, tabs: DEAL_TABS, rows, stats, page, pages, pageSize: PAGE_SIZE,
     stage, q, setting, owner: query.owner === 'me' ? 'me' : owner, from, today, sort, dir: dir.toLowerCase(), users,
   });
 }

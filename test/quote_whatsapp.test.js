@@ -10,7 +10,7 @@ test('Send on WhatsApp: message with the PDF link, recorded as sent; accepting i
   const u = client(app.base);
   await u.get('/setup');
   await u.post('/setup', { name: 'CC', username: 'cc', password: 'secret123' });
-  const deal = (await u.post('/deals', { company_name: 'ABC', contact_salutation: 'Ms', contact_name: 'Amy', contact_phone: '012-345 6789', pax: '40' })).location.split('/').pop();
+  const deal = (await u.post('/deals', { company_name: 'ABC', contact_salutation: 'Ms', contact_name: 'Amy', contact_phone: '012-345 6789', event_date: '2030-01-15', pax: '40' })).location.split('/').pop();
   const id = (await u.post(`/deals/${deal}/quotes`, {})).location.split('/').pop();
   const get = () => db.get('SELECT * FROM quotations WHERE id = ?', id);
   const items = () => db.all('SELECT * FROM quotation_items WHERE quotation_id = ? ORDER BY id', id);

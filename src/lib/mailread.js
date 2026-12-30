@@ -118,7 +118,7 @@ const LABELS = [
   ['pax', /^(?:pax|no of pax|number of pax|number of guests|no of guests|number of people|guests|headcount|estimated pax|expected pax|bilangan|人数)$/],
   ['guest_type', /^(?:type of guests|who are the guests|guest type|客群|客人是哪一类)$/],
   ['durian', /^(?:durian|durians|durian type|durian types|durian varieties|type of durian|types of durian|durian varieties you would like|榴莲|榴莲种类|想要的榴莲种类)$/],
-  ['durian_allowed', /^(?:is durian allowed at the venue|durian allowed|场地可以吃榴莲吗)$/],
+  ['durian_unload', /^(?:where can our team unload the durians|durian unloading point|unloading point|榴莲下货地点|我们可以在哪里把榴莲下货)$/],
   ['budget', /^(?:budget|estimated budget|预算)$/],
 ];
 const labelKey = (s) => {
@@ -135,7 +135,7 @@ function readLabels(text) {
     // "Date: Mon, 28 Dec 2026" in the header of a forwarded or quoted email.
     if (key === 'when' && [lines[i - 1], lines[i + 1]].some((x) => /^(?:from|to|cc|sent|subject)\s*:/i.test(x || ''))) return;
     let value = m[2].trim();
-    if (/address$/.test(key)) { // an address may run over the next lines
+    if (/address$|^durian_unload$/.test(key)) { // an address may run over the next lines
       for (let j = i + 1; j < Math.min(lines.length, i + 4) && lines[j] && !/^[^:：]{1,80}[:：]/.test(lines[j]); j++) value += (value ? ', ' : '') + lines[j];
       value = value.replace(/,\s*,/g, ',');
     }
@@ -197,13 +197,6 @@ function readSetting(text) {
   if (AT_THEIRS.test(text)) return 'onsite';
   return '';
 }
-function readAllowed(text) {
-  if (/^\s*no\b|不可以|不能|durians? (?:is|are) not (?:allowed|permitted)|no durians? allowed/i.test(text)) return '不可以';
-  if (/outdoor|户外/i.test(text)) return '可以 · 户外';
-  if (/indoor|室内/i.test(text)) return '可以 · 室内';
-  return '';
-}
-
 // ---------- Products ----------
 const ALIASES = [[/musang\s*king|mao\s*shan\s*wang|\bmsw\b|\bmk\b|\bd\s?197\b|猫山王/i, /musang king/i], [/black\s*thorn|\bd\s?200\b|ochee|黑刺/i, /black thorn/i], [/\bxo\b|\bd\s?24\b/i, /\bXO\b/],
   [/\bd\s?101\b/i, /D101/], [/red\s*prawn|udang\s*merah|\bd\s?175\b|红虾/i, /red prawn/i], [/\btekka\b|\bd\s?160\b|竹脚/i, /tekka/i],
@@ -292,14 +285,13 @@ function readEmail(m, { ref, cat, ours = {} }) {
   set('event_type', pickOne(EVENT_TYPE, `${L.event_type || ''}\n${body}`));
   set('guest_type', pickOne(GUEST_TYPE, L.guest_type || '') || pickOne(GUEST_TYPE, body));
   set('setting', (L.setting && (/\b(?:your|alor|store)\b|店/i.test(L.setting) && !/\b(?:our|my)\b|我们/i.test(L.setting) ? 'instore' : 'onsite')) || (f.venue ? (/jalan alor|dury dury/i.test(f.venue) ? 'instore' : 'onsite') : '') || readSetting(body));
-  set('durian_allowed', L.durian_allowed ? readAllowed(L.durian_allowed) : '');
+  set('durian_unload', L.durian_unload);
   const b = /\bRM\s?([\d,]+(?:\.\d+)?)\s*(k)?/i.exec(L.budget || (/budget|预算/i.test(body) ? body.slice(body.search(/budget|预算/i)) : ''));
   if (b) set('budget', Number(b[1].replace(/,/g, '')) * (b[2] ? 1000 : 1), b[0]);
   // Say which words a picked choice came from.
   const said = `${f.venue || ''}\n${f.venue_address || ''}\n${Object.values(L).join('\n')}\n${body}`;
   for (const [key, table] of [['region', REGION], ['event_type', EVENT_TYPE], ['guest_type', GUEST_TYPE]]) if (f[key]) quotes[key] = clip(wordsFor(table, f[key], said), 120);
   if (f.setting) quotes.setting = clip(L.setting || f.venue || ((f.setting === 'instore' ? AT_OURS : AT_THEIRS).exec(body) || [''])[0], 120);
-  if (f.durian_allowed) quotes.durian_allowed = clip(L.durian_allowed, 120);
   const items = readItems(`${body}\n${L.durian || ''}`, cat);
   return { enquiry: looksEnquiry(m.subject, text), fields: f, items, quotes };
 }

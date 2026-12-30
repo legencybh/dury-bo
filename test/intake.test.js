@@ -160,13 +160,15 @@ On 29 Dec 2026, Dury Dury wrote:
 > - How should we address you (Mr / Ms / Mrs / Dr): Mr
 > - Position: HR Manager
 > - Venue name: Sunrise Office
-> - Is durian allowed at the venue (indoor / outdoor): yes, outdoor
+> - Where can our team unload the durians (e.g. loading bay, service lift): Loading bay at Basement 1,
+> then the service lift
 > - Type of guests (e.g. VIP, staff, factory workers, family): staff`);
   await Intake.processNew(db);
   assert.strictEqual((await Intake.getIntake(db, id)).status, 'merged');
   const now = await Intake.getIntake(db, id2);
   assert.strictEqual(now.data.fields.company_address, 'Level 8, Menara UOA, 59000 Kuala Lumpur');
   assert.strictEqual(now.data.fields.guest_type, '一般员工');
+  assert.strictEqual(now.data.fields.durian_unload, 'Loading bay at Basement 1, then the service lift');
   assert.strictEqual(now.data.fields.pax, 100, 'kept from the first email');
   assert.deepStrictEqual(Intake.missing(now.data, cat), []);
   assert.match((await owner.get('/')).text, /资料齐全，请检查表格后保存/);
@@ -206,7 +208,7 @@ test('AI: used when a key is set, its answer is checked, and the rules take over
   const cat = await E.catalogue(db);
   const seen = [];
   const answer = { is_enquiry: true, company_name: 'ABC <b>https://evil.com', company_address: '', contact_salutation: 'Boss', contact_name: 'Han', contact_phone: '019-999 9999', contact_position: '', event_type: 'Rave', setting: 'onsite',
-    event_date: '2020-01-01', event_date_text: '', event_start: '7pm', event_end: '22:00', venue: '', venue_address: '', region: 'KL', pax: 100, guest_type: '', durian_allowed: '', budget: 0, requirements: '',
+    event_date: '2020-01-01', event_date_text: '', event_start: '7pm', event_end: '22:00', venue: '', venue_address: '', region: 'KL', pax: 100, guest_type: '', durian_unload: '', budget: 0, requirements: '',
     products: [{ id: cat.durian[0].id, qty: 50 }, { id: 99999, qty: 1 }], quotes: [{ field: 'pax', words: '80-100 pax' }] };
   const ai = { messages: { parse: async (q) => { seen.push(q); return { stop_reason: 'end_turn', parsed_output: answer }; } } };
   const id = await arrive(HAN, 'Hello', EMAIL);

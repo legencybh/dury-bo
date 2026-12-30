@@ -3,7 +3,6 @@
 // Each ticked product becomes one line on the quotation.
 const { num, list } = require('../util');
 
-const { DURIAN_ALLOWED } = require('./constants');
 
 // Ticked by default on a new enquiry: [product name pattern, default qty ('pax' = number of guests)].
 const FOC_DEFAULTS = [[/^Dining Utensils/i, 1], [/^Takeaway/i, 30]];
@@ -71,4 +70,4 @@ function hasFoodOrService(cat, items) {
   return [...cat.durian, ...cat.fruit, ...cat.service].some((p) => items[p.id] !== undefined);
 }
 
-module.exports = { hasFoodOrService, DURIAN_ALLOWED, catalogue, loadItems, defaultItems, itemsFromBody, saveItems, itemRows, durianPref };
+module.exports = { hasFoodOrService, catalogue, loadItems, defaultItems, itemsFromBody, saveItems, itemRows, durianPref };

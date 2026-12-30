@@ -40,7 +40,7 @@ test('enquiry form: customer details, venue and checklist flow into the quote', 
     contact_salutation: 'Ms', contact_name: 'Elvina Ting', contact_phone: '+60 12-214 8856', contact_position: 'HR Executive',
     source: 'Google', event_type: 'Corporate', setting: 'onsite', event_date: eventDate, event_time: '8:30pm - 9:30pm',
     venue: 'Petaling Street 1 (No.91G)', venue_address: 'No.91G, Jalan Petaling', pax: '19', guest_type: 'VIP / 管理层',
-    durian_allowed: '可以 · 室内', requirements: '客户要美',
+    durian_unload: 'Loading bay, Basement 1\r\nLift to Level 3', requirements: '客户要美',
     pick: [mk.id, bt.id, coco.id, man.id, deco.id, ut.id, ta.id],
     ['qty_' + mk.id]: '10.43', ['qty_' + bt.id]: '10.18', ['qty_' + coco.id]: '19', ['qty_' + man.id]: '3',
     ['qty_' + deco.id]: '1', ['qty_' + ut.id]: '1', ['qty_' + ta.id]: '30',
@@ -49,7 +49,7 @@ test('enquiry form: customer details, venue and checklist flow into the quote', 
   const deal = await db.get('SELECT * FROM deals WHERE id = ?', dealId);
   assert.strictEqual(deal.stage, 'qualifying');
   assert.strictEqual(deal.venue_address, 'No.91G, Jalan Petaling');
-  assert.strictEqual(deal.durian_allowed, '可以 · 室内');
+  assert.match(deal.durian_unload, /^Loading bay, Basement 1\r?\nLift to Level 3$/);
   assert.strictEqual(deal.durian_pref, 'Mix');
   const k = await db.get('SELECT * FROM contacts WHERE id = ?', deal.contact_id);
   assert.deepStrictEqual([k.salutation, k.position], ['Ms', 'HR Executive']);
@@ -69,7 +69,7 @@ test('enquiry form: customer details, venue and checklist flow into the quote', 
   // Editing keeps the same contact and replaces the checklist.
   r = await owner.post(`/deals/${dealId}`, {
     company_name: 'Hannover-re Malaysia', contact_salutation: 'Ms', contact_name: 'Elvina Ting Siu Yien', contact_phone: '+60 12-214 8856',
-    setting: 'onsite', pax: '19', venue: 'Petaling Street 1', durian_allowed: '可以 · 室内',
+    setting: 'onsite', pax: '19', venue: 'Petaling Street 1', durian_unload: 'Back door',
     pick: [mk.id, ut.id], ['qty_' + mk.id]: '20', ['qty_' + ut.id]: '1',
   });
   assert.strictEqual(r.status, 302);
@@ -157,6 +157,11 @@ test('Corporate or Personal: event types, other events and customer details', as
   assert.strictEqual((await db.get('SELECT event_type FROM deals WHERE id = ?', old)).event_type, 'Wedding');
   const oldQuote = await save(`/deals/${old}/quotes`, { template: 'onsite', pax: '40' });
   assert.match((await u.get(`/quotes/${oldQuote}/customer`)).text, /name="company_name"[^>]*value="Old Co"/, 'a company that is already there stays');
+  // The old durian question is gone from the form; an answer given before stays on the enquiry.
+  await db.run(`UPDATE deals SET durian_allowed = '不可以' WHERE id = ?`, old);
+  await u.post('/deals/' + old, { event_type: 'Wedding', company_name: 'Old Co', contact_name: 'Ali', durian_unload: 'Guardhouse' });
+  assert.deepStrictEqual(await db.get('SELECT durian_allowed a, durian_unload b FROM deals WHERE id = ?', old), { a: '不可以', b: 'Guardhouse' });
+  assert.match((await u.get('/deals/' + old)).text, /Guardhouse<\/dd>[\s\S]*<dd>不可以<\/dd>/);
   await db.run(`UPDATE deals SET event_type = '其他' WHERE id = ?`, old);
   assert.deepStrictEqual(ticked((await u.get(`/deals/${old}/edit`)).text), ['corporate', 'Corporate']);
   await db.run('UPDATE deals SET event_type = NULL WHERE id = ?', old);

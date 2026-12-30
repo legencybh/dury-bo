@@ -30,7 +30,7 @@ const SCHEMA = {
     region: text(`State of the venue, one of: ${C.REGIONS.join(', ')}`),
     pax: { type: 'integer', description: 'Number of guests; the larger number of a range; 0 when not said' },
     guest_type: text(`One of: ${C.GUEST_TYPES.join(' | ')}`),
-    durian_allowed: text(`Whether the venue allows durian, only when the email says so. One of: ${C.DURIAN_ALLOWED.slice(1).join(' | ')} (= allowed indoors | allowed outdoors | not allowed)`),
+    durian_unload: text('Where our team can unload the durians at the venue (loading bay, entrance, service lift), only when the email says so'),
     budget: { type: 'number', description: 'Total budget in RM; 0 when not said' },
     requirements: text('Other wishes that fit no other field, short, in the customer\'s language'),
     products: {

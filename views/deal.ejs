@@ -35,7 +35,8 @@
       <dt><%= t('日期时间') %></dt><dd><%= deal.event_date ? d(deal.event_date) + t('（') + t(wd(deal.event_date)) + t('）') : (deal.event_date_text || '-') %> <%= deal.event_time || '' %></dd>
       <dt><%= t('场地') %></dt><dd><%= deal.venue || '-' %> <%= deal.region ? '· ' + deal.region : '' %>
         <% if (deal.venue_address) { %><br><span class="muted small"><%= t('地址：') %><%= deal.venue_address %></span><% } %></dd>
-      <dt><%= t('可吃榴莲') %></dt><dd><%= t(deal.durian_allowed || '还没问') %></dd>
+      <dt><%= t('榴莲下货地点') %></dt><dd class="lines"><%= deal.durian_unload || '-' %></dd>
+      <% if (deal.durian_allowed && deal.durian_allowed !== '还没问') { %><dt><%= t('可吃榴莲') %></dt><dd><%= t(deal.durian_allowed) %></dd><% } %>
       <dt><%= t('人数') %></dt><dd><%= deal.pax || '-' %> pax · <%= t(deal.guest_type) %></dd>
       <% const sec = { A: '吃的', B: '服务', C: '免费' }; %>
       <% for (const s of ['A', 'B', 'C']) { const rows = items.filter((i) => i.section === s); if (!rows.length) continue; %>

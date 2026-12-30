@@ -738,3 +738,5 @@ table.data.grades .refcol { color: var(--muted); font-weight: 400; }
 /* Pax: always show the number arrows, not only on hover */
 #pax::-webkit-inner-spin-button { opacity: 1; }
 .kind-types .from-note { flex-basis: 100%; }
+/* Durian Unloading Point: keep the line breaks as typed */
+.lines { white-space: pre-line; overflow-wrap: anywhere; }

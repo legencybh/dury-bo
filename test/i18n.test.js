@@ -48,7 +48,7 @@ test('every page can switch to English and back', async (t) => {
   r = await u.post('/deals', {
     company_name: 'Hannover-re Malaysia', contact_name: 'Elvina Ting', contact_phone: '012-214 8856', source: '介绍',
     setting: 'onsite', event_date: eventDate, event_time: '8pm', venue: 'Hall 1', pax: '40', guest_type: '一般员工',
-    durian_allowed: '可以 · 户外', pick: [mk.id], ['qty_' + mk.id]: '80',
+    durian_unload: 'Loading bay', pick: [mk.id], ['qty_' + mk.id]: '80',
   });
   const dealId = Number(r.location.split('/').pop());
   r = await u.post(`/deals/${dealId}/quotes`, { template: 'onsite', pax: '40' });

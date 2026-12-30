@@ -412,6 +412,8 @@ const ADDED_COLUMNS = [
   ['contacts', 'salutation', 'TEXT'],
   ['deals', 'venue_address', 'TEXT'],
   ['deals', 'durian_allowed', 'TEXT'],
+  // Where our team can unload the durians at the venue (asked instead of durian_allowed since 2026-12-30).
+  ['deals', 'durian_unload', 'TEXT'],
   ['products', 'details', 'TEXT'],
   ['quotation_items', 'details', 'TEXT'],
   // The supplier we buy this product from; its latest price is the cost.

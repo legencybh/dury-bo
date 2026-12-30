@@ -6,6 +6,10 @@
   const sortLink = (key) => link({ sort: key, dir: sort === key && dir === 'asc' ? 'desc' : 'asc', page: '' });
   const arrow = (key) => (sort === key ? (dir === 'asc' ? ' ↑' : ' ↓') : '');
   const when = (r) => r.event_date ? d(r.event_date) : (r.event_date_text || t('日期未定'));
+  // All Enquiries: one word, Cancelled, for every enquiry that did not go ahead. Future Follow Up shows the exact stage and why.
+  const isAll = tab.key === 'all', isLater = tab.key === 'follow_up';
+  const stageOptions = isAll ? tab.stages.filter((s) => s === 'cancelled' || !followUp.includes(s)) : tab.stages;
+  const why = (r) => (r.lost_reasons || '').split('|').filter(Boolean).map((x) => t(x)).join(lang === 'en' ? ', ' : '、');
   const filtered = q || stage || setting || owner || from || show;
   // No delete controls on this page (canDel is not used here). POST /deals/delete still exists, Owner only.
   const canDel = can('deal_delete'), canEdit = can('crm_edit');
@@ -18,8 +22,9 @@
   desc: t(tab.desc),
 }) %>
 
-<%
-  // Each card opens the enquiries it counts, on this page and with the current filters.
+<% if (tab.key === 'all') {
+  // Summary cards: All Enquiries only, the other pages go straight to the list.
+  // Each card opens the enquiries it counts, with the current filters.
   const card = (key) => `href="${link({ show: key, page: '' }).replace(/&/g, '&amp;')}"${show === key ? ' aria-current="true"' : ''}`;
 %>
 <div class="kpis">
@@ -28,12 +33,13 @@
   <a class="kpi k-red" <%- card('due') %>><div class="kpi-top"><span><%= t('需要跟进') %></span><i><%- icon('bell') %></i></div><b><%= stats.due || 0 %></b><div class="kpi-foot"><small><%= t('跟进日期已到或已过') %></small><em><%= t('查看') %> →</em></div></a>
   <a class="kpi k-brown" <%- card('noquote') %>><div class="kpi-top"><span><%= t('等待报价') %></span><i><%- icon('file') %></i></div><b><%= stats.noquote || 0 %></b><div class="kpi-foot"><small><%= t('还在进行、还没报价的询问') %></small><em><%= t('查看') %> →</em></div></a>
 </div>
+<% } %>
 
 <form class="toolbar card" method="get" action="<%= base %>" id="dealSearch">
   <% if (show) { %><input type="hidden" name="show" value="<%= show %>"><% } %><input type="hidden" name="sort" value="<%= sort %>"><input type="hidden" name="dir" value="<%= dir %>">
   <label class="search"><%- icon('search') %><input name="q" value="<%= q || '' %>" placeholder="<%= t('搜客户、联络人、电话、地点') %>" autocomplete="off"></label>
   <% if (tab.stages.length > 1) { %>
-  <select name="stage"><option value=""><%= t('全部阶段') %></option><% for (const s of tab.stages) { %><option value="<%= s %>" <%= stage === s ? 'selected' : '' %>><%= t(C.STAGE_LABEL[s]) %></option><% } %></select>
+  <select name="stage"><option value=""><%= t('全部阶段') %></option><% for (const s of stageOptions) { %><option value="<%= s %>" <%= stage === s ? 'selected' : '' %>><%= t(C.STAGE_LABEL[s]) %></option><% } %></select>
   <% } %>
   <select name="setting"><option value=""><%= t('全部场景') %></option><option value="onsite" <%= setting === 'onsite' ? 'selected' : '' %>><%= t('外场') %></option><option value="instore" <%= setting === 'instore' ? 'selected' : '' %>><%= t('店内') %></option></select>
   <select name="owner"><option value=""><%= t('全部负责人') %></option><option value="me" <%= owner === 'me' ? 'selected' : '' %>><%= t('只看我的') %></option><% for (const u of users) { %><option value="<%= u.id %>" <%= owner === String(u.id) ? 'selected' : '' %>><%= u.name %></option><% } %></select>
@@ -57,6 +63,7 @@
     <th><a href="<%= sortLink('date') %>"><%= t('活动日期') %><%= arrow('date') %></a></th>
     <th class="num"><%= t('人数') %></th>
     <th><%= t('阶段') %></th>
+    <% if (isLater) { %><th><%= t('取消原因') %></th><% } %>
     <th class="num"><a href="<%= sortLink('amount') %>"><%= t('金额') %><%= arrow('amount') %></a></th>
     <th><a href="<%= sortLink(tab.key === 'follow_up' ? 'recall' : 'due') %>"><%= tab.key === 'follow_up' ? t('回访') : t('跟进') %><%= arrow(tab.key === 'follow_up' ? 'recall' : 'due') %></a></th>
     <th><%= t('负责人') %></th>
@@ -69,13 +76,14 @@
       <td><%= r.contact || '' %><% if (r.phone) { %><div class="muted small"><%= r.phone %></div><% } %></td>
       <td><%= when(r) %><% if (r.setting) { %><div class="muted small"><%= r.setting === 'instore' ? t('店内') : t('外场') %><%= r.venue ? ' · ' + r.venue : '' %></div><% } %></td>
       <td class="num"><%= r.pax || '' %></td>
-      <td class="c"><%- include('partials/stage', { stage: r.stage }) %></td>
+      <td class="c"><% if (isAll && followUp.includes(r.stage)) { %><span title="<%= [t(C.STAGE_LABEL[r.stage]), why(r)].filter(Boolean).join(' · ') %>"><%- include('partials/stage', { stage: 'cancelled' }) %></span><% } else { %><%- include('partials/stage', { stage: r.stage }) %><% } %></td>
+      <% if (isLater) { %><td class="why"><%= why(r) || '—' %><% if (r.lost_note) { %><div class="muted small"><%= r.lost_note %></div><% } %></td><% } %>
       <td class="num"><%= r.amount ? fmt(r.amount) : '—' %></td>
       <td class="c wa-cell"><%
         // WhatsApp button: opens this customer's chat on WhatsApp Web, nothing is sent. The follow-up date shows on hover.
         const tip = [t('用 WhatsApp 联络 {name}', { name: r.contact || r.company || r.title }), r.phone, r.next_due ? t('跟进日期 {d}', { d: d(r.next_due) }) : ''].filter(Boolean).join(' · ');
         const noWa = (r.phone ? t('电话不对') : t('没有电话')) + ' · ' + t('先在编辑里填对的电话');
-      %><% if (r.wa) { %><a class="icon-btn wa" href="https://web.whatsapp.com/send?phone=<%= r.wa %>" data-wa="<%= r.wa %>" target="_blank" rel="noopener noreferrer" title="<%= tip %>" aria-label="<%= tip %>"><%- icon('whatsapp') %></a><% } else { %><span class="icon-btn wa off" role="img" title="<%= noWa %>" aria-label="<%= noWa %>"><%- icon('whatsapp') %></span><% } %><% if (r.stage === 'next_time' && tab.key === 'follow_up' && r.recall_date) { %><div class="muted small"><%= d(r.recall_date) %></div><% } %></td>
+      %><% if (r.wa) { %><a class="icon-btn wa" href="https://web.whatsapp.com/send?phone=<%= r.wa %>" data-wa="<%= r.wa %>" target="_blank" rel="noopener noreferrer" title="<%= tip %>" aria-label="<%= tip %>"><%- icon('whatsapp') %></a><% } else { %><span class="icon-btn wa off" role="img" title="<%= noWa %>" aria-label="<%= noWa %>"><%- icon('whatsapp') %></span><% } %><% if (r.stage === 'next_time' && tab.key === 'follow_up' && r.recall_date) { %><div class="muted small recall-on"><%= d(r.recall_date) %></div><% } %></td>
       <td class="c"><% if (r.owner) { %><span class="who-cell"><span class="av sm"><%= r.owner.trim().charAt(0).toUpperCase() %></span><%= r.owner %></span><% } %></td>
       <td class="act">
         <a class="icon-btn view" href="/deals/<%= r.id %>" title="<%= t('查看') %>"><%- icon('eye') %></a>
@@ -83,7 +91,7 @@
       </td>
     </tr>
   <% } %>
-  <% if (!rows.length) { %><tr><td colspan="9" class="empty-row"><%= filtered ? t('找不到符合的询问，试试换个关键字或清除筛选。') : t('这里还没有询问。') %></td></tr><% } %>
+  <% if (!rows.length) { %><tr><td colspan="<%= isLater ? 10 : 9 %>" class="empty-row"><%= filtered ? t('找不到符合的询问，试试换个关键字或清除筛选。') : t('这里还没有询问。') %></td></tr><% } %>
   </tbody>
 </table>
 <% if (total) { %>

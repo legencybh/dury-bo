@@ -107,6 +107,33 @@ test('Enquiries summary cards open the enquiries they count', async (t) => {
   assert.deepStrictEqual(cards(after).map((c) => c.n), all.map((c) => c.n));
   assert.match(after, /显示 1–2，共 2 笔/);
   assert.match(after, /class="kpi k-brown" [^>]*aria-current="true"/, "the clicked card is marked for screen readers only, no outline");
-  // Cards keep the page they are on.
-  assert.match(cards(await page('/deals/sales'))[2].url, /^\/deals\/sales\?.*show=due/);
+  // Only All Enquiries has the cards. The other pages go straight to the list, also from an old card link.
+  for (const p of ['sales', 'events', 'next-time', 'closed']) assert.doesNotMatch(await page('/deals/' + p), /class="kpi/, p);
+  assert.deepStrictEqual(names(await page('/deals/sales?show=due')), ['due', 'plain', 'quoted']);
+});
+
+test('Future Follow Up shows why, All Enquiries writes Cancelled', async (t) => {
+  const app = await startApp();
+  t.after(app.close);
+  const owner = client(app.base);
+  await owner.get('/setup');
+  await owner.post('/setup', { name: 'CC', username: 'cc', password: 'secret123' });
+  const why = { next_time: '预算被砍', lost: '选了别家', cancelled: '活动取消' };
+  let i = 0;
+  for (const s of ['quoted', ...Object.keys(why)]) {
+    const r = await owner.post('/deals', { company_name: `Co-${s}.`, contact_name: 'P', contact_phone: '012-345678' + i++, pax: '30' });
+    await owner.post(r.location + '/stage', { stage: s, reasons: why[s] ? [why[s], '其他'] : [], note: why[s] ? `note-${s}` : '' });
+  }
+  const page = async (url) => (await owner.get(url)).text;
+  const badges = (html) => Object.fromEntries([...html.matchAll(/class="cust">Co-(\w+)\.[\s\S]*?class="stage s-(\w+)"/g)].map((m) => [m[1], m[2]]));
+  const later = await page('/deals/next-time');
+  assert.match(later, /<th>取消原因<\/th>/);
+  for (const [s, reason] of Object.entries(why)) assert.match(later, new RegExp(`Co-${s}\\.[\\s\\S]*?class="why">${reason}、其他<div class="muted small">note-${s}<`));
+  assert.deepStrictEqual(badges(later), { next_time: 'next_time', lost: 'lost', cancelled: 'cancelled' }, 'the exact stage stays here');
+
+  const all = await page('/deals/all');
+  assert.doesNotMatch(all, /取消原因/);
+  assert.deepStrictEqual(badges(all), { quoted: 'quoted', next_time: 'cancelled', lost: 'cancelled', cancelled: 'cancelled' });
+  assert.doesNotMatch(all, /<option value="(lost|next_time)"/, 'one Cancelled choice in the filter');
+  for (const s of Object.keys(why)) assert.deepStrictEqual(Object.keys(badges(await page('/deals/all?stage=' + s))).sort(), ['cancelled', 'lost', 'next_time']);
 });

@@ -403,7 +403,7 @@ router.post('/deals/:id/stage', async (req, res) => {
   const stage = C.stageNow(req.body.stage);
   const deal = await db.get('SELECT * FROM deals WHERE id = ?', id);
   const isOps = req.user.role === 'ops';
-  if (!C.STAGE_LABEL[stage] || stage === 'confirmed') { req.flash('error', '要确认请在报价单按「客户接受」。'); return res.redirect('/deals/' + id); }
+  if (!C.STAGE_LABEL[stage] || stage === 'confirmed') { req.flash('error', '要确认请在报价单按「标记为已接受」（报价发出后才有）。'); return res.redirect('/deals/' + id); }
   if (isOps && !['preparing', 'done', 'paid'].includes(stage)) { req.flash('error', 'Ops 只能更新活动阶段。'); return res.redirect('/deals/' + id); }
 
   const reasons = list(req.body.reasons).filter((r) => C.LOST_REASONS.includes(r));

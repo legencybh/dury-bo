@@ -103,7 +103,7 @@
       <label id="recallBox" <%= deal.stage === 'next_time' ? '' : 'hidden' %>><%= t('回访日期（默认：') %><%= deal.event_date ? t('明年同一天前 2 个月') : t('下个榴莲季前') %> <%= d(recallDefault) %><%= t('）') %> <input type="date" name="recall_date" value="<%= deal.recall_date || recallDefault %>"></label>
       <label><%= t('备注') %> <input name="note"></label>
       <button><%= t('更新阶段') %></button>
-      <p class="muted small"><%= t('「已确认」要在报价单按「客户接受」，系统会自动开活动和排收款。') %></p>
+      <p class="muted small"><%= t('「已确认」要在报价单按「标记为已接受」（报价发出后才有），系统会自动开活动和排收款。') %></p>
     </form>
   </section>
 

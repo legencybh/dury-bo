@@ -717,3 +717,5 @@ table.data.grades .refcol { color: var(--muted); font-weight: 400; }
 .kind-other { margin-top: 16px; } .kind-other[hidden] { display: none; }
 .enquiry .formbar[hidden] { display: none; }
 [data-corp][hidden] + .contact-row, [data-corp][hidden] ~ .contact-row { margin-top: 0; }
+/* Pax: always show the number arrows, not only on hover */
+#pax::-webkit-inner-spin-button { opacity: 1; }

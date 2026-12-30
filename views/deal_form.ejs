@@ -85,8 +85,7 @@
     </div>
     <div class="grid-form cols-3">
       <label><%= t('地区') %> <select name="region"><option value=""><%= t('请选择') %></option><% for (const s of C.REGIONS) { %><option value="<%= s %>" <%= deal.region === s ? 'selected' : '' %>><%= t(s) %></option><% } %></select></label>
-      <label><%= t('人数 (pax)') %> <input type="number" name="pax" id="pax" min="0" value="<%= pax %>">
-        <% if (settings.min_pax_onsite) { %><span class="hint"><%= t('On-Site 最少') %> <%= settings.min_pax_onsite %> <%= t('pax。') %></span><% } %></label>
+      <label><%= t('人数 (pax)') %> <input type="number" name="pax" id="pax" min="0" step="1" inputmode="numeric" value="<%= pax %>"></label>
       <label><%= t('客群') %> <select name="guest_type"><option value=""><%= t('请选择') %></option><% for (const s of C.GUEST_TYPES) { %><option value="<%= s %>" <%= deal.guest_type === s ? 'selected' : '' %>><%= t(s) %></option><% } %></select></label>
     </div>
     <div class="grid-form">

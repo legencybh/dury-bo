@@ -200,9 +200,8 @@ async function createApp(db) {
   app.use(require('./routes/mail'));
   app.use(require('./routes/suppliers'));
 
-  // Email and Chat are in the menu but not built yet.
+  // Chat is in the menu but not built yet.
   const soon = (title, message) => (req, res) => res.render('message', { title, message });
-  app.get('/email/compose', soon('邮件', '即将推出：在系统里收发客户邮件。'));
   app.get('/chat', soon('聊天', '即将推出：在系统里和同事、客户聊天。'));
 
   app.use((req, res) => res.status(404).render('message', { title: '找不到', message: '这个页面不存在。' }));

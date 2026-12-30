@@ -426,6 +426,9 @@ const ADDED_COLUMNS = [
   ['messages', 'read_at', 'TEXT'],
   // 1 = newsletter or automatic email (from its headers): never read as an enquiry.
   ['messages', 'bulk', 'INTEGER'],
+  // Emails we sent: everyone in To and Cc ({"to":[{address,name}],"cc":[...]}), and who pressed Send in the BO.
+  ['messages', 'recipients', 'TEXT'],
+  ['messages', 'sent_by', 'INTEGER'],
   // The invoice that covers this deposit or balance (see the invoices table).
   ['payments', 'invoice_id', 'INTEGER'],
   // 1 = Super Owner: the one account above every Owner (see src/lib/perms.js).

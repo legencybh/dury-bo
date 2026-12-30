@@ -5,7 +5,7 @@
   <div class="mail-head">
     <span class="av"><%= (m.name || m.addr).trim().charAt(0).toUpperCase() %></span>
     <div class="mail-who"><b><%= m.name || m.addr %></b>
-      <span class="muted small"><%= m.direction === 'in' ? t('客户发来') + ' ·' : t('寄给') %> <%= m.addr %> · <%= dt(m.sent_at) %><% if (m.direction === 'out') { %> · <%= m.sender ? t('{x} 寄出', { x: m.sender }) : t('在系统外寄出') %><% } %></span></div>
+      <span class="muted small"><%= m.direction === 'in' ? t('客户发来') + ' ·' : t('寄给') %> <%= m.direction === 'in' ? m.addr : people.to.map((p) => p.address).join(', ') %><% if (m.direction === 'out' && people.cc.length) { %> · Cc: <%= people.cc.map((p) => p.address).join(', ') %><% } %> · <%= dt(m.sent_at) %><% if (m.direction === 'out') { %> · <%= m.sender ? t('{x} 寄出', { x: m.sender }) : t('在系统外寄出') %><% } %></span></div>
     <div class="mail-actions">
       <a class="btn" href="<%= box.href %>"><%= t(box.back) %></a>
       <% if (m.direction === 'in' && !(draft && draft.status === 'sent')) { %><a class="btn" href="/email/<%= m.id %>/reply"><%= t('回复') %></a><% } %>

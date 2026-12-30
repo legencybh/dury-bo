@@ -21,6 +21,8 @@ test('enquiry form: customer details, venue and checklist flow into the quote', 
   const required = (html) => [...html.matchAll(/<(?:input|select|textarea)[^>]*>/g)].filter((m) => / required[ >]/.test(m[0])).map((m) => (/ name="([^"]+)"/.exec(m[0]) || [])[1]);
   for (const k of ['event_type', 'source', 'enquiry_date', 'owner_id', 'setting', 'event_date', 'event_start', 'event_end', 'venue', 'venue_address', 'pax', 'guest_type']) assert.ok(required(r.text).includes(k), `a new enquiry needs ${k}`);
   for (const k of ['event_date_text', 'region', 'durian_unload', 'budget', 'pick']) assert.ok(!required(r.text).includes(k), `${k} is optional`);
+  assert.match(r.text, /id="kgNote"[^>]*>建议：每人大约 2 kg</, 'suggested kg, as a hint only');
+  assert.match(r.text, /勾选后，数量会自动填成人数，可以自己改。/);
   assert.strictEqual(/水果与甜品[\s\S]*?class="pick-name">([^<]+)</.exec(r.text)[1], 'Fresh Coconut', 'Fresh Coconut is the first fruit option');
   r = await owner.get('/deals/new?from=sales');
   assert.match(r.text, /<span class="sep">›<\/span><a href="\/deals\/sales">洽谈中<\/a>/, 'breadcrumb follows the sub page');

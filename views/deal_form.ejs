@@ -107,11 +107,13 @@
     <div class="picks three">
       <% for (const p of cat.durian) { %><%- itemRow(p, { kind: 'durian' }) %><% } %>
     </div>
+    <p class="hint" id="kgNote" role="status"><%= t('建议：每人大约') %> <%= settings.default_kg_per_pax %> kg</p>
 
     <div class="block-head sub-part"><span class="badge">3</span><b><%= t('水果与甜品') %></b></div>
     <div class="picks four">
       <% for (const p of cat.fruit) { %><%- itemRow(p, { kind: 'pax' }) %><% } %>
     </div>
+    <p class="hint" id="paxNote"><%= t('勾选后，数量会自动填成人数，可以自己改。') %></p>
   </section>
 
   <!-- ========== Step 4 ========== -->

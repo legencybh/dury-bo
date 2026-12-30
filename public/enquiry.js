@@ -50,6 +50,24 @@
     else if (k === 'manpower') q.value = manpower() || '';
     else q.value = 1;
   }
+  // Suggestions under Durian Selection and Fruits & Desserts, worked out from the pax. They never stop a save.
+  function say(el, msg) { if (el && el.textContent !== msg) el.textContent = msg; }
+  function showHints() {
+    var n = pax();
+    var n1 = function (x) { return Math.round(x * 10) / 10; };
+    var msg;
+    if (!n) msg = EN ? 'Suggested: about ' + kgPerPax + ' kg per pax. Fill in Pax to see the total.' : '建议：每人大约 ' + kgPerPax + ' kg。填了人数就会算出总数。';
+    else msg = EN ? 'Suggested: ' + round2(n * kgPerPax) + ' kg for ' + n + ' pax (about ' + kgPerPax + ' kg per pax).' : '建议：' + n + ' 人准备 ' + round2(n * kgPerPax) + ' kg（每人大约 ' + kgPerPax + ' kg）。';
+    if (n && kind('durian').some(function (r) { return box(r).checked; })) {
+      // An even split is rounded to 0.01 kg per durian, so a tiny gap does not count.
+      var kg = n1(durianKg()), gap = n1(durianKg() - n * kgPerPax);
+      if (EN) msg += ' Selected: ' + kg + ' kg' + (gap ? ' (' + Math.abs(gap) + ' kg ' + (gap < 0 ? 'less' : 'more') + ').' : '.');
+      else msg += '已选：' + kg + ' kg' + (gap ? '（' + (gap < 0 ? '少 ' : '多 ') + Math.abs(gap) + ' kg）。' : '。');
+    }
+    say(document.getElementById('kgNote'), msg);
+    say(document.getElementById('paxNote'), EN ? 'When you tick an item, the quantity is set to the number of pax' + (n ? ' (' + n + ')' : '') + '. You can change it.'
+      : '勾选后，数量会自动填成人数' + (n ? '（' + n + '）' : '') + '，可以自己改。');
+  }
   // One of the two dates is enough, and our own store needs no venue details. An existing enquiry only shows the marks.
   function required(input, on) {
     input.required = on && isNew;
@@ -63,6 +81,7 @@
   }
   function refresh() {
     rows.forEach(function (r) { r.classList.toggle('on', box(r).checked); });
+    showHints();
     var man = document.getElementById('manNow');
     if (man) man.textContent = manpower() ? (EN ? 'Suggested now: ' + manpower() + ' people.' : '现在建议 ' + manpower() + ' 人。') : '';
   }

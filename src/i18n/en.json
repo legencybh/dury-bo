@@ -268,7 +268,6 @@
  "已用别的方式发出": "Mark as Sent",
  "客户接受这张报价？系统会建立活动、排订金和尾款。": "Customer accepts this quote? The system will create the event and schedule deposit and balance. ",
  "出新版本": "New Version",
- "复制成另一个方案": "Copy as Another Option",
  "客户不接受": "Customer Declined",
  "删除这张草稿？": "Delete this draft?",
  "删除草稿": "Delete Draft",
@@ -277,7 +276,6 @@
  "同一笔询问的报价：": "Quotes for this enquiry: ",
  "报价日期": "Quote Date",
  "有效到": "Valid Until",
- "方案名称": "Option Name",
  "有效期": "Valid for",
  "天 · 订金": "days · deposit",
  "% · 尾款活动前": "% · balance",
@@ -1074,6 +1072,5 @@
  "更多": "More",
  "客户接受": "Customer Accepts",
  "报价单号码": "Quotation No.",
- "复制": "Copy",
  "这份询问已经保存过，没有再建一份。要改资料请到询问按「编辑资料」。": "This enquiry was already saved, so no second one was made. To change it, open the enquiry and press Edit details."
 }

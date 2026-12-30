@@ -290,13 +290,12 @@ router.post('/quotes/:id/whatsapp', requirePerm('quote_edit'), async (req, res) 
   res.redirect(phone ? `https://wa.me/${phone}?text=${text}` : `https://wa.me/?text=${text}`);
 });
 
-// New version (V2, V3...) of the same quotation number, or a new option with its own number.
-async function copyQuote(db, settings, q, user, { newNumber, optionLabel }) {
+// New version (V2, V3...) of the same quotation number.
+async function copyQuote(db, settings, q, user) {
   const today = dates.today();
-  const number = newNumber ? await Q.nextQuoteNumber(db, today) : q.number;
-  const version = newNumber ? 1 : (await db.get('SELECT MAX(version) v FROM quotations WHERE number = ?', q.number)).v + 1;
+  const version = (await db.get('SELECT MAX(version) v FROM quotations WHERE number = ?', q.number)).v + 1;
   const info = await db.run(`INSERT INTO quotations (deal_id, number, version, option_label, template, quote_date, valid_until, pax, discount, notes, terms, created_by)
-    VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`, q.deal_id, number, version, optionLabel !== undefined ? optionLabel : q.option_label, q.template,
+    VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`, q.deal_id, q.number, version, q.option_label, q.template,
     today, Q.validUntil(settings, today), q.pax, q.discount, q.notes, q.terms, user.id);
   const id = Number(info.lastInsertRowid);
   // Refresh costs: durian to today's wholesale price (with this line's own grades), others to the chosen supplier's price.
@@ -320,16 +319,9 @@ async function copyQuote(db, settings, q, user, { newNumber, optionLabel }) {
 
 router.post('/quotes/:id/revise', requirePerm('quote_edit'), async (req, res) => {
   const q = await loadQuote(req.db, req.params.id);
-  const id = await req.db.transaction((t) => copyQuote(t, req.settings, q, req.user, { newNumber: false }));
+  const id = await req.db.transaction((t) => copyQuote(t, req.settings, q, req.user));
   await logActivity(req.db, q.deal_id, req.user.id, 'quote', `从 ${q.label} 出新版本`);
   if (q.deal.stage === 'quoted') await setStage(req.db, q.deal_id, 'negotiating', req.user.id);
-  res.redirect('/quotes/' + id);
-});
-
-router.post('/quotes/:id/option', requirePerm('quote_edit'), async (req, res) => {
-  const q = await loadQuote(req.db, req.params.id);
-  const id = await req.db.transaction((t) => copyQuote(t, req.settings, q, req.user, { newNumber: true, optionLabel: str(req.body.option_label) || '方案 B' }));
-  await logActivity(req.db, q.deal_id, req.user.id, 'quote', `从 ${q.label} 复制另一个方案`);
   res.redirect('/quotes/' + id);
 });
 

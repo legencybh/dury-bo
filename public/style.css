@@ -751,9 +751,6 @@ table.data.grades .refcol { color: var(--muted); font-weight: 400; }
 .quote-top .tb-drop .menu { top: calc(100% + 6px); min-width: 220px; z-index: 30; }
 .quote-top .menu-btn.danger { color: var(--red); }
 .quote-top .menu-apart { border-top: 1px solid var(--line); margin-top: 6px !important; padding-top: 6px; }
-.option-dlg { width: 420px; border: 0; padding: 0; color: var(--text); }
-.option-dlg::backdrop { background: rgb(0 0 0 / .4); }
-.option-dlg .left-btn { margin-right: auto; }
 .quote-head { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 html[data-theme="dark"] .quote-head label { color: var(--muted); }
 .quote-head input, .quote-head select { min-height: 38px; }

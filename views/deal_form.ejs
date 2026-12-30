@@ -37,6 +37,7 @@
 <form method="post" action="<%= deal.id ? '/deals/' + deal.id : '/deals' %>" class="enquiry" id="enquiryForm" data-new="<%= deal.id ? '' : '1' %>"
   data-kg-per-pax="<%= settings.default_kg_per_pax %>" data-cutter-max="<%= settings.cutter_max_kg %>" data-crew-pax="<%= settings.crew_pax_per_person %>">
   <%- include('partials/csrf') %>
+  <% if (!deal.id) { %><input type="hidden" name="form_key" value="<%= formKey %>"><% } %>
   <% if (intake) { %><input type="hidden" name="mail_id" value="<%= mail.id %>">
   <script type="application/json" id="intakeData"><%- JSON.stringify({ filled: intake.filled, missing: intake.missing, quotes: intake.quotes, t: { from: t('来自邮件'), auto: t('自动填的，请检查'), missing: t('顾客还没说') } }).replace(/</g, '\\u003c') %></script><% } %>
 

@@ -1,36 +1,54 @@
 <%- include('partials/header') %>
 <%- include('partials/crumbs', { crumbs: [[t('报价单 Quotations'), '/quotes'], [q.displayNumber]] }) %>
-<div class="row-between">
+<%
+  const open = ['draft', 'sent'].includes(q.status);
+  const venueType = q.deal.setting || (C.SETTINGS_TYPES.some((x) => x.key === q.template) ? q.template : '');
+%>
+<div class="row-between quote-top">
   <div>
     <h1><%= t('报价') %> <%= q.displayNumber %> <%= q.option_label ? '· ' + q.option_label : '' %></h1>
     <span class="tag q-<%= q.status %>"><%= qs(q.status) %></span>
     <a href="/deals/<%= q.deal_id %>"><%= q.deal.title %></a>
   </div>
+  <%# The everyday actions; the rest is under More. %>
   <div class="actions">
-    <% if (can('crm_edit')) { %><a class="btn" id="editCustomer" href="/quotes/<%= q.id %>/customer" data-unsaved="<%= t('报价还有没保存的改动，离开会不见。要继续吗？') %>"><%= t('编辑客户') %></a><% } %>
     <a class="btn" href="/quotes/<%= q.id %>/pdf" target="_blank"><%= t('看 PDF') %></a>
-    <a class="btn" href="/quotes/<%= q.id %>/pdf?download=1"><%= t('下载 PDF') %></a>
-    <% if (can('quote_edit') && ['draft','sent'].includes(q.status)) { %>
-      <form method="post" action="/quotes/<%= q.id %>/whatsapp" class="inline" target="_blank" onsubmit="setTimeout(function () { location.reload(); }, 1500)"><%- include('partials/csrf') %><button class="whatsapp" title="<%= t('开 WhatsApp，信息里有报价 PDF 链接；系统记下发出日期并开始跟进提醒') %>"><%= t('WhatsApp 发给客户') %><%= q.deal.phone ? '' : t('（没电话）') %></button></form>
+    <% if (can('quote_edit') && open) { %>
+      <form method="post" action="/quotes/<%= q.id %>/accept" class="inline" onsubmit="return confirm('<%= t('客户接受这张报价？系统会建立活动、排订金和尾款。') %>')"><%- include('partials/csrf') %><button><%= t('客户接受') %></button></form>
+      <form method="post" action="/quotes/<%= q.id %>/whatsapp" class="inline" target="_blank" onsubmit="setTimeout(function () { location.reload(); }, 1500)"><%- include('partials/csrf') %><button class="whatsapp" title="<%= t('开 WhatsApp，信息里有报价 PDF 链接；系统记下发出日期并开始跟进提醒') %><%= q.deal.phone ? '' : t('（没电话）') %>"><%- icon('whatsapp') %><%= t('WhatsApp 发给客户') %></button></form>
     <% } %>
-    <% if (can('quote_edit')) { %>
-      <% if (q.status === 'draft') { %>
-        <form method="post" action="/quotes/<%= q.id %>/send" class="inline"><%- include('partials/csrf') %><button><%= t('已用别的方式发出') %></button></form>
-      <% } %>
-      <% if (['draft','sent'].includes(q.status)) { %>
-        <form method="post" action="/quotes/<%= q.id %>/accept" class="inline" onsubmit="return confirm('<%= t('客户接受这张报价？系统会建立活动、排订金和尾款。') %>')"><%- include('partials/csrf') %><button class="good"><%= t('客户接受 ✓') %></button></form>
-      <% } %>
-      <form method="post" action="/quotes/<%= q.id %>/revise" class="inline"><%- include('partials/csrf') %><button><%= t('出新版本') %></button></form>
-      <form method="post" action="/quotes/<%= q.id %>/option" class="inline"><%- include('partials/csrf') %><input name="option_label" placeholder="<%= t('另一个方案名') %>" size="10"><button><%= t('复制成另一个方案') %></button></form>
-      <% if (q.status === 'sent') { %>
-        <form method="post" action="/quotes/<%= q.id %>/reject" class="inline"><%- include('partials/csrf') %><button class="link"><%= t('客户不接受') %></button></form>
-      <% } %>
-      <% if (q.status === 'draft') { %>
-        <form method="post" action="/quotes/<%= q.id %>/delete" class="inline" onsubmit="return confirm('<%= t('删除这张草稿？') %>')"><%- include('partials/csrf') %><button class="link danger"><%= t('删除草稿') %></button></form>
-      <% } %>
-    <% } %>
+    <details class="tb-drop" id="quoteMore">
+      <summary class="btn"><%= t('更多') %><%- icon('chevron', 'chev') %></summary>
+      <div class="menu">
+        <% if (can('crm_edit')) { %><a id="editCustomer" href="/quotes/<%= q.id %>/customer" data-unsaved="<%= t('报价还有没保存的改动，离开会不见。要继续吗？') %>"><%= t('编辑客户') %></a><% } %>
+        <a href="/quotes/<%= q.id %>/pdf?download=1"><%= t('下载 PDF') %></a>
+        <% if (can('quote_edit')) { %>
+        <% if (q.status === 'draft') { %>
+        <form method="post" action="/quotes/<%= q.id %>/send"><%- include('partials/csrf') %><button class="menu-btn"><%= t('已用别的方式发出') %></button></form>
+        <% } %>
+        <form method="post" action="/quotes/<%= q.id %>/revise"><%- include('partials/csrf') %><button class="menu-btn"><%= t('出新版本') %></button></form>
+        <button type="button" class="menu-btn" onclick="document.getElementById('quoteMore').open = false; document.getElementById('optionDlg').showModal()"><%= t('复制成另一个方案') %></button>
+        <% if (q.status === 'sent') { %>
+        <form method="post" action="/quotes/<%= q.id %>/reject" class="menu-apart"><%- include('partials/csrf') %><button class="menu-btn danger"><%= t('客户不接受') %></button></form>
+        <% } %>
+        <% if (q.status === 'draft') { %>
+        <form method="post" action="/quotes/<%= q.id %>/delete" class="menu-apart" onsubmit="return confirm('<%= t('删除这张草稿？') %>')"><%- include('partials/csrf') %><button class="menu-btn danger"><%= t('删除草稿') %></button></form>
+        <% } %>
+        <% } %>
+      </div>
+    </details>
   </div>
 </div>
+<% if (can('quote_edit')) { %>
+<dialog class="dlg option-dlg" id="optionDlg" aria-labelledby="optionTitle">
+  <form method="post" action="/quotes/<%= q.id %>/option">
+    <%- include('partials/csrf') %>
+    <div class="dlg-h"><h2 id="optionTitle"><%= t('复制成另一个方案') %></h2></div>
+    <div class="dlg-b"><label class="f"><%= t('方案名称') %> <input name="option_label" required maxlength="40" placeholder="Pool Side / 1.5T"></label></div>
+    <div class="dlg-f"><button type="button" class="left-btn" onclick="this.closest('dialog').close()"><%= t('取消 Cancel') %></button><button class="primary"><%= t('复制') %></button></div>
+  </form>
+</dialog>
+<% } %>
 
 <% if (pays.length) { const first = pays.find((p) => p.step === 'n'); %>
 <section class="card inv-strip" id="invoice">
@@ -47,11 +65,12 @@
 
 <form method="post" action="/quotes/<%= q.id %>" id="quoteForm">
   <%- include('partials/csrf') %>
-  <div class="card grid-form">
+  <div class="card grid-form quote-head">
+    <label><%= t('报价单号码') %> <input value="<%= q.displayNumber %>" disabled></label>
+    <label><%= t('场地类型') %> <select name="setting" <%= editable ? '' : 'disabled' %>><% if (!venueType) { %><option value=""><%= t('请选择') %></option><% } %><% for (const x of C.SETTINGS_TYPES) { %><option value="<%= x.key %>" <%= venueType === x.key ? 'selected' : '' %>><%= t(x.label) %></option><% } %></select></label>
     <label><%= t('报价日期') %> <input type="date" name="quote_date" value="<%= q.quote_date %>" <%= editable ? '' : 'disabled' %>></label>
     <label><%= t('有效到') %> <input type="date" name="valid_until" value="<%= q.valid_until %>" <%= editable ? '' : 'disabled' %>></label>
     <label><%= t('人数 (pax)') %> <input type="number" name="pax" id="pax" value="<%= q.pax || '' %>" <%= editable ? '' : 'disabled' %>></label>
-    <label><%= t('方案名称') %> <input name="option_label" value="<%= q.option_label || '' %>" <%= editable ? '' : 'disabled' %>></label>
     <p class="wide muted"><%= t('有效期') %> <%= settings.quote_valid_days %> <%= t('天 · 订金') %> <%= settings.deposit_percent %><%= t('% · 尾款活动前') %> <%= settings.balance_working_days %> <%= t('个工作日（在「设定」改）') %></p>
     <p class="wide muted"><%= t('榴莲：') %><b id="kgNow"><%= durianKg %></b> <%= t('kg（按') %> <%= settings.default_kg_per_pax %> <%= t('kg/pax 建议') %> <span id="kgSug"><%= kgSuggested %></span> <%= t('kg）· 需要刀手') %> <b id="cutters"></b> <%= t('人（每人最多') %> <%= settings.cutter_max_kg %> <%= t('kg）') %></p>
   </div>

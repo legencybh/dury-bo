@@ -4,6 +4,7 @@ const express = require('express');
 const { requirePerm, can } = require('../app');
 const { str, num, int, list, waPhone } = require('../util');
 const dates = require('../lib/dates');
+const C = require('../lib/constants');
 const Q = require('../lib/quote');
 const R = require('../lib/reminders');
 const { round2, fmt } = require('../lib/money');
@@ -64,42 +65,41 @@ router.get('/quotes', async (req, res) => {
   res.render('quotes', { title: '报价单 Quotations', rows, status, q });
 });
 
-router.get('/deals/:id/quotes/new', requirePerm('quote_edit'), async (req, res) => {
-  const deal = await req.db.get('SELECT * FROM deals WHERE id = ?', req.params.id);
-  const date = dates.today();
-  res.render('quote_new', {
-    title: '新报价', deal, date, number: await Q.nextQuoteNumber(req.db, date),
-    picked: (await req.db.get('SELECT COUNT(*) n FROM deal_items WHERE deal_id = ?', deal.id)).n,
-    kg: Q.suggestedKg(req.settings, deal.pax), costs: await Q.costsOn(req.db, date),
-  });
-});
+// Old links and bookmarks of the page that used to ask for template, number and date before a quotation was made.
+router.get('/deals/:id/quotes/new', requirePerm('quote_edit'), (req, res) => res.redirect('/deals/' + req.params.id));
 
-router.post('/deals/:id/quotes', requirePerm('quote_edit'), async (req, res) => {
-  const db = req.db;
-  const deal = await db.get('SELECT * FROM deals WHERE id = ?', req.params.id);
-  const date = dates.isValidDate(req.body.quote_date) ? req.body.quote_date : dates.today();
-  let number = (str(req.body.number) || '').toUpperCase();
-  // The suggested number follows the quote date, so if the date was changed and the number left as suggested, renumber.
-  const keptAuto = number && number === (str(req.body.auto_number) || '').toUpperCase();
-  if (keptAuto || !/^QT\d{9}[A-Z0-9_-]*$/.test(number) || await db.get('SELECT 1 FROM quotations WHERE number = ?', number)) {
-    number = await Q.nextQuoteNumber(db, date);
-  }
-  const pax = int(req.body.pax) || deal.pax || 0;
-  const template = str(req.body.template) || 'onsite';
-  const id = await db.transaction(async (t) => {
-    const info = await t.run(`INSERT INTO quotations (deal_id, number, version, option_label, template, quote_date, valid_until, pax, terms, created_by)
-      VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?, ?)`, deal.id, number, str(req.body.option_label), template, date, Q.validUntil(req.settings, date), pax, Q.renderTerms(req.settings), req.user.id);
+// A quotation made straight from its enquiry: today's date, the next number, the enquiry's pax and venue type,
+// and its ticked items (nothing ticked: the default items). Everything but the number can be changed on its page.
+// A second click must not use up a second number: `first` = open the quotation the enquiry already has;
+// otherwise the one this person made a moment ago.
+async function createQuote(db, settings, deal, user, { first = false } = {}) {
+  const date = dates.today();
+  const template = deal.setting || 'onsite';
+  const pax = deal.pax || 0;
+  return db.transaction(async (t) => {
+    const made = first ? await t.get('SELECT id FROM quotations WHERE deal_id = ? ORDER BY id DESC LIMIT 1', deal.id)
+      : await t.get(`SELECT id FROM quotations WHERE deal_id = ? AND created_by = ? AND status = 'draft' AND created_at >= datetime('now', '-5 seconds')
+        ORDER BY id DESC LIMIT 1`, deal.id, user.id);
+    if (made) return made.id;
+    const number = await Q.nextQuoteNumber(t, date);
+    const info = await t.run(`INSERT INTO quotations (deal_id, number, version, template, quote_date, valid_until, pax, terms, created_by)
+      VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?)`, deal.id, number, template, date, Q.validUntil(settings, date), pax, Q.renderTerms(settings), user.id);
     const id = Number(info.lastInsertRowid);
-    const picked = req.body.use_enquiry === '0' ? [] : await t.all(`SELECT di.product_id, di.qty FROM deal_items di
+    const picked = await t.all(`SELECT di.product_id, di.qty FROM deal_items di
       JOIN products p ON p.id = di.product_id WHERE di.deal_id = ? ORDER BY p.section, p.sort, p.id`, deal.id);
-    const items = await Q.templateItems(t, req.settings, template, { pax, durianPref: deal.durian_pref, date, picked });
+    const items = await Q.templateItems(t, settings, template, { pax, durianPref: deal.durian_pref, date, picked });
     Q.computeTotals(items);
     await insertItems(t, id, items);
     await saveTotals(t, id);
-    await logActivity(t, deal.id, req.user.id, 'quote', `建立报价 ${number}`);
+    await logActivity(t, deal.id, user.id, 'quote', `建立报价 ${number}`);
     return id;
   });
-  res.redirect('/quotes/' + id);
+}
+
+router.post('/deals/:id/quotes', requirePerm('quote_edit'), async (req, res) => {
+  const deal = await req.db.get('SELECT * FROM deals WHERE id = ?', req.params.id);
+  if (!deal) return res.status(404).render('message', { title: '找不到', message: '没有这笔询问。' });
+  res.redirect('/quotes/' + await createQuote(req.db, req.settings, deal, req.user));
 });
 
 router.get('/quotes/:id', async (req, res) => {
@@ -164,8 +164,10 @@ router.post('/quotes/:id', requirePerm('quote_edit'), async (req, res) => {
   Q.computeTotals(items);
 
   await db.transaction(async (t) => {
-    await t.run(`UPDATE quotations SET quote_date = ?, valid_until = ?, pax = ?, discount = ?, option_label = ?, notes = ?, terms = ? WHERE id = ?`, date, dates.isValidDate(req.body.valid_until) ? req.body.valid_until : Q.validUntil(req.settings, date),
-        int(req.body.pax), num(req.body.discount, 0), str(req.body.option_label), str(req.body.notes), str(req.body.terms), q.id);
+    await t.run(`UPDATE quotations SET quote_date = ?, valid_until = ?, pax = ?, discount = ?, notes = ?, terms = ? WHERE id = ?`, date, dates.isValidDate(req.body.valid_until) ? req.body.valid_until : Q.validUntil(req.settings, date),
+        int(req.body.pax), num(req.body.discount, 0), str(req.body.notes), str(req.body.terms), q.id);
+    // The venue type belongs to the enquiry (the PDF and the event read it there). It never changes the lines or prices.
+    if (C.SETTINGS_TYPES.some((x) => x.key === req.body.setting)) await t.run(`UPDATE deals SET setting = ?, updated_at = datetime('now') WHERE id = ? AND setting IS NOT ?`, req.body.setting, q.deal_id, req.body.setting);
     await t.run('DELETE FROM quotation_items WHERE quotation_id = ?', q.id);
     await insertItems(t, q.id, items);
     await saveTotals(t, q.id);
@@ -381,6 +383,7 @@ async function publicPdf(req, res) {
 
 module.exports = router;
 module.exports.publicPdf = publicPdf;
+module.exports.createQuote = createQuote;
 module.exports.waPhone = waPhone;
 module.exports.shareToken = shareToken;
 module.exports.sharePath = sharePath;

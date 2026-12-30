@@ -9,7 +9,7 @@
   </div>
   <div>
     <% if (can('crm_edit')) { %><a class="btn" href="/deals/<%= deal.id %>/edit"><%= t('编辑资料') %></a><% } %>
-    <% if (can('quote_edit')) { %><a class="btn primary" href="/deals/<%= deal.id %>/quotes/new"><%= quotes.length ? t('+ 新报价') : t('+ 开报价单') %></a><% } %>
+    <% if (can('quote_edit')) { %><form method="post" action="/deals/<%= deal.id %>/quotes" class="inline"><%- include('partials/csrf') %><button class="primary"><%= quotes.length ? t('+ 新报价') : t('+ 开报价单') %></button></form><% } %>
     <% if (event) { %><a class="btn" href="/events/<%= event.id %>"><%= t('活动 / 人手 →') %></a><% } %>
   </div>
 </div>
@@ -51,7 +51,7 @@
   <section class="card">
     <h2><%= t('报价单') %></h2>
     <% if (!quotes.length) { %><p class="muted"><%= t('还没有报价。') %></p>
-      <% if (can('quote_edit')) { %><p><a class="btn primary" href="/deals/<%= deal.id %>/quotes/new"><%= t('+ 开报价单') %></a></p>
+      <% if (can('quote_edit')) { %><form method="post" action="/deals/<%= deal.id %>/quotes"><%- include('partials/csrf') %><button class="primary"><%= t('+ 开报价单') %></button></form>
       <p class="muted small"><%= items.length ? t('会自动带出这个询问里的产品、数量和人数。') : t('这个询问还没勾产品，会按人数先带出默认的榴莲。') %></p><% } %>
     <% } %>
     <table class="data">

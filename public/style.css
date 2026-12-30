@@ -740,8 +740,24 @@ table.data.grades .refcol { color: var(--muted); font-weight: 400; }
 .kind-types .from-note { flex-basis: 100%; }
 /* Durian Unloading Point: keep the line breaks as typed */
 .lines { white-space: pre-line; overflow-wrap: anywhere; }
-/* New Quote: what the quotation starts with (nothing for the Blank template) */
-.start-items { margin-top: 18px; }
-.start-items .hint { margin: 0; }
-@media (max-width: 700px) { .quote-from .info-grid.cols-4 { grid-template-columns: 1fr 1fr; } }
-form:has(select[name=template] option[value=blank]:checked) .start-items { display: none; }
+/* Quotation page: everyday actions on the right, the rest under More */
+.quote-top { margin-bottom: 16px; }
+.quote-top .actions { gap: 8px; }
+.quote-top .btn, .quote-top .actions > form > button { display: inline-flex; align-items: center; gap: 7px; padding: 8px 14px; }
+.quote-top button.whatsapp .ico, .quote-top summary .ico { width: 16px; height: 16px; }
+.quote-top summary { list-style: none; user-select: none; }
+.quote-top summary::-webkit-details-marker { display: none; }
+.quote-top .tb-drop { position: relative; }
+.quote-top .tb-drop .menu { top: calc(100% + 6px); min-width: 220px; z-index: 30; }
+.quote-top .menu-btn.danger { color: var(--red); }
+.quote-top .menu-apart { border-top: 1px solid var(--line); margin-top: 6px !important; padding-top: 6px; }
+.option-dlg { width: 420px; border: 0; padding: 0; color: var(--text); }
+.option-dlg::backdrop { background: rgb(0 0 0 / .4); }
+.option-dlg .left-btn { margin-right: auto; }
+.quote-head { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+html[data-theme="dark"] .quote-head label { color: var(--muted); }
+.quote-head input, .quote-head select { min-height: 38px; }
+.quote-head p { margin: 4px 0 0; font-size: 13px; }
+.quote-head p + p { margin-top: -6px; }
+@media (max-width: 1200px) { .quote-head { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 700px) { .quote-head { grid-template-columns: 1fr; } .quote-top .actions { width: 100%; } }

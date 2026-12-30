@@ -1,4 +1,5 @@
 'use strict';
+const crypto = require('crypto');
 const express = require('express');
 const { requirePerm, can } = require('../app');
 const { str, num, int, list, waPhone } = require('../util');
@@ -7,6 +8,7 @@ const dates = require('../lib/dates');
 const R = require('../lib/reminders');
 const E = require('../lib/enquiry');
 const { setStage, logActivity, refreshPaid, dealPayments, quoteLabel, resolveCustomer } = require('../services');
+const { createQuote } = require('./quotes');
 
 const router = express.Router();
 
@@ -208,8 +210,27 @@ async function formOptions(db) {
   };
 }
 
-// "Save & Create Quotation" goes straight to the new quotation of this enquiry; plain Save (it has a quotation, is over, or no right to quote) opens the enquiry.
-const afterSave = (req, id) => `/deals/${id}${req.body.next === 'quote' && can(req.user, 'quote_edit') ? '/quotes/new' : ''}`;
+// "Save & Create Quotation" makes the quotation and opens it (the one it already has after a second click);
+// plain Save (it has a quotation, is over, or no right to quote) opens the enquiry.
+async function afterSave(req, id) {
+  if (req.body.next !== 'quote' || !can(req.user, 'quote_edit')) return '/deals/' + id;
+  const deal = await req.db.get('SELECT * FROM deals WHERE id = ?', id);
+  return '/quotes/' + await createQuote(req.db, req.settings, deal, req.user, { first: true });
+}
+
+// New enquiry forms already saved: form key -> the enquiry it made. A double click, or Back and Save again,
+// must not make a second enquiry and quotation. Kept in memory for a day.
+const savedForms = new Map();
+function saveOnce(key, make) {
+  const now = Date.now();
+  for (const [k, v] of savedForms) if (now - v.at > 24 * 3600e3) savedForms.delete(k);
+  const done = savedForms.get(key);
+  if (done) return done.id.then((id) => ({ id, again: true }));
+  const id = make();
+  savedForms.set(key, { at: now, id });
+  id.catch(() => savedForms.delete(key));
+  return id.then((x) => ({ id: x }));
+}
 
 router.get('/deals/new', requirePerm('crm_edit'), async (req, res) => {
   const company = req.query.company ? await req.db.get('SELECT * FROM companies WHERE id = ?', req.query.company) : null;
@@ -217,6 +238,7 @@ router.get('/deals/new', requirePerm('crm_edit'), async (req, res) => {
   // Breadcrumb, lit sub menu and Cancel follow the sub page the button was clicked on (default All Enquiries).
   const fromTab = DEAL_TABS.find((x) => x.path === req.query.from) || DEAL_TABS.find((x) => x.key === 'all');
   res.locals.navPath = '/deals/' + fromTab.path;
+  res.locals.formKey = crypto.randomBytes(12).toString('hex');
   // Opened from an email: fill in what the customer wrote and mark what is missing. The person checks it and saves.
   const mail = /^\d+$/.test(req.query.mail || '') ? await req.db.get(`SELECT * FROM messages WHERE id = ? AND channel = 'email' AND direction = 'in'`, Number(req.query.mail)) : null;
   if (mail) {
@@ -242,7 +264,7 @@ router.get('/deals/new', requirePerm('crm_edit'), async (req, res) => {
   });
 });
 
-router.post('/deals', requirePerm('crm_edit'), async (req, res) => {
+async function createDeal(req) {
   const f = dealForm(req);
   const { companyId, contactId } = await resolveCustomer(req.db, req.body);
   const items = E.itemsFromBody(req.body);
@@ -261,7 +283,16 @@ router.post('/deals', requirePerm('crm_edit'), async (req, res) => {
   if (str(req.body.first_note)) await logActivity(req.db, id, req.user.id, 'note', str(req.body.first_note));
   await R.onDealCreated(req.db, { id });
   if (int(req.body.mail_id)) await Intake.finish(req.db, int(req.body.mail_id), id);
-  res.redirect(afterSave(req, id));
+  return id;
+}
+
+router.post('/deals', requirePerm('crm_edit'), async (req, res) => {
+  const key = str(req.body.form_key);
+  const { id, again } = key ? await saveOnce(`${req.user.id}:${key}`, () => createDeal(req)) : { id: await createDeal(req) };
+  // Saved before and removed since: nothing to go back to.
+  if (again && !await req.db.get('SELECT 1 FROM deals WHERE id = ?', id)) return res.redirect('/deals/new');
+  if (again) req.flash('ok', '这份询问已经保存过，没有再建一份。要改资料请到询问按「编辑资料」。');
+  res.redirect(await afterSave(req, id));
 });
 
 function missingInfo(deal) {
@@ -335,7 +366,7 @@ router.post('/deals/:id', requirePerm('crm_edit'), async (req, res) => {
     await R.onEventScheduled(req.db, req.settings, { ...ev, event_date: f.event_date }, balanceDue);
     await logActivity(req.db, old.id, req.user.id, 'note', `活动日期改为 ${dates.display(f.event_date)}`);
   }
-  res.redirect(afterSave(req, old.id));
+  res.redirect(await afterSave(req, old.id));
 });
 
 router.post('/deals/:id/activities', async (req, res) => {

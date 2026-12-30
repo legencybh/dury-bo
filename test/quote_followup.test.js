@@ -30,7 +30,6 @@ test('quote details, split line, PDF, WhatsApp send, follow-ups and auto next-ti
     pick: [mk.id, ut.id], ['qty_' + mk.id]: '20', ['qty_' + ut.id]: '1',
   });
   const dealId = Number(r.location.split('/').pop());
-  await owner.get(`/deals/${dealId}/quotes/new`);
   r = await owner.post(`/deals/${dealId}/quotes`, { template: 'onsite', pax: '19' });
   const quoteId = Number(r.location.split('/').pop());
   const q = await db.get('SELECT * FROM quotations WHERE id = ?', quoteId);

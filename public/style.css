@@ -449,7 +449,7 @@ html[data-theme="dark"] table.data.deals-table tbody tr:hover td { background: #
 .formbar-btns { display: flex; flex-wrap: wrap; gap: 10px; margin-left: auto; }
 .formbar-btns .btn, .formbar-btns button { padding: 10px 26px; font-size: 15px; }
 
-/* Enquiry form Step 1: company name and address full width; contact fields two per row (50% each) */
+/* Enquiry form Step 2: company name and address full width; contact fields two per row (50% each) */
 .grid-form.contact-row { grid-template-columns: 1fr 1fr; margin-top: 10px; }
 @media (max-width: 700px) { .grid-form.contact-row { grid-template-columns: 1fr; } }
 .enquiry select:has(option[value=""]:checked) { color: var(--muted); }
@@ -705,3 +705,22 @@ table.data.grades .refcol { color: var(--muted); font-weight: 400; }
 /* Future Follow Up: why the enquiry did not go ahead */
 .deals-table td.why { min-width: 130px; max-width: 200px; overflow-wrap: anywhere; }
 .deals-table .stage, .deals-table .recall-on, .deals-table thead th a { white-space: nowrap; }
+/* New Enquiry Step 1: Corporate or Personal, then the kind of event */
+.kind-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.enquiry label.kind { display: flex; align-items: center; gap: 12px; border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; cursor: pointer; }
+.kind input { width: 18px; height: 18px; accent-color: var(--green); flex: none; }
+.kind b { display: block; font-size: 15px; } .kind em { font-style: normal; font-size: 13px; color: var(--muted); }
+.kind:has(input:checked) { border-color: var(--green); background: var(--tint); }
+.kind-types { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.type-pill { position: relative; }
+.type-pill input { position: absolute; opacity: 0; }
+.type-pill span { display: block; border: 1px solid var(--line); border-radius: 99px; padding: 8px 16px; font-size: 14px; cursor: pointer; }
+.type-pill input:checked + span { background: var(--green); border-color: var(--green); color: #fff; }
+.type-pill input:focus-visible + span { outline: 2px solid var(--green2); outline-offset: 2px; }
+.kind-other { margin-top: 16px; }
+.enquiry [hidden] { display: none; }
+.enquiry [data-corp][hidden] ~ .contact-row { margin-top: 0; }
+@media (max-width: 700px) { .kind-cards { grid-template-columns: 1fr; } }
+/* Pax: always show the number arrows, not only on hover */
+#pax::-webkit-inner-spin-button { opacity: 1; }
+.kind-types .from-note { flex-basis: 100%; }

@@ -31,7 +31,7 @@
         <% if (deal.phone) { %><a target="_blank" href="https://wa.me/<%= deal.phone.replace(/\D/g, '').replace(/^0/, '60') %>">WhatsApp</a><% } %> <%= deal.email || '' %></dd>
       <dt><%= t('负责人') %></dt><dd><%= deal.owner || '-' %></dd>
       <dt><%= t('来源') %></dt><dd><%= t(deal.source) || '-' %><%= t('（') %><%= d(deal.enquiry_date) %><%= t('）') %></dd>
-      <dt><%= t('活动') %></dt><dd><%= [deal.event_type, deal.setting === 'instore' ? 'In-Store' : deal.setting === 'onsite' ? 'On-Site' : null].filter(Boolean).join(' · ') || '-' %></dd>
+      <dt><%= t('活动') %></dt><dd><%= [t(C.eventTypeName(deal.event_type)), deal.setting === 'instore' ? 'In-Store' : deal.setting === 'onsite' ? 'On-Site' : null].filter(Boolean).join(' · ') || '-' %></dd>
       <dt><%= t('日期时间') %></dt><dd><%= deal.event_date ? d(deal.event_date) + t('（') + t(wd(deal.event_date)) + t('）') : (deal.event_date_text || '-') %> <%= deal.event_time || '' %></dd>
       <dt><%= t('场地') %></dt><dd><%= deal.venue || '-' %> <%= deal.region ? '· ' + deal.region : '' %>
         <% if (deal.venue_address) { %><br><span class="muted small"><%= t('地址：') %><%= deal.venue_address %></span><% } %></dd>

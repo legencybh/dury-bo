@@ -80,9 +80,13 @@ async function knownCustomer(db, addr) {
   return Object.fromEntries(Object.entries(f).filter(([, v]) => has(v)));
 }
 
+const CUSTOMER = ['company_name', 'company_address', 'contact_salutation', 'contact_name', 'contact_phone', 'contact_position'];
+const COMPANY_ONLY = ['company_name', 'company_address', 'contact_position'];
 // What the form still needs, in form order (keys = form field names, plus "durian").
 function missing({ fields: f, items }, cat) {
-  const out = ['company_name', 'company_address', 'contact_salutation', 'contact_name', 'contact_phone', 'contact_position'].filter((k) => !has(f[k]));
+  // A wedding or birthday has no company, and its guests are family and friends.
+  const personal = C.eventKind(f.event_type) === 'personal';
+  const out = CUSTOMER.filter((k) => !has(f[k]) && !(personal && COMPANY_ONLY.includes(k)));
   if (!has(f.event_date) && !has(f.event_date_text)) out.push('event_date');
   if (!has(f.event_start)) out.push('event_start');
   if (!has(f.setting)) out.push('setting');
@@ -91,7 +95,7 @@ function missing({ fields: f, items }, cat) {
     if (!has(f.durian_allowed)) out.push('durian_allowed');
   }
   if (!has(f.pax)) out.push('pax');
-  if (!has(f.guest_type)) out.push('guest_type');
+  if (!has(f.guest_type) && !personal) out.push('guest_type');
   if (!cat.durian.some((p) => items[p.id] !== undefined)) out.push('durian');
   return out;
 }
@@ -106,7 +110,6 @@ const ASK = {
     event_date: '活动日期', event_start: '开始和结束时间', setting: '在您的场地，还是我们的店', venue: '场地名称', venue_address: '场地地址', durian_allowed: '场地可以吃榴莲吗（室内 / 户外）',
     pax: '人数', guest_type: '客人是哪一类（例如 VIP、员工、工厂工人、家人）', durian: '想要的榴莲种类' },
 };
-const CUSTOMER = ['company_name', 'company_address', 'contact_salutation', 'contact_name', 'contact_phone', 'contact_position'];
 
 function greeting(name, salutation, zh) {
   if (zh) return `${name ? name + ({ Mr: '先生', Ms: '小姐', Mrs: '太太' }[salutation] || '') : ''}您好，`;

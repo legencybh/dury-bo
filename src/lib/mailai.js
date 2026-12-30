@@ -19,7 +19,7 @@ const SCHEMA = {
     contact_name: text('Full name of the person, without the title'),
     contact_phone: text('Phone number exactly as written; prefer a mobile number'),
     contact_position: text('Job title'),
-    event_type: text(`One of: ${C.EVENT_TYPES.join(', ')}`),
+    event_type: text(`One of: ${C.EVENT_TYPES.join(', ')} (Corporate = any other company event, Private = any other personal event)`),
     setting: text('"onsite" when the event is at the customer\'s place or a venue they choose, "instore" when it is at our own store (Jalan Alor)'),
     event_date: text('YYYY-MM-DD, only when one exact date is given. Dates are day first (3/2 = 3 February). With no year, use the next such date after the email was sent.'),
     event_date_text: text('The date in the customer\'s own words, only when it is not one exact date, e.g. "mid August" or "20 or 21 Jan"'),

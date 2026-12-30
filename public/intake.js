@@ -5,14 +5,15 @@
   if (!el || !form) return;
   var data = JSON.parse(el.textContent);
   function note(box, cls, text) {
-    var label = box && box.closest('label');
+    // The event type is a row of buttons, not one box: the note goes under the row.
+    var label = box && (box.closest ? box.closest('label') : (form.querySelector('[name="' + box[0].name + '"]:checked') || box[0]).closest('.kind-types'));
     if (!label || label.querySelector('.from-note')) return;
     label.classList.add(cls);
     var s = document.createElement('span');
     s.className = 'from-note'; s.textContent = text;
     label.appendChild(s);
     // Typed over: it is no longer the email's value.
-    box.addEventListener('input', function () { label.classList.remove(cls); s.remove(); }, { once: true });
+    (box.closest ? box : label).addEventListener('input', function () { label.classList.remove(cls); s.remove(); }, { once: true });
   }
   data.filled.forEach(function (k) {
     var box = form.elements[k];

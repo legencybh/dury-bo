@@ -180,10 +180,17 @@ router.post('/deals/delete', requirePerm('deal_delete'), async (req, res) => {
   res.redirect(/^\/deals(\/[a-z-]+)?(\?[^\s]*)?$/.test(back) ? back : '/deals');
 });
 
+// "Other ..." keeps what the event is behind its type, on one line.
+function eventType(b) {
+  const type = str(b.event_type);
+  const text = String(b.event_other || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+  return text && C.EVENT_KINDS.some((k) => k.other === type) ? `${type}: ${text}` : type;
+}
+
 function dealForm(req) {
   const b = req.body;
   return {
-    title: str(b.title), owner_id: int(b.owner_id) || req.user.id, source: str(b.source), event_type: str(b.event_type),
+    title: str(b.title), owner_id: int(b.owner_id) || req.user.id, source: str(b.source), event_type: eventType(b),
     setting: str(b.setting), guest_type: str(b.guest_type),
     enquiry_date: dates.isValidDate(b.enquiry_date) ? b.enquiry_date : dates.today(),
     event_date: dates.isValidDate(b.event_date) ? b.event_date : null, event_date_text: str(b.event_date_text),

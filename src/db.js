@@ -465,6 +465,12 @@ const ADDED_PRODUCTS = [
   ['C', 'complimentary', 'Dining Utensils & Consumables', 'lot', 0, null, null],
 ];
 
+// Asked for by Jimmy on 2026-12-30: [product, words that mean it is already in the list].
+const WASTE_PRODUCTS = [
+  [['B', 'service', 'RORO Bin (2 ft)', 'unit', 0, null, null], '%roro%'],
+  [['B', 'service', 'Cleaner', 'person', 0, null, null], '%cleaner%'],
+];
+
 async function migrate(db) {
   for (const [table, col, type] of ADDED_COLUMNS) {
     const cols = await db.all(`PRAGMA table_info(${table})`);
@@ -488,6 +494,15 @@ async function migrate(db) {
       await db.run('UPDATE settings SET value = ? WHERE key = ? AND COALESCE(value, \'\') = ?', newValue, key, oldValue);
     }
     await db.run(`INSERT INTO settings (key, value) VALUES ('seed_quote_v3', '1')`);
+  }
+  if (!(await db.get(`SELECT 1 FROM settings WHERE key = 'seed_waste_v1'`))) {
+    let sort = (await db.get('SELECT COALESCE(MAX(sort), 0) m FROM products')).m + 1;
+    for (const [p, known] of WASTE_PRODUCTS) {
+      if (!(await db.get(`SELECT 1 FROM products WHERE section = 'B' AND name LIKE ?`, known))) {
+        await db.run(`INSERT INTO products (section, category, name, unit, price, cost, cost_group, sort) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, ...p, sort++);
+      }
+    }
+    await db.run(`INSERT INTO settings (key, value) VALUES ('seed_waste_v1', '1')`);
   }
   // Jimmy (2026-12-28): Fresh Coconut is the first option under Fruits & Desserts. One-time move.
   if (!(await db.get(`SELECT 1 FROM settings WHERE key = 'coconut_first_v1'`))) {

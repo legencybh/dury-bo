@@ -609,7 +609,7 @@ html[data-theme="dark"] .mail-missing .from-note { color: #f7c877; }
 a.kpi { display: block; color: #fff; text-decoration: none; transition: transform .12s, box-shadow .12s; }
 html[data-theme="dark"] a.kpi { color: #fff; }
 a.kpi:hover { transform: translateY(-3px); box-shadow: 0 12px 24px -10px rgb(0 0 0 / .5); text-decoration: none; }
-a.kpi.on, a.kpi:focus-visible { outline: 3px solid var(--green); outline-offset: 3px; }
+a.kpi:focus-visible { outline: 3px solid var(--green); outline-offset: 3px; }
 .kpi-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 4px; }
 .kpi .kpi-foot small { margin: 0; }
 .kpi-foot em { font-style: normal; font-size: 12px; font-weight: 700; background: rgb(255 255 255 / .2); border-radius: 99px; padding: 3px 11px; white-space: nowrap; }

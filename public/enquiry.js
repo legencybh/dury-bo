@@ -51,7 +51,7 @@
     else if (k === 'manpower') q.value = manpower() || '';
     else q.value = 1;
   }
-  // Durian Selection: at least one durian, and enough kg for the guests. A new enquiry cannot be saved before that.
+  // Durian Selection: compares the ticked kg with the suggested kg for the guests. A reminder only, it never stops a save.
   function checkDurians() {
     var durians = kind('durian');
     if (!durians.length || !kgNote) return;
@@ -62,17 +62,16 @@
     var ok = picked.length > 0 && need > 0 && kg + 0.01 * picked.length >= need;
     var n1 = function (n) { return Math.round(n * 10) / 10; };
     var rule = pax() + ' pax × ' + kgPerPax + ' kg';
-    var short = Math.max(0.1, n1(need - kg));
+    var less = Math.max(0.1, n1(need - kg));
+    var sug = EN ? 'Suggested ' + need + ' kg (' + rule + '). ' : '建议 ' + need + ' kg（' + rule + '）。';
     var msg;
-    if (!pax()) msg = EN ? 'Minimum ' + kgPerPax + ' kg per pax. Fill in Pax first to see the total.' : '每人最少 ' + kgPerPax + ' kg。先填人数，就会算出总数。';
-    else if (!picked.length) msg = EN ? 'Need ' + need + ' kg (' + rule + '). Tick at least 1 durian and the kg is filled in for you.' : '需要 ' + need + ' kg（' + rule + '）。最少勾 1 种榴莲，kg 会自动填好。';
-    else if (!ok) msg = EN ? 'Need ' + need + ' kg (' + rule + '). Now ' + n1(kg) + ' kg, ' + short + ' kg short.' : '需要 ' + need + ' kg（' + rule + '）。现在 ' + n1(kg) + ' kg，还差 ' + short + ' kg。';
-    else msg = EN ? 'Need ' + need + ' kg (' + rule + '). Now ' + n1(kg) + ' kg, enough.' : '需要 ' + need + ' kg（' + rule + '）。现在 ' + n1(kg) + ' kg，够了。';
+    if (!pax()) msg = EN ? 'Suggested ' + kgPerPax + ' kg per pax. Fill in Pax to see the total.' : '建议每人 ' + kgPerPax + ' kg。填了人数，就会算出总数。';
+    else if (!picked.length) msg = sug + (EN ? 'Tick a durian and the kg is filled in for you.' : '勾了榴莲，kg 会自动填好。');
+    else if (!ok) msg = sug + (EN ? 'Now ' + n1(kg) + ' kg, ' + less + ' kg less.' : '现在 ' + n1(kg) + ' kg，少 ' + less + ' kg。');
+    else msg = sug + (EN ? 'Now ' + n1(kg) + ' kg, enough.' : '现在 ' + n1(kg) + ' kg，够了。');
     if (kgNote.textContent !== msg) kgNote.textContent = msg;
     kgNote.classList.toggle('ok', ok);
-    kgNote.classList.toggle('short', pax() > 0 && !ok);
-    // The browser shows this message at the first durian and stops the save.
-    if (isNew) durians.forEach(function (r, i) { qty(r).setCustomValidity(i === 0 && !ok ? msg : ''); });
+    kgNote.classList.toggle('short', picked.length > 0 && pax() > 0 && !ok);
   }
   // New enquiry: one of the two dates is enough, and our own store needs no venue details.
   function required(input, on) {

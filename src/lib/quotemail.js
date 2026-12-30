@@ -1,5 +1,6 @@
 'use strict';
-// The words that go to a customer with a quotation: the email, and the WhatsApp message that asks them to check it.
+// The words that go to a customer with a quotation: the email, the WhatsApp message that asks them to check it,
+// and the WhatsApp message that sends the quotation itself.
 // Always English; staff can change them before sending.
 const dates = require('./dates');
 const { fmt } = require('./money');
@@ -43,4 +44,16 @@ function quoteNotice(q, address, user) {
   ].join('\n');
 }
 
-module.exports = { quoteEmail, quoteNotice };
+function quoteWhatsapp(q, link, user) {
+  const day = eventDay(q.deal);
+  return [
+    `Hi ${hello(q.deal) || 'there'}, this is ${user.name} from Dury Dury. Thank you for your enquiry!`, '',
+    `Here is quotation ${q.displayNumber} for your durian buffet${day ? ` on ${day}` : ''}${q.pax ? ` (${q.pax} pax)` : ''}:`,
+    link, '',
+    `Total: RM ${fmt(q.total)}`,
+    `Valid until: ${dates.display(q.valid_until)}`, '',
+    'Could you please open it and reply here once you have received it? If you would like to change anything, just let us know. Thank you!',
+  ].join('\n');
+}
+
+module.exports = { quoteEmail, quoteNotice, quoteWhatsapp };

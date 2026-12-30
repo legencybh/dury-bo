@@ -226,6 +226,12 @@ label.pick .pick-unit { width: 44px; font-size: 12px; color: #6b6b6b; }
   .picks.three .pick .pick-unit, .picks.four .pick .pick-unit { width: 28px; }
   .picks.four label.pick { gap: 7px; } .picks.four .pick .pick-qty { width: 54px; padding: 6px; }
 }
+/* Durian Selection: kg needed for the guests, kg now, kg short */
+.kg-note { margin: 10px 0 0; padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--soft); font-size: 13px; font-weight: 600; }
+.kg-note.short { border-color: #f0c069; background: #fff8ea; color: #8a4b00; }
+.kg-note.ok { border-color: var(--green); background: var(--tint); color: var(--green); }
+html[data-theme="dark"] .kg-note.short { border-color: #6b5325; background: #2f2717; color: #f7c877; }
+.enquiry .pick-qty { scroll-margin: 120px; }
 .enquiry textarea { margin-bottom: 4px; }
 .enquiry .stack-label { display: flex; flex-direction: column; gap: 3px; font-size: 13px; color: #444; margin-top: 10px; }
 .savebar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; position: sticky; bottom: 0; background: var(--bg); padding: 10px 0; border-top: 1px solid var(--line); }

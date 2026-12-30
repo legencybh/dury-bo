@@ -110,7 +110,15 @@ test('Save & Create Quotation goes from the enquiry straight to its new quotatio
   r = await owner.get(`/deals/${id}`);
   assert.match(r.text, /<p><a class="btn primary" href="\/deals\/\d+\/quotes\/new">\+ 开报价单<\/a>/, 'the empty Quotations card has the button');
   r = await owner.get(`/deals/${id}/edit`);
-  assert.match(r.text, /<button>保存<\/button><button class="primary" name="next" value="quote">保存并开报价单<\/button>/, 'editing can still only save');
+  assert.match(r.text, /<button class="primary" name="next" value="quote">保存并开报价单<\/button>/);
+  assert.doesNotMatch(r.text, /<button[^>]*>保存<\/button>/, 'no quotation yet: one save button when editing too');
+  for (const stage of ['done', 'paid', 'lost', 'next_time', 'cancelled']) {
+    await app.db.run('UPDATE deals SET stage = ? WHERE id = ?', stage, id);
+    r = await owner.get(`/deals/${id}/edit`);
+    assert.match(r.text, /<button class="primary">保存<\/button>/, `${stage}: only saved`);
+    assert.doesNotMatch(r.text, /保存并开报价单/, `${stage}: no quotation`);
+  }
+  await app.db.run("UPDATE deals SET stage = 'qualifying' WHERE id = ?", id);
   r = await owner.post(`/deals/${id}`, { ...form, next: 'quote' });
   assert.strictEqual(r.location, `/deals/${id}/quotes/new`, 'editing can go on to the quotation too');
 
@@ -120,6 +128,7 @@ test('Save & Create Quotation goes from the enquiry straight to its new quotatio
   assert.match(r.text, /\+ 新报价/);
   r = await owner.get(`/deals/${id}/edit`);
   assert.doesNotMatch(r.text, /保存并开报价单/, 'the enquiry already has a quotation');
+  assert.match(r.text, /<button class="primary">保存<\/button>/);
 });
 
 test('Corporate or Personal: event types, other events and customer details', async (t) => {

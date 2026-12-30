@@ -208,7 +208,7 @@ async function formOptions(db) {
   };
 }
 
-// "Save & Create Quotation" goes straight to the new quotation of this enquiry; plain Save (editing, or no right to quote) opens the enquiry.
+// "Save & Create Quotation" goes straight to the new quotation of this enquiry; plain Save (it has a quotation, is over, or no right to quote) opens the enquiry.
 const afterSave = (req, id) => `/deals/${id}${req.body.next === 'quote' && can(req.user, 'quote_edit') ? '/quotes/new' : ''}`;
 
 router.get('/deals/new', requirePerm('crm_edit'), async (req, res) => {
@@ -306,9 +306,10 @@ router.get('/deals/:id/edit', requirePerm('crm_edit'), async (req, res) => {
   if (!deal) return res.status(404).render('message', { title: '找不到', message: '没有这笔询问。' });
   const company = deal.company_id ? await req.db.get('SELECT * FROM companies WHERE id = ?', deal.company_id) : null;
   const contact = deal.contact_id ? await req.db.get('SELECT * FROM contacts WHERE id = ?', deal.contact_id) : null;
-  // Editing offers "Save & Create Quotation" only while the enquiry has no quotation yet.
+  // Editing offers "Save & Create Quotation" only while the enquiry has no quotation yet and the event can still happen.
+  const over = C.DEAL_TABS.some((x) => ['follow_up', 'closed'].includes(x.key) && x.stages.includes(deal.stage));
   const canQuote = can(req.user, 'quote_edit') && !await req.db.get('SELECT 1 FROM quotations WHERE deal_id = ?', deal.id);
-  res.render('deal_form', { title: '编辑询问', canQuote, deal, company, contact, items: await E.loadItems(req.db, deal.id), ...(await formOptions(req.db)) });
+  res.render('deal_form', { title: '编辑询问', canQuote: canQuote && !over, deal, company, contact, items: await E.loadItems(req.db, deal.id), ...(await formOptions(req.db)) });
 });
 
 router.post('/deals/:id', requirePerm('crm_edit'), async (req, res) => {

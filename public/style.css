@@ -449,7 +449,7 @@ html[data-theme="dark"] table.data.deals-table tbody tr:hover td { background: #
 .formbar-btns { display: flex; flex-wrap: wrap; gap: 10px; margin-left: auto; }
 .formbar-btns .btn, .formbar-btns button { padding: 10px 26px; font-size: 15px; }
 
-/* Enquiry form Step 1: company name and address full width; contact fields two per row (50% each) */
+/* Enquiry form Step 2: company name and address full width; contact fields two per row (50% each) */
 .grid-form.contact-row { grid-template-columns: 1fr 1fr; margin-top: 10px; }
 @media (max-width: 700px) { .grid-form.contact-row { grid-template-columns: 1fr; } }
 .enquiry select:has(option[value=""]:checked) { color: var(--muted); }
@@ -715,3 +715,5 @@ table.data.grades .refcol { color: var(--muted); font-weight: 400; }
 .chipr input:focus-visible + span { outline: 2px solid var(--green2); outline-offset: 2px; }
 @media (max-width: 700px) { .kinds { grid-template-columns: 1fr; } }
 .kind-other { margin-top: 16px; } .kind-other[hidden] { display: none; }
+.enquiry .formbar[hidden] { display: none; }
+[data-corp][hidden] + .contact-row, [data-corp][hidden] ~ .contact-row { margin-top: 0; }

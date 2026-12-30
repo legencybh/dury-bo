@@ -40,8 +40,8 @@
   <% if (intake) { %><input type="hidden" name="mail_id" value="<%= mail.id %>">
   <script type="application/json" id="intakeData"><%- JSON.stringify({ filled: intake.filled, missing: intake.missing, quotes: intake.quotes, t: { from: t('来自邮件'), auto: t('自动填的，请检查'), missing: t('顾客还没说') } }).replace(/</g, '\\u003c') %></script><% } %>
 
-  <!-- ========== Event type: decides which customer fields Step 1 shows ========== -->
-  <h2 class="step-title"><%= t('活动类型') %><b class="req"> *</b></h2>
+  <!-- ========== Step 1: decides which customer fields Step 2 shows ========== -->
+  <h2 class="step-title" id="step1"><%= t('Step 1 · 活动类型') %></h2>
   <section class="card block">
     <div class="kinds">
       <% for (const g of KINDS) { %><label class="kind"><input type="radio" name="event_kind" value="<%= g.key %>" required>
@@ -55,14 +55,14 @@
     </div>
   </section>
 
-  <!-- ========== Step 1 ========== -->
-  <h2 class="step-title" id="step1"><%= t('Step 1 · 客户详情') %></h2>
+  <!-- ========== Step 2 ========== -->
+  <h2 class="step-title" id="step2"><%= t('Step 2 · 客户详情') %></h2>
   <section class="card block">
     <%- include('partials/customer_fields', { company, contact, companies, required: !deal.id }) %>
   </section>
 
-  <!-- ========== Step 2 ========== -->
-  <h2 class="step-title" id="step2"><%= t('Step 2 · 活动和菜单') %></h2>
+  <!-- ========== Step 3 ========== -->
+  <h2 class="step-title" id="step3"><%= t('Step 3 · 活动和菜单') %></h2>
   <section class="card block">
     <div class="block-head"><span class="badge">1</span><b><%= t('活动资料') %></b></div>
 <%
@@ -108,8 +108,8 @@
     <p class="hint"><%= t('勾选后数量默认 = 人数。') %></p>
   </section>
 
-  <!-- ========== Step 3 ========== -->
-  <h2 class="step-title" id="step3"><%= t('Step 3 · 服务和免费项目') %></h2>
+  <!-- ========== Step 4 ========== -->
+  <h2 class="step-title" id="step4"><%= t('Step 4 · 服务和免费项目') %></h2>
   <section class="card block">
     <div class="block-head"><span class="badge">1</span><b><%= t('服务') %></b></div>
     <div class="picks cols">
@@ -131,8 +131,8 @@
     </div>
   </section>
 
-  <!-- ========== Step 4 ========== -->
-  <h2 class="step-title" id="step4"><%= t('Step 4 · 询问来源') %></h2>
+  <!-- ========== Step 5 ========== -->
+  <h2 class="step-title" id="step5"><%= t('Step 5 · 询问来源') %></h2>
   <section class="card block">
     <div class="grid-form cols-3">
       <label><%= t('来源渠道') %> <select name="source"><option value=""><%= t('请选择') %></option><% for (const s of C.SOURCES) { %><option value="<%= s %>" <%= deal.source === s ? 'selected' : '' %>><%= t(s) %></option><% } %></select></label>

@@ -3,7 +3,7 @@
   var corp = [].slice.call(f.querySelectorAll('[data-corp]'));
   var sets = [].slice.call(f.querySelectorAll('.kind-types'));
   // Everything below the choice waits until Corporate or Personal is picked.
-  var rest = [].slice.call(f.children).slice([].indexOf.call(f.children, document.getElementById('step1')));
+  var rest = [].slice.call(f.children).slice([].indexOf.call(f.children, document.getElementById('step2')));
   function toggle(el, on) { el.hidden = !on; [].forEach.call(el.querySelectorAll('input,select,textarea'), function (i) { i.disabled = !on; }); }
   // "Other ..." asks what the event is; the example fits the group.
   var other = document.getElementById('kindOther');

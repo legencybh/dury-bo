@@ -202,7 +202,7 @@ const ALIASES = [[/musang\s*king|mao\s*shan\s*wang|\bmsw\b|\bmk\b|\bd\s?197\b|�
   [/\bd\s?101\b/i, /D101/], [/red\s*prawn|udang\s*merah|\bd\s?175\b|红虾/i, /red prawn/i], [/\btekka\b|\bd\s?160\b|竹脚/i, /tekka/i],
   [/mangosteens?|山竹/i, /^mangosteen/i], [/rambutans?|红毛丹/i, /^rambutan/i], [/jackfruits?|波罗蜜/i, /^jackfruit/i], [/\bguavas?\b|番石榴/i, /^guava/i], [/\bpomelos?\b|柚子/i, /^pomelo/i], [/\bbananas?\b|香蕉/i, /^banana/i],
   [/coconuts?|椰子/i, /^fresh coconut/i], [/\bcendol\b|煎蕊/i, /^cendol/i], [/durian mochi|榴莲麻糬/i, /^durian mochi/i], [/durian pancakes?|榴莲班戟/i, /^durian pancake/i], [/shine muscat/i, /^shine muscat/i],
-  [/canop(?:y|ies)|\btents?\b|帐篷/i, /^canopy/i], [/air[\s-]?coolers?|冷风机/i, /^air cooler/i], [/gensets?|generators?|发电机/i, /^genset/i], [/tables?\s*(?:and|&|\+)\s*chairs?|桌椅/i, /^round table/i], [/live station/i, /^live station/i], [/videograph(?:y|er)|摄影师/i, /^videography/i]];
+  [/canop(?:y|ies)|\btents?\b|帐篷/i, /^canopy/i], [/air[\s-]?coolers?|冷风机/i, /^air cooler/i], [/gensets?|generators?|发电机/i, /^genset/i], [/tables?\s*(?:and|&|\+)\s*chairs?|桌椅/i, /^round table/i], [/live station/i, /^live station/i], [/\bro[\s-]?ro\b(?:\s*bins?)?|垃圾槽/i, /\broro\b/i], [/\bcleaners?\b|清洁(?:工人|工|员)/i, /^cleaner/i], [/videograph(?:y|er)|摄影师/i, /^videography/i]];
 // -> { productId: qty } ; qty 0 = wanted, amount not said (the form then suggests one).
 function readItems(text, cat) {
   const out = {};

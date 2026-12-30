@@ -655,6 +655,7 @@
  "Step 5 · 询问来源": "Step 5 · Lead Source",
  "取消 Cancel": "Cancel",
  "请选择": "Select",
+ "标有 '*' 的栏位请补上，还没齐也可以先保存，之后再补。": "Please fill in the fields marked with '*'. You can save now and fill in the rest later.",
  "请填写所有标有 '*' 的栏位，其他栏位可以之后再补。": "Please fill in all fields marked with '*'. The other fields can be filled in later.",
  "Step 3 · 活动和菜单": "Step 3 · Event & Menu Details",
  "活动资料": "Event Information",

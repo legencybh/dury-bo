@@ -1,5 +1,5 @@
 <%# Company + contact fields, shared by the enquiry form (Step 2) and a quotation's Edit Customer page.
-    locals: company, contact, companies (name + address of every company), required (true on a new enquiry),
+    locals: company, contact, companies (name + address of every company), required (true on a new enquiry), marks (optional: show the * without requiring it),
     personal (optional: a personal event, no company boxes unless one is already filled in).
     Boxes marked data-corp are for corporate events only (see public/kind.js). %>
 <%
@@ -7,7 +7,7 @@
   const companyName = company ? company.name : '';
   const corp = !locals.personal || !!(companyName || k.position);
   // Required on a new enquiry only; older enquiries can still be edited with gaps.
-  const star = required ? ' <b class="req">*</b>' : '';
+  const star = required || locals.marks ? ' <b class="req">*</b>' : '';
   const reqAttr = required ? ' required' : '';
 %>
 <% if (corp) { %><div class="grid-form" data-corp>

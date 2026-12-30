@@ -60,7 +60,8 @@ test('enquiry form: customer details, venue and checklist flow into the quote', 
   assert.match(r.text, /Ms Elvina Ting/);
   assert.match(r.text, /Musang King \(D197\) 10\.43 kg/);
   r = await owner.get(`/deals/${dealId}/edit`);
-  assert.doesNotMatch(r.text, /class="req"| required[ >]/, 'editing an older enquiry does not force the customer details');
+  assert.match(r.text, /class="req"/, 'the same marks as on a new enquiry');
+  assert.doesNotMatch(r.text, / required[ >]/, 'editing an older enquiry does not force the customer details');
   assert.match(r.text, /value="10.43"/);
   assert.match(r.text, /type="time" name="event_start" value="20:30"/, 'saved time shows in the Start Time picker');
   assert.match(r.text, /type="time" name="event_end" value="21:30"/);

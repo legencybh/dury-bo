@@ -23,7 +23,7 @@
     ? [[t('询问 Enquiries'), '/deals'], [t('所有询问'), '/deals/all'], [deal.title || ('#' + deal.id), '/deals/' + deal.id], [t(title)]]
     : [[t('询问 Enquiries'), '/deals'], [t(fromTab.label), '/deals/' + fromTab.path], [t(title)]],
   heading: t(title),
-  descHtml: deal.id ? '' : esc(t("请填写所有标有 '*' 的栏位，其他栏位可以之后再补。")).replace('&#39;*&#39;', '&#39;<b class="req">*</b>&#39;'),
+  descHtml: esc(t(deal.id ? "标有 '*' 的栏位请补上，还没齐也可以先保存，之后再补。" : "请填写所有标有 '*' 的栏位，其他栏位可以之后再补。")).replace('&#39;*&#39;', '&#39;<b class="req">*</b>&#39;'),
 }) %>
 <% const intake = locals.intake; if (intake) { %>
 <div class="card intake-bar<%= intake.missing.length ? '' : ' ok' %>">
@@ -49,19 +49,19 @@
         <span><b><%= t(g.label) %></b><em><%= t(g.hint) %></em></span></label><% } %>
     </div>
     <% for (const g of C.EVENT_KINDS) { %><div class="kind-types" data-kind-types="<%= g.key %>" role="radiogroup" aria-labelledby="types-<%= g.key %>">
-      <div class="types-head"><span class="types-label" id="types-<%= g.key %>"><%= t(g.typesLabel) %><% if (!deal.id) { %> <b class="req">*</b><% } %></span>
+      <div class="types-head"><span class="types-label" id="types-<%= g.key %>"><%= t(g.typesLabel) %> <b class="req">*</b></span>
         <span class="types-error" role="alert" hidden><%= t('请选一个活动类型。') %></span></div>
       <% for (const v of g.types) { %><label class="type-pill"><input type="radio" name="event_type" value="<%= v %>"<%= typeNow === v ? ' checked' : '' %><%= deal.id ? '' : ' required' %><% if (v === g.other) { %> data-other="<%= t(g.example) %>"<% } %>><span><%= t(v === g.other ? g.otherLabel : v) %></span></label><% } %>
     </div><% } %>
     <div class="grid-form kind-other" id="kindOther">
-      <label class="wide"><span><%= t('是什么活动？') %><% if (!deal.id) { %> <b class="req">*</b><% } %></span> <textarea name="event_other" rows="2" maxlength="120"<%= deal.id ? '' : ' required' %>><%= evType.text %></textarea></label>
+      <label class="wide"><span><%= t('是什么活动？') %> <b class="req">*</b></span> <textarea name="event_other" rows="2" maxlength="120"<%= deal.id ? '' : ' required' %>><%= evType.text %></textarea></label>
     </div>
   </section>
 
   <!-- ========== Step 2 ========== -->
   <h2 class="step-title" id="step2"><%= t('Step 2 · 客户详情') %></h2>
   <section class="card block">
-    <%- include('partials/customer_fields', { company, contact, companies, required: !deal.id }) %>
+    <%- include('partials/customer_fields', { company, contact, companies, required: !deal.id, marks: true }) %>
   </section>
 
   <!-- ========== Step 3 ========== -->
@@ -70,18 +70,18 @@
     <div class="block-head"><span class="badge">1</span><b><%= t('活动资料') %></b></div>
 <%
   const ev = ET.parse(deal.event_time);
-  // A new enquiry needs these. Older enquiries can still be saved as they are.
+  // A new enquiry needs these. An existing one shows the same marks, but can be saved with gaps.
   const need = deal.id ? '' : ' required';
-  const star = deal.id ? '' : ' <b class="req">*</b>';
+  const star = ' <b class="req">*</b>';
   // Not needed at our own store (public/enquiry.js switches them when the venue type changes).
-  const atVenue = deal.id ? '' : ' required data-onsite';
+  const atVenue = need + ' data-onsite';
   const timeSel = (name, val) => `<input type="time" name="${name}" value="${val || ''}"${need}>`;
 %>
     <div class="grid-form cols-3">
       <label><span><%= t('场地类型') %><%- star %></span> <select<%- need %> name="setting"><option value=""><%= t('请选择') %></option><% for (const s of C.SETTINGS_TYPES) { %><option value="<%= s.key %>" <%= deal.setting === s.key ? 'selected' : '' %>><%= t(s.label) %></option><% } %></select></label>
       <label><span><%= t('活动日期') %><%- star %></span> <input<%- need %> type="date" name="event_date" value="<%= deal.event_date || '' %>"></label>
       <label><%= t('暂定日期（日期还没定时填）') %> <input name="event_date_text" value="<%= deal.event_date_text || '' %>" placeholder="Mid Aug / TBD">
-        <% if (!deal.id) { %><span class="hint"><%= t('两个日期填一个就可以。') %></span><% } %></label>
+        <span class="hint"><%= t('两个日期填一个就可以。') %></span></label>
     </div>
     <div class="grid-form cols-3">
       <label><span><%= t('开始时间') %><%- star %></span> <%- timeSel('event_start', ev ? ev.start : '') %></label>

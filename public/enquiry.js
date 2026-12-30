@@ -47,7 +47,7 @@
     var k = row.dataset.kind;
     if (k === 'durian') return fillDurians();
     if (Number(q.value)) return;
-    else if (k === 'pax') q.value = pax() || '';
+    else if (k === 'pax') { q.value = pax() || ''; q.dataset.auto = '1'; }
     else if (k === 'manpower') q.value = manpower() || '';
     else q.value = 1;
   }
@@ -106,8 +106,14 @@
       refresh();
     });
   });
-  // The kg filled in for you follow the number of guests; kg you typed yourself stay.
-  paxInput.addEventListener('input', function () { fillDurians(); refresh(); });
+  // Amounts filled in for you follow the number of guests; amounts you typed yourself stay.
+  paxInput.addEventListener('input', function () {
+    fillDurians();
+    kind('pax').forEach(function (r) {
+      if (box(r).checked && (!Number(qty(r).value) || qty(r).dataset.auto === '1')) { qty(r).value = pax() || ''; qty(r).dataset.auto = '1'; }
+    });
+    refresh();
+  });
   form.elements.event_date_text.addEventListener('input', checkEvent);
   form.elements.setting.addEventListener('change', checkEvent);
   // Ticked from a customer's email without an amount: suggest one, as if ticked by hand.

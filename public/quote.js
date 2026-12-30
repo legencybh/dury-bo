@@ -125,13 +125,14 @@
   if (Q.editable) {
     document.getElementById('quoteForm').addEventListener('input', recalc);
     document.getElementById('quoteForm').addEventListener('change', recalc);
-    // Edit Customer opens another page: warn when the quotation has changes that are not saved yet.
+    // Buttons that leave the page (Edit Customer Details, Send Quotation ...): warn when there are changes that are not saved yet.
     var dirty = false;
-    var edit = document.getElementById('editCustomer');
     document.getElementById('quoteForm').addEventListener('input', function () { dirty = true; });
     document.getElementById('quoteForm').addEventListener('click', function (e) { if (e.target.closest('.split, #addTransport')) dirty = true; });
     document.getElementById('picker').addEventListener('change', function () { dirty = true; });
-    if (edit) edit.addEventListener('click', function (e) { if (dirty && !confirm(edit.dataset.unsaved)) e.preventDefault(); });
+    document.querySelectorAll('a[data-unsaved]').forEach(function (a) {
+      a.addEventListener('click', function (e) { if (dirty && !confirm(a.dataset.unsaved)) e.preventDefault(); });
+    });
     document.getElementById('picker').addEventListener('change', function () {
       var v = this.value;
       this.value = '';

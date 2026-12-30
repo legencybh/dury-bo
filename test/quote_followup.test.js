@@ -7,7 +7,7 @@ const { autoNextTime } = require('../src/services');
 const { getSettings } = require('../src/db');
 const { waPhone } = require('../src/routes/quotes');
 
-test('quote details, split line, PDF, WhatsApp send, follow-ups and auto next-time', async (t) => {
+test('quote details, split line, PDF, email send, WhatsApp notice, follow-ups and auto next-time', async (t) => {
   const app = await startApp();
   t.after(app.close);
   const db = app.db;
@@ -40,7 +40,7 @@ test('quote details, split line, PDF, WhatsApp send, follow-ups and auto next-ti
   // Split Musang King into two lines with different prices and edit a detail line.
   r = await owner.get(`/quotes/${quoteId}`);
   assert.match(r.text, /拆行/);
-  assert.match(r.text, /WhatsApp 发给客户/);
+  assert.match(r.text, new RegExp(`href="/quotes/${quoteId}/email"`));
   const mkItem = items.find((i) => i.product_id === mk.id);
   const utItem = items.find((i) => i.product_id === ut.id);
   r = await owner.post(`/quotes/${quoteId}`, {
@@ -62,16 +62,55 @@ test('quote details, split line, PDF, WhatsApp send, follow-ups and auto next-ti
   r = await owner.get(`/quotes/${quoteId}/pdf`);
   assert.strictEqual(r.status, 200);
 
-  // WhatsApp: redirect to wa.me with the share link, quote marked sent, follow-ups on day 1, 3, 7.
+  // WhatsApp only tells the customer to check their email, so it needs the email first.
   await owner.get(`/quotes/${quoteId}`);
   r = await owner.post(`/quotes/${quoteId}/whatsapp`, {});
-  assert.strictEqual(r.status, 302);
+  assert.strictEqual(r.location, `/quotes/${quoteId}`);
+  assert.strictEqual((await db.get('SELECT status FROM quotations WHERE id = ?', quoteId)).status, 'draft');
+
+  // The send page is filled in; a failed email leaves the quotation a draft and keeps the typed text.
+  const out = []; let fail = true; let rejected = [];
+  app.app.locals.mailOpts = { transport: { sendMail: async (x) => { if (fail) throw new Error('no connection'); out.push(x); return { rejected }; } }, connect: async () => ({ saveSent: async () => {}, close: async () => {} }) };
+  await owner.post('/settings/mail', { mail_host: 'h', mail_port: '993', mail_user: 'event@durydury.com', mail_pass: 'pw' });
+  const compose = async (id) => {
+    const page = (await owner.get(`/quotes/${id}/email`)).text;
+    return { id: page.match(/name="id" value="([0-9a-f]{32})"/)[1], subject: page.match(/name="subject" value="([^"]+)"/)[1], body: page.match(/<textarea name="body"[^>]*>\n([\s\S]*?)<\/textarea>/)[1].replace(/&#39;/g, "'") };
+  };
+  const mail = await compose(quoteId);
+  assert.match(mail.subject, new RegExp(`^Quotation ${q.number} \\| Durian Buffet on `));
+  for (const x of [/^Dear Ms Elvina Ting,/, /Total: RM 1,265\.00/, /Number of Guests: 19 pax/, /Best regards,\nCC\nDury Dury/]) assert.match(mail.body, x);
+  r = await owner.post(`/quotes/${quoteId}/email`, { ...mail, to: 'not an email' });
+  assert.match(r.text, /不是正确的 email 地址/);
+  r = await owner.post(`/quotes/${quoteId}/email`, { ...mail, to: 'elvina@hr.com', body: 'My own words' });
+  assert.match(r.text, /没有寄出：no connection[\s\S]*My own words/);
+  // Refused by the customer's mail server: not sent either.
+  fail = false; rejected = ['elvina@hr.com'];
+  r = await owner.post(`/quotes/${quoteId}/email`, { ...(await compose(quoteId)), to: 'elvina@hr.com' });
+  assert.strictEqual((await db.get('SELECT status FROM quotations WHERE id = ?', quoteId)).status, 'draft');
+
+  // Email: once, with the PDF attached; quote marked sent, follow-ups on day 1, 3, 7; the address is kept on the customer.
+  rejected = []; out.length = 0;
+  const again = { ...(await compose(quoteId)), to: 'elvina@hr.com' };
+  await Promise.all([owner.post(`/quotes/${quoteId}/email`, again), owner.post(`/quotes/${quoteId}/email`, again)]);
+  await owner.post(`/quotes/${quoteId}/email`, again);
+  assert.strictEqual(out.length, 1);
+  assert.deepStrictEqual(out[0].envelope.to, ['elvina@hr.com']);
+  assert.match(out[0].raw.toString(), new RegExp(`application/pdf[\\s\\S]*${q.number}_Hannover-re_Malaysia\\.pdf[\\s\\S]*JVBERi`)); // JVBERi = %PDF in base64
+  assert.strictEqual((await db.get(`SELECT k.email FROM contacts k JOIN deals d ON d.contact_id = k.id WHERE d.id = ?`, dealId)).email, 'elvina@hr.com');
+  r = await owner.get(`/quotes/${quoteId}?notify=1`);
+  assert.match(r.text, /已寄到 elvina@hr\.com/);
+  assert.match(r.text, /check your inbox/);
+  // The WhatsApp message has no quotation and no link in it.
+  r = await owner.post(`/quotes/${quoteId}/whatsapp`, {});
   assert.match(r.location, /^https:\/\/wa\.me\/60122148856\?text=/);
+  const notice = decodeURIComponent(r.location.split('text=')[1]);
+  assert.match(notice, new RegExp(`emailed quotation ${q.number} .* to elvina@hr\\.com`));
+  assert.doesNotMatch(notice, /https?:|\/q\/|RM/);
   const sent = await db.get('SELECT * FROM quotations WHERE id = ?', quoteId);
   assert.strictEqual(sent.status, 'sent');
   assert.ok(sent.share_token);
   // The link shows the quotation number, then 8 characters that cannot be guessed.
-  const link = decodeURIComponent(r.location).match(/\/q\/(\S+)/)[1];
+  const link = mail.body.match(/\/q\/(\S+)/)[1];
   assert.match(link, new RegExp('^' + sent.number + '-[a-z2-9]{8}$'));
   assert.strictEqual((await db.get('SELECT stage FROM deals WHERE id = ?', dealId)).stage, 'quoted');
   const rem = await db.all(`SELECT auto_key, due_date, title FROM reminders WHERE deal_id = ? AND auto_key LIKE 'quote:%' ORDER BY due_date`, dealId);
@@ -95,8 +134,9 @@ test('quote details, split line, PDF, WhatsApp send, follow-ups and auto next-ti
   // A new version gets its own link with its own number, and the V1 link does not open it.
   r = await owner.post(`/quotes/${quoteId}/revise`, {});
   const v2 = Number(r.location.split('/').pop());
-  r = await owner.post(`/quotes/${v2}/whatsapp`, {});
-  const link2 = decodeURIComponent(r.location).match(/\/q\/(\S+)/)[1];
+  assert.doesNotMatch((await owner.get(`/quotes/${v2}`)).text, /已寄到/); // V1's email is not V2's
+  const link2 = (await compose(v2)).body.match(/\/q\/(\S+)/)[1];
+  await owner.post(`/quotes/${v2}/send`, {});
   assert.match(link2, new RegExp('^' + sent.number + '-V2-[a-z2-9]{8}$'));
   assert.strictEqual((await anon.get('/q/' + link2)).status, 200);
   assert.strictEqual((await anon.get('/q/' + sent.number + '-V2-' + link.slice(-8))).status, 404);

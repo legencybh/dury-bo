@@ -744,7 +744,7 @@ table.data.grades .refcol { color: var(--muted); font-weight: 400; }
 .quote-top { margin-bottom: 16px; }
 .quote-top .actions { gap: 8px; }
 .quote-top .btn, .quote-top .actions > form > button { display: inline-flex; align-items: center; gap: 7px; padding: 8px 14px; }
-.quote-top button.whatsapp .ico, .quote-top summary .ico { width: 16px; height: 16px; }
+.quote-top .actions .btn .ico { width: 16px; height: 16px; }
 .quote-top summary { list-style: none; user-select: none; }
 .quote-top summary::-webkit-details-marker { display: none; }
 .quote-top .tb-drop { position: relative; }
@@ -758,3 +758,15 @@ html[data-theme="dark"] .quote-head label { color: var(--muted); }
 .quote-head p + p { margin-top: -6px; }
 @media (max-width: 1200px) { .quote-head { grid-template-columns: repeat(3, 1fr); } }
 @media (max-width: 700px) { .quote-head { grid-template-columns: 1fr; } .quote-top .actions { width: 100%; position: relative; } .quote-top .tb-drop { position: static; } .quote-top .btn, .quote-top .actions > form > button { padding: 8px 10px; } }
+/* Quotation page: the same sections as the enquiry form */
+.quote-mailed { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; margin-top: 6px; } .quote-mailed .ico { width: 14px; height: 14px; }
+.tag[class*=" q-"] { text-transform: capitalize; }
+.quote-items { margin-bottom: 16px; }
+.quote-items table.data thead th { background: var(--green); color: #fff; }
+.quote-items table.data tbody tr:hover td:not(.owner) { background: transparent; }
+.quote-items select { padding-right: 24px; }
+.formbar button.danger-line { padding: 10px 20px; font-size: 15px; background: var(--card); color: var(--red); border-color: var(--red); }
+.formbar button.danger-line:hover { background: var(--red); color: #fff; }
+.mail-file { display: flex; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; } .mail-file .ico { width: 18px; height: 18px; color: var(--red); }
+.deals-table.quotes-table td.act { width: 170px; } .quotes-table form.inline { margin: 0; } .quotes-table td.day { white-space: nowrap; }
+.icon-btn.off, .icon-btn.off:hover { color: var(--muted); background: var(--line); border-color: var(--line); opacity: .55; cursor: not-allowed; }

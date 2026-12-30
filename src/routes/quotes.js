@@ -1,18 +1,22 @@
 'use strict';
 const crypto = require('crypto');
 const express = require('express');
+const { PassThrough } = require('stream');
 const { requirePerm, can } = require('../app');
 const { str, num, int, list, waPhone } = require('../util');
 const dates = require('../lib/dates');
 const C = require('../lib/constants');
 const Q = require('../lib/quote');
 const R = require('../lib/reminders');
+const Mail = require('../lib/mail');
 const { round2, fmt } = require('../lib/money');
+const { quoteEmail, quoteNotice } = require('../lib/quotemail');
 const { setStage, logActivity, acceptQuote, quoteLabel, resolveCustomer } = require('../services');
 const { renderPdf } = require('../lib/pdf');
 const { dealPayments } = require('../services');
 
 const router = express.Router();
+const PAGE_SIZE = 10;
 
 async function loadQuote(db, id) {
   const q = await db.get('SELECT * FROM quotations WHERE id = ?', id);
@@ -57,12 +61,16 @@ async function saveTotals(db, quoteId) {
 router.get('/quotes', async (req, res) => {
   const status = str(req.query.status);
   const q = str(req.query.q);
-  const rows = await req.db.all(`SELECT q.*, d.title deal, d.event_date, d.stage, c.name company FROM quotations q
-    JOIN deals d ON d.id = q.deal_id LEFT JOIN companies c ON c.id = d.company_id
-    WHERE (? IS NULL OR q.status = ?) AND (? IS NULL OR q.number LIKE '%'||?||'%' OR c.name LIKE '%'||?||'%' OR d.title LIKE '%'||?||'%')
-    ORDER BY q.number DESC, q.version DESC LIMIT 500`, status, status, q, q, q, q);
+  const from = `FROM quotations q JOIN deals d ON d.id = q.deal_id LEFT JOIN companies c ON c.id = d.company_id LEFT JOIN contacts k ON k.id = d.contact_id
+    WHERE (? IS NULL OR q.status = ?) AND (? IS NULL OR q.number LIKE '%'||?||'%' OR c.name LIKE '%'||?||'%' OR k.name LIKE '%'||?||'%' OR d.title LIKE '%'||?||'%')`;
+  const args = [status, status, q, q, q, q, q];
+  const total = (await req.db.get(`SELECT COUNT(*) n ${from}`, ...args)).n;
+  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const page = Math.min(pages, Math.max(1, int(req.query.page) || 1));
+  const rows = await req.db.all(`SELECT q.*, d.title deal, d.event_date, c.name company, k.name contact ${from}
+    ORDER BY q.number DESC, q.version DESC LIMIT ${PAGE_SIZE} OFFSET ${(page - 1) * PAGE_SIZE}`, ...args);
   rows.forEach((r) => { r.label = quoteLabel(r); });
-  res.render('quotes', { title: '报价单 Quotations', rows, status, q });
+  res.render('quotes', { title: '报价单 Quotations', rows, status, q, total, page, pages, pageSize: PAGE_SIZE });
 });
 
 // Old links and bookmarks of the page that used to ask for template, number and date before a quotation was made.
@@ -112,8 +120,11 @@ router.get('/quotes/:id', async (req, res) => {
   versions.forEach((v) => { v.label = quoteLabel(v); });
   const foodServices = q.items.filter((i) => i.section !== 'C' && !/^Transport/i.test(i.description)).reduce((s, i) => s + i.amount, 0);
   const pays = q.status === 'accepted' ? await dealPayments(req.db, q.deal_id) : [];
+  const emailed = await lastEmail(req.db, q.id);
   res.render('quote', {
-    pays,
+    pays, emailed,
+    // ?notify=1: the WhatsApp message that tells the customer to check their email (only once it was emailed).
+    notice: emailed && req.query.notify && can(req.user, 'quote_edit') ? { phone: waPhone(q.deal.phone), text: quoteNotice(q, emailed.to, req.user) } : null,
     title: q.displayNumber, q, totals, editable, seeCost, versions, sharePath: sharePath(q),
     products: editable ? await pickerProducts(req.db, req.settings, q.quote_date, seeCost) : [],
     grades: seeCost && editable ? await Q.gradeCostsOn(req.db, q.quote_date) : {}, GRADES: Q.GRADES, parseMix: Q.parseMix,
@@ -258,19 +269,6 @@ async function findShared(db, code) {
   return rows.find((r) => crypto.timingSafeEqual(Buffer.from(linkKey(r.share_token)), key)) || null;
 }
 
-function whatsappText(q, link) {
-  const deal = q.deal;
-  const who = [deal.salutation, deal.contact].filter(Boolean).join(' ');
-  const when = deal.event_date ? dates.display(deal.event_date) : (deal.event_date_text || '');
-  return [
-    `Hi ${who || 'there'}, thank you for your enquiry.`,
-    `Here is our quotation ${q.displayNumber} for your durian buffet${when ? ' on ' + when : ''}${q.pax ? ' (' + q.pax + ' pax)' : ''}:`,
-    link,
-    `Total: RM ${fmt(q.total)}. This quotation is valid until ${dates.display(q.valid_until)}.`,
-    'Please let us know if you have any questions. Thank you!',
-  ].join('\n');
-}
-
 router.post('/quotes/:id/send', requirePerm('quote_edit'), async (req, res) => {
   const q = await loadQuote(req.db, req.params.id);
   await markSent(req.db, req.settings, q, req.user);
@@ -278,16 +276,79 @@ router.post('/quotes/:id/send', requirePerm('quote_edit'), async (req, res) => {
   res.redirect('/quotes/' + q.id);
 });
 
-// Open WhatsApp with a message and a link to the PDF, and record the quotation as sent.
-router.post('/quotes/:id/whatsapp', requirePerm('quote_edit'), async (req, res) => {
+// ---------- Send Quotation: by email with the PDF attached, then a WhatsApp message asking the customer to check it ----------
+// The quotation itself never goes out on WhatsApp (owner, 2026-12-30): the email in Sent is the proof that we sent it.
+// The email's Message-ID starts with quote-<id>, which is how a quotation finds its own emails.
+async function lastEmail(db, quoteId) {
+  const m = await db.get(`SELECT m.*, u.name sender FROM messages m LEFT JOIN users u ON u.id = m.sent_by
+    WHERE m.channel = 'email' AND m.direction = 'out' AND m.ext_id LIKE ? ORDER BY m.id DESC LIMIT 1`, `email:<quote-${Number(quoteId)}-%`);
+  return m ? { id: m.id, at: m.sent_at, sender: m.sender, to: Mail.recipientsOf(m).to.map((p) => p.address).join(', ') } : null;
+}
+
+async function openQuote(req, res) {
   const q = await loadQuote(req.db, req.params.id);
-  if (!q) return res.status(404).end();
+  if (!q) { res.status(404).render('message', { title: '找不到', message: '没有这张报价。' }); return null; }
+  if (!['draft', 'sent'].includes(q.status)) { req.flash('error', '这张报价已锁定，请出新版本。'); res.redirect('/quotes/' + q.id); return null; }
+  return q;
+}
+
+async function emailPage(req, res, q, form, error) {
+  const cfg = await Mail.getMailSettings(req.db);
+  res.set('Cache-Control', 'no-store'); // Back after sending must not offer the sent email again
+  res.render('quote_email', { title: '发送报价', q, form, error, from: cfg.user, ready: !!(cfg.smtpHost && cfg.user && cfg.pass), pdfName: pdfName(q) });
+}
+
+router.get('/quotes/:id/email', requirePerm('quote_edit'), async (req, res) => {
+  const q = await openQuote(req, res);
+  if (!q) return;
   await shareToken(req.db, q);
   const link = `${req.protocol}://${req.get('host')}${sharePath(q)}`;
-  await markSent(req.db, req.settings, q, req.user, 'WhatsApp');
-  const phone = waPhone(q.deal.phone);
-  const text = encodeURIComponent(whatsappText(q, link));
-  res.redirect(phone ? `https://wa.me/${phone}?text=${text}` : `https://wa.me/?text=${text}`);
+  await emailPage(req, res, q, { id: crypto.randomBytes(16).toString('hex'), to: q.deal.email || '', cc: '', ...quoteEmail(q, link, req.user, req.settings) });
+});
+
+const sending = new Set();
+router.post('/quotes/:id/email', requirePerm('quote_edit'), async (req, res) => {
+  const db = req.db;
+  const q = await openQuote(req, res);
+  if (!q) return;
+  const { form, to, cc, error } = Mail.readForm(req.body, req.t);
+  if (error) return emailPage(req, res, q, form, error);
+  // A second click, or Back and Send again, must not send the same email twice.
+  const id = `quote-${q.id}-${form.id}`;
+  if (sending.has(id) || await db.get('SELECT 1 FROM messages WHERE ext_id LIKE ?', `email:<${id}@%`) || sending.has(id)) {
+    req.flash('error', '这封邮件已经寄出，或者正在寄出。');
+    return res.redirect('/quotes/' + q.id);
+  }
+  sending.add(id);
+  let refused;
+  try {
+    const content = await pdfBuffer(q, req.settings);
+    refused = await Mail.sendMail(db, { to, cc, subject: form.subject, text: form.body + '\n', sentBy: req.user.id, id,
+      attachments: [{ filename: pdfName(q), content, contentType: 'application/pdf' }] }, req.app.locals.mailOpts);
+  } catch (e) {
+    sending.delete(id);
+    return emailPage(req, res, q, form, req.t('没有寄出：{e}', { e: e.message === 'mailbox not set up' ? req.t('还没连上公司邮箱。') : e.message }));
+  }
+  if (refused.length) req.flash('error', req.t('已寄出，但这些地址被拒收：{x}', { x: refused.join(', ') }));
+  // Nobody in To got it: the customer does not have the quotation, so it does not count as sent.
+  const got = to.filter((p) => !refused.some((x) => x.toLowerCase() === p.address));
+  if (!got.length) return res.redirect('/quotes/' + q.id);
+  await markSent(db, req.settings, q, req.user, 'Email: ' + got.map((p) => p.address).join(', '));
+  // A customer without an email address keeps the one used here, so it is filled in next time.
+  if (q.deal.contact_id && !q.deal.email) await db.run(`UPDATE contacts SET email = ? WHERE id = ? AND COALESCE(email, '') = ''`, got[0].address, q.deal.contact_id);
+  if (!refused.length) req.flash('ok', req.t('报价已寄给 {x}。', { x: got.map((p) => p.address).join(', ') }));
+  res.redirect(`/quotes/${q.id}?notify=1`);
+});
+
+// Open WhatsApp with the message that asks the customer to check their email. No quotation and no link in it.
+router.post('/quotes/:id/whatsapp', requirePerm('quote_edit'), async (req, res) => {
+  const q = await loadQuote(req.db, req.params.id);
+  if (!q) return res.status(404).render('message', { title: '找不到', message: '没有这张报价。' });
+  const emailed = await lastEmail(req.db, q.id);
+  if (!emailed) { req.flash('error', '请先用 Email 发报价，再用 WhatsApp 通知客户。'); return res.redirect('/quotes/' + q.id); }
+  const text = (str(req.body.text) || quoteNotice(q, emailed.to, req.user)).replace(/\r\n?/g, '\n').slice(0, 3000);
+  await logActivity(req.db, q.deal_id, req.user.id, 'quote', `用 WhatsApp 通知客户查看 Email（报价 ${q.label}）`);
+  res.redirect(`https://wa.me/${waPhone(q.deal.phone)}?text=${encodeURIComponent(text)}`);
 });
 
 // New version (V2, V3...) of the same quotation number.
@@ -346,18 +407,34 @@ router.post('/quotes/:id/reject', requirePerm('quote_edit'), async (req, res) =>
 
 router.post('/quotes/:id/delete', requirePerm('quote_edit'), async (req, res) => {
   const q = await req.db.get('SELECT * FROM quotations WHERE id = ?', req.params.id);
+  if (!q) return res.status(404).render('message', { title: '找不到', message: '没有这张报价。' });
   if (q.status !== 'draft') { req.flash('error', '只有草稿可以删除。'); return res.redirect('/quotes/' + q.id); }
   await req.db.run('DELETE FROM quotation_items WHERE quotation_id = ?', q.id);
   await req.db.run('DELETE FROM quotations WHERE id = ?', q.id);
-  res.redirect('/deals/' + q.deal_id);
+  req.flash('ok', req.t('报价草稿 {q} 已删除。', { q: quoteLabel(q) }));
+  res.redirect(req.body.back === 'list' ? '/quotes' : '/deals/' + q.deal_id);
 });
 
+const pdfName = (q) => `${q.displayNumber}${q.deal.company ? '_' + q.deal.company.replace(/[^\w.-]+/g, '_') : ''}.pdf`;
+function writePdf(out, q, settings) {
+  renderPdf(out, { q, totals: Q.computeTotals(q.items.map((i) => ({ ...i })), q.discount), settings });
+}
+
 function sendPdf(req, res, q, inline) {
-  const totals = Q.computeTotals(q.items.map((i) => ({ ...i })), q.discount);
   res.setHeader('Content-Type', 'application/pdf');
-  const name = `${q.displayNumber}${q.deal.company ? '_' + q.deal.company.replace(/[^\w.-]+/g, '_') : ''}.pdf`;
-  res.setHeader('Content-Disposition', `${inline ? 'inline' : 'attachment'}; filename="${name}"`);
-  renderPdf(res, { q, totals, settings: req.settings });
+  res.setHeader('Content-Disposition', `${inline ? 'inline' : 'attachment'}; filename="${pdfName(q)}"`);
+  writePdf(res, q, req.settings);
+}
+
+// The same PDF as a Buffer, to attach to the email.
+async function pdfBuffer(q, settings) {
+  const out = new PassThrough();
+  const chunks = [];
+  out.on('data', (c) => chunks.push(c));
+  const done = new Promise((resolve, reject) => { out.on('end', resolve); out.on('error', reject); });
+  writePdf(out, q, settings);
+  await done;
+  return Buffer.concat(chunks);
 }
 
 router.get('/quotes/:id/pdf', async (req, res) => {
@@ -366,7 +443,7 @@ router.get('/quotes/:id/pdf', async (req, res) => {
   sendPdf(req, res, q, !req.query.download);
 });
 
-// The link sent to the customer on WhatsApp. No login; the end of the link is random and only this quotation's.
+// The link in the customer's email. No login; the end of the link is random and only this quotation's.
 async function publicPdf(req, res) {
   const row = await findShared(req.db, String(req.params.token || ''));
   if (!row) return res.status(404).send('Quotation not found.');

@@ -95,13 +95,13 @@
     </div>
 
     <div class="block-head sub-part"><span class="badge">2</span><b><%= t('榴莲选择') %></b><em class="chip miss" id="durianMissing" hidden><%= t('顾客还没说') %></em></div>
-    <div class="picks">
+    <div class="picks three">
       <% for (const p of cat.durian) { %><%- itemRow(p, { kind: 'durian' }) %><% } %>
     </div>
     <p class="hint" id="kgHint"><%= t('总数默认') %> <%= settings.default_kg_per_pax %> <%= t('kg × 人数，可以改。') %><span id="kgNow"></span></p>
 
     <div class="block-head sub-part"><span class="badge">3</span><b><%= t('水果与甜品') %></b></div>
-    <div class="picks cols">
+    <div class="picks four">
       <% for (const p of cat.fruit) { %><%- itemRow(p, { kind: 'pax' }) %><% } %>
     </div>
     <p class="hint"><%= t('勾选后数量默认 = 人数。') %></p>

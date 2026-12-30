@@ -72,9 +72,9 @@
     <div class="grid-form cols-3">
       <label><%= t('场地类型') %> <select name="setting"><option value=""><%= t('请选择') %></option><% for (const s of C.SETTINGS_TYPES) { %><option value="<%= s.key %>" <%= deal.setting === s.key ? 'selected' : '' %>><%= t(s.label) %></option><% } %></select></label>
       <label><%= t('活动日期') %> <input type="date" name="event_date" value="<%= deal.event_date || '' %>"></label>
-    </div>
-    <div class="grid-form cols-3">
       <label><%= t('暂定日期（日期还没定时填）') %> <input name="event_date_text" value="<%= deal.event_date_text || '' %>" placeholder="Mid Aug / TBD"></label>
+    </div>
+    <div class="grid-form cols-2">
       <label><%= t('开始时间') %> <%- timeSel('event_start', ev ? ev.start : '') %></label>
       <label><%= t('结束时间') %> <%- timeSel('event_end', ev ? ev.end : '') %>
         <% if (!ev) { %><input type="hidden" name="event_time_keep" value="<%= deal.event_time %>"><span class="hint"><%= t('之前写的时间：') %><%= deal.event_time %></span><% } %></label>

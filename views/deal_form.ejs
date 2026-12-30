@@ -1,5 +1,9 @@
 <%- include('partials/header') %>
 <%
+  const KINDS = [
+    { key: 'corporate', label: 'Corporate', hint: 'Event organised by a company', types: [['Annual Dinner','Annual Dinner'],['Team Building','Team Building'],['Product Launch','Product Launch'],['Open Ceremony','Opening Ceremony'],['Corporate','Other Corporate Event']] },
+    { key: 'personal', label: 'Personal', hint: 'Private event for family and friends', types: [['Wedding','Wedding'],['Family Gathering','Family Gathering'],['Birthday','Birthday'],['Private','Other Personal Event']] },
+  ];
   const pax = deal.pax || '';
   // One checklist row: tick box + quantity + unit. Ticked rows become quotation lines.
   const itemRow = (p, opts = {}) => {
@@ -36,6 +40,21 @@
   <% if (intake) { %><input type="hidden" name="mail_id" value="<%= mail.id %>">
   <script type="application/json" id="intakeData"><%- JSON.stringify({ filled: intake.filled, missing: intake.missing, quotes: intake.quotes, t: { from: t('来自邮件'), auto: t('自动填的，请检查'), missing: t('顾客还没说') } }).replace(/</g, '\\u003c') %></script><% } %>
 
+  <!-- ========== Event type: decides which customer fields Step 1 shows ========== -->
+  <h2 class="step-title"><%= t('活动类型') %><b class="req"> *</b></h2>
+  <section class="card block">
+    <div class="kinds">
+      <% for (const g of KINDS) { %><label class="kind"><input type="radio" name="event_kind" value="<%= g.key %>" required>
+        <span><b><%= g.label %></b><em><%= g.hint %></em></span></label><% } %>
+    </div>
+    <% for (const g of KINDS) { %><div class="kind-types" data-kind="<%= g.key %>" hidden>
+      <% for (const [v, l] of g.types) { %><label class="chipr"><input type="radio" name="event_type" value="<%= v %>" required><span><%= l %></span></label><% } %>
+    </div><% } %>
+    <div class="grid-form kind-other" id="kindOther" hidden>
+      <label class="wide"><span>What Is the Event?<b class="req"> *</b></span> <textarea name="event_other" rows="2" maxlength="120" required disabled></textarea></label>
+    </div>
+  </section>
+
   <!-- ========== Step 1 ========== -->
   <h2 class="step-title" id="step1"><%= t('Step 1 · 客户详情') %></h2>
   <section class="card block">
@@ -51,7 +70,6 @@
   const timeSel = (name, val) => `<input type="time" name="${name}" value="${val || ''}">`;
 %>
     <div class="grid-form cols-3">
-      <label><%= t('活动类型') %> <select name="event_type"><option value=""><%= t('请选择') %></option><% for (const s of C.EVENT_TYPES) { %><option value="<%= s %>" <%= deal.event_type === s ? 'selected' : '' %>><%= t(s) %></option><% } %></select></label>
       <label><%= t('场地类型') %> <select name="setting"><option value=""><%= t('请选择') %></option><% for (const s of C.SETTINGS_TYPES) { %><option value="<%= s.key %>" <%= deal.setting === s.key ? 'selected' : '' %>><%= t(s.label) %></option><% } %></select></label>
       <label><%= t('活动日期') %> <input type="date" name="event_date" value="<%= deal.event_date || '' %>"></label>
     </div>
@@ -131,6 +149,7 @@
     <span class="formbar-btns"><a class="btn" href="<%= deal.id ? '/deals/' + deal.id : '/deals/' + fromTab.path %>"><%= t('取消 Cancel') %></a><% if (canQuote) { %><button><%= t('保存') %></button><button class="primary" name="next" value="quote"><%= t('保存并开报价单') %></button><% } else { %><button class="primary"><%= t('保存') %></button><% } %></span>
   </div>
 </form>
+<script src="/static/kind.js"></script>
 <script src="/static/enquiry.js?v=<%= v %>"></script>
 <% if (intake) { %><script src="/static/intake.js?v=<%= v %>"></script><% } %>
 <%- include('partials/footer') %>

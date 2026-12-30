@@ -178,7 +178,7 @@ router.post('/deals/delete', requirePerm('deal_delete'), async (req, res) => {
 function dealForm(req) {
   const b = req.body;
   return {
-    title: str(b.title), owner_id: int(b.owner_id) || req.user.id, source: str(b.source), event_type: str(b.event_type),
+    title: str(b.title), owner_id: int(b.owner_id) || req.user.id, source: str(b.source), event_type: [str(b.event_type), str(String(b.event_other || '').replace(/\s+/g, ' '))].filter(Boolean).join(': ') || null,
     setting: str(b.setting), guest_type: str(b.guest_type),
     enquiry_date: dates.isValidDate(b.enquiry_date) ? b.enquiry_date : dates.today(),
     event_date: dates.isValidDate(b.event_date) ? b.event_date : null, event_date_text: str(b.event_date_text),

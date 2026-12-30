@@ -18,8 +18,9 @@
   desc: t(tab.desc),
 }) %>
 
-<%
-  // Each card opens the enquiries it counts, on this page and with the current filters.
+<% if (tab.key === 'all') {
+  // Summary cards: All Enquiries only, the other pages go straight to the list.
+  // Each card opens the enquiries it counts, with the current filters.
   const card = (key) => `href="${link({ show: key, page: '' }).replace(/&/g, '&amp;')}"${show === key ? ' aria-current="true"' : ''}`;
 %>
 <div class="kpis">
@@ -28,6 +29,7 @@
   <a class="kpi k-red" <%- card('due') %>><div class="kpi-top"><span><%= t('需要跟进') %></span><i><%- icon('bell') %></i></div><b><%= stats.due || 0 %></b><div class="kpi-foot"><small><%= t('跟进日期已到或已过') %></small><em><%= t('查看') %> →</em></div></a>
   <a class="kpi k-brown" <%- card('noquote') %>><div class="kpi-top"><span><%= t('等待报价') %></span><i><%- icon('file') %></i></div><b><%= stats.noquote || 0 %></b><div class="kpi-foot"><small><%= t('还在进行、还没报价的询问') %></small><em><%= t('查看') %> →</em></div></a>
 </div>
+<% } %>
 
 <form class="toolbar card" method="get" action="<%= base %>" id="dealSearch">
   <% if (show) { %><input type="hidden" name="show" value="<%= show %>"><% } %><input type="hidden" name="sort" value="<%= sort %>"><input type="hidden" name="dir" value="<%= dir %>">

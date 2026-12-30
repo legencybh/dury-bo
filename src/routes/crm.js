@@ -110,8 +110,9 @@ async function dealsPage(req, res, tab, extra = {}) {
   const query = { ...req.query, ...extra };
   const stage = tab.stages.includes(query.stage) ? query.stage : '';
   const stages = C.withOldStages(stage ? [stage] : tab.stages);
-  // Clicking a summary card shows the enquiries that card counts.
-  const show = CARD_ROWS[query.show] ? query.show : '';
+  // Clicking a summary card shows the enquiries that card counts. Only All Enquiries has the cards, so
+  // an old card link to another page shows that page's full list.
+  const show = tab.key === 'all' && CARD_ROWS[query.show] ? query.show : '';
   const q = str(query.q);
   const setting = ['onsite', 'instore'].includes(query.setting) ? query.setting : '';
   const owner = query.owner === 'me' ? String(req.user.id) : (/^\d+$/.test(query.owner || '') ? query.owner : '');

@@ -107,6 +107,7 @@ test('Enquiries summary cards open the enquiries they count', async (t) => {
   assert.deepStrictEqual(cards(after).map((c) => c.n), all.map((c) => c.n));
   assert.match(after, /显示 1–2，共 2 笔/);
   assert.match(after, /class="kpi k-brown" [^>]*aria-current="true"/, "the clicked card is marked for screen readers only, no outline");
-  // Cards keep the page they are on.
-  assert.match(cards(await page('/deals/sales'))[2].url, /^\/deals\/sales\?.*show=due/);
+  // Only All Enquiries has the cards. The other pages go straight to the list, also from an old card link.
+  for (const p of ['sales', 'events', 'next-time', 'closed']) assert.doesNotMatch(await page('/deals/' + p), /class="kpi/, p);
+  assert.deepStrictEqual(names(await page('/deals/sales?show=due')), ['due', 'plain', 'quoted']);
 });

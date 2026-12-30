@@ -125,7 +125,7 @@
 
   <% if (editable) { %><div class="formbar">
     <% if (q.status === 'draft') { %><button class="danger-line" form="deleteQuote"><%= t('删除报价草稿') %></button><% } %>
-    <span class="formbar-btns"><button class="primary"><%= t('保存报价') %></button></span>
+    <span class="formbar-btns"><a class="btn" id="cancelEdit" href="/quotes" data-unsaved="<%= t('报价还有没保存的改动，离开会不见。要继续吗？') %>"><%= t('取消编辑') %></a><button class="primary"><%= t('保存报价') %></button></span>
   </div><% } else { %><p class="muted"><%= t('这张报价已锁定。要改请按「出新版本」。') %></p><% } %>
 </form>
 <% if (editable && q.status === 'draft') { %><form method="post" action="/quotes/<%= q.id %>/delete" id="deleteQuote" onsubmit="return confirm('<%= t('删除这张草稿？') %>')"><%- include('partials/csrf') %></form><% } %>

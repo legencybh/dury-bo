@@ -24,9 +24,9 @@
 %>
 <div class="kpis">
   <a class="kpi k-green" <%- card('') %>><div class="kpi-top"><span><%= t('询问总数') %></span><i><%- icon('inbox') %></i></div><b><%= stats.n %></b><div class="kpi-foot"><small><%= t('本月新增 {n} 笔', { n: stats.newmonth || 0 }) %></small><em><%= t('查看') %> →</em></div></a>
-  <a class="kpi k-orange <%= show === 'quoted' ? 'on' : '' %>" <%- card('quoted') %>><div class="kpi-top"><span><%= t('报价总值') %></span><i><%- icon('wallet') %></i></div><b>RM <%= fmt(stats.amount) %></b><div class="kpi-foot"><small><%= t('{n} 笔询问的最新报价', { n: stats.quoted || 0 }) %></small><em><%= t('查看') %> →</em></div></a>
-  <a class="kpi k-red <%= show === 'due' ? 'on' : '' %>" <%- card('due') %>><div class="kpi-top"><span><%= t('需要跟进') %></span><i><%- icon('bell') %></i></div><b><%= stats.due || 0 %></b><div class="kpi-foot"><small><%= t('跟进日期已到或已过') %></small><em><%= t('查看') %> →</em></div></a>
-  <a class="kpi k-brown <%= show === 'noquote' ? 'on' : '' %>" <%- card('noquote') %>><div class="kpi-top"><span><%= t('等待报价') %></span><i><%- icon('file') %></i></div><b><%= stats.noquote || 0 %></b><div class="kpi-foot"><small><%= t('还在进行、还没报价的询问') %></small><em><%= t('查看') %> →</em></div></a>
+  <a class="kpi k-orange" <%- card('quoted') %>><div class="kpi-top"><span><%= t('报价总值') %></span><i><%- icon('wallet') %></i></div><b>RM <%= fmt(stats.amount) %></b><div class="kpi-foot"><small><%= t('{n} 笔询问的最新报价', { n: stats.quoted || 0 }) %></small><em><%= t('查看') %> →</em></div></a>
+  <a class="kpi k-red" <%- card('due') %>><div class="kpi-top"><span><%= t('需要跟进') %></span><i><%- icon('bell') %></i></div><b><%= stats.due || 0 %></b><div class="kpi-foot"><small><%= t('跟进日期已到或已过') %></small><em><%= t('查看') %> →</em></div></a>
+  <a class="kpi k-brown" <%- card('noquote') %>><div class="kpi-top"><span><%= t('等待报价') %></span><i><%- icon('file') %></i></div><b><%= stats.noquote || 0 %></b><div class="kpi-foot"><small><%= t('还在进行、还没报价的询问') %></small><em><%= t('查看') %> →</em></div></a>
 </div>
 
 <form class="toolbar card" method="get" action="<%= base %>" id="dealSearch">

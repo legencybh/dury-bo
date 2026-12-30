@@ -86,6 +86,8 @@ const ET = require('../lib/eventtime');
 const Mail = require('../lib/mail');
 const Intake = require('../lib/intake');
 const PAGE_SIZE = 10;
+// Stages on the Future Follow Up page: the enquiry did not go ahead.
+const FOLLOW_UP = DEAL_TABS.find((x) => x.key === 'follow_up').stages;
 const SORTS = {
   date: 'COALESCE(d.event_date, \'9999\')', created: 'd.id', amount: 'COALESCE(amount, 0)', company: 'COALESCE(d.company, d.title) COLLATE NOCASE',
   recall: 'CASE WHEN d.stage = \'next_time\' THEN COALESCE(d.recall_date, \'9999\') ELSE \'9999\' END', due: 'due',
@@ -108,8 +110,10 @@ function waNumber(phone) {
 async function dealsPage(req, res, tab, extra = {}) {
   const db = req.db;
   const query = { ...req.query, ...extra };
-  const stage = tab.stages.includes(query.stage) ? query.stage : '';
-  const stages = C.withOldStages(stage ? [stage] : tab.stages);
+  // All Enquiries writes everything on the Future Follow Up page as Cancelled, and its stage filter does the same.
+  const cancelled = tab.key === 'all' && FOLLOW_UP.includes(query.stage);
+  const stage = cancelled ? 'cancelled' : (tab.stages.includes(query.stage) ? query.stage : '');
+  const stages = C.withOldStages(cancelled ? FOLLOW_UP : stage ? [stage] : tab.stages);
   // Clicking a summary card shows the enquiries that card counts. Only All Enquiries has the cards, so
   // an old card link to another page shows that page's full list.
   const show = tab.key === 'all' && CARD_ROWS[query.show] ? query.show : '';
@@ -145,7 +149,7 @@ async function dealsPage(req, res, tab, extra = {}) {
   for (const r of rows) r.wa = waNumber(r.phone);
   const users = await db.all('SELECT id, name FROM users WHERE active = 1 ORDER BY name');
   res.render('deals', {
-    title: tab.label, tab, tabs: DEAL_TABS, rows, stats, show, total, page, pages, pageSize: PAGE_SIZE,
+    title: tab.label, tab, tabs: DEAL_TABS, followUp: FOLLOW_UP, rows, stats, show, total, page, pages, pageSize: PAGE_SIZE,
     stage, q, setting, owner: query.owner === 'me' ? 'me' : owner, from, today, sort, dir: dir.toLowerCase(), users,
   });
 }

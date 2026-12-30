@@ -702,3 +702,6 @@ table.data.grades .refcol { color: var(--muted); font-weight: 400; }
 .event-list tfoot td { background: var(--soft); font-weight: 700; border-top: 2px solid var(--green); }
 .event-list thead th a { display: block; white-space: nowrap; }
 @media (max-width: 560px) { .dash-kpis .kpi-foot em { display: none; } }
+/* Future Follow Up: why the enquiry did not go ahead */
+.deals-table td.why { min-width: 130px; max-width: 200px; overflow-wrap: anywhere; }
+.deals-table .stage, .deals-table .recall-on, .deals-table thead th a { white-space: nowrap; }

@@ -139,6 +139,7 @@
  "尾款": "Balance",
  "改阶段": "Change stage",
  "原因": "Reason",
+ "取消原因": "Cancel Reason",
  "（输单 / 日后回访 / 取消 必选，可多选）": "(required for Lost / Future Follow Up / Cancelled, pick one or more)",
  "回访日期（默认：": "Recall date (default: ",
  "明年同一天前 2 个月": "2 months before the same date next year",

@@ -151,7 +151,7 @@
 
   <div class="formbar">
     <a class="btn" href="<%= deal.id ? '/deals/' + deal.id : '/deals/' + fromTab.path %>"><%= t('取消 Cancel') %></a>
-    <span class="formbar-btns"><% if (canQuote) { %><button><%= t('保存') %></button><button class="primary" name="next" value="quote"><%= t('保存并开报价单') %></button><% } else { %><button class="primary"><%= t('保存') %></button><% } %></span>
+    <span class="formbar-btns"><%# A new enquiry goes straight on to its quotation, so it has no plain Save. %><% if (canQuote) { %><% if (deal.id) { %><button><%= t('保存') %></button><% } %><button class="primary" name="next" value="quote"><%= t('保存并开报价单') %></button><% } else { %><button class="primary"><%= t('保存') %></button><% } %></span>
   </div>
 </form>
 <script src="/static/kind.js?v=<%= v %>"></script>

@@ -95,7 +95,8 @@ test('Save & Create Quotation goes from the enquiry straight to its new quotatio
   const mk = (await app.db.all('SELECT * FROM products')).find((x) => /Musang King/.test(x.name));
 
   let r = await owner.get('/deals/new');
-  assert.match(r.text, /<button>保存<\/button><button class="primary" name="next" value="quote">保存并开报价单<\/button>/, 'Save comes first, so Enter only saves');
+  assert.match(r.text, /<button class="primary" name="next" value="quote">保存并开报价单<\/button>/);
+  assert.doesNotMatch(r.text, /<button[^>]*>保存<\/button>/, 'a new enquiry has one save button');
   const form = { company_name: 'Jimmy Company', contact_name: 'Jimmy', contact_phone: '0123456789', setting: 'instore', pax: '50', pick: [mk.id], ['qty_' + mk.id]: '80' };
   r = await owner.post('/deals', form);
   assert.match(r.location, /^\/deals\/\d+$/, 'plain Save opens the enquiry');
@@ -108,6 +109,8 @@ test('Save & Create Quotation goes from the enquiry straight to its new quotatio
 
   r = await owner.get(`/deals/${id}`);
   assert.match(r.text, /<p><a class="btn primary" href="\/deals\/\d+\/quotes\/new">\+ 开报价单<\/a>/, 'the empty Quotations card has the button');
+  r = await owner.get(`/deals/${id}/edit`);
+  assert.match(r.text, /<button>保存<\/button><button class="primary" name="next" value="quote">保存并开报价单<\/button>/, 'editing can still only save');
   r = await owner.post(`/deals/${id}`, { ...form, next: 'quote' });
   assert.strictEqual(r.location, `/deals/${id}/quotes/new`, 'editing can go on to the quotation too');
 

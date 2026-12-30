@@ -208,7 +208,7 @@ async function formOptions(db) {
   };
 }
 
-// "Save & Create Quotation" goes straight to the new quotation of this enquiry; plain Save opens the enquiry.
+// "Save & Create Quotation" goes straight to the new quotation of this enquiry; plain Save (editing, or no right to quote) opens the enquiry.
 const afterSave = (req, id) => `/deals/${id}${req.body.next === 'quote' && can(req.user, 'quote_edit') ? '/quotes/new' : ''}`;
 
 router.get('/deals/new', requirePerm('crm_edit'), async (req, res) => {

@@ -180,7 +180,7 @@ function readCompany(text, ours) {
 
 // ---------- Choices on the form ----------
 const EVENT_TYPE = [[/annual dinner|年会|周年晚宴/i, 'Annual Dinner'], [/team[\s-]?building|团建/i, 'Team Building'], [/product launch|产品发布/i, 'Product Launch'],
-  [/wedding|婚礼|婚宴/i, 'Wedding'], [/(?:open(?:ing)?|grand opening) ceremony|grand opening|office opening|开幕|开张/i, 'Open Ceremony'], [/birthday|private (?:party|event)|house party|family gathering|生日|家庭聚会/i, 'Private'],
+  [/wedding|婚礼|婚宴/i, 'Wedding'], [/(?:open(?:ing)?|grand opening) ceremony|grand opening|office opening|开幕|开张/i, 'Open Ceremony'], [/birthday|生日/i, 'Birthday'], [/family gathering|家庭聚会/i, 'Family Gathering'], [/private (?:party|event)|house party/i, 'Private'],
   [/corporate|company event|staff (?:appreciation|event|party|gathering)|client appreciation|公司活动|员工活动/i, 'Corporate']];
 const GUEST_TYPE = [[/\bvips?\b|management|directors|贵宾|管理层/i, 'VIP / 管理层'], [/factory|production workers|\bworkers\b|工厂|工人/i, 'Worker / 工厂'], [/foreign(?:ers)?\b|overseas|international (?:clients|guests)|tourists|外国/i, '外国客户'],
   [/\bstaffs?\b|employees|colleagues|team members|员工|同事/i, '一般员工'], [/\bfamily\b|\bfriends\b|relatives|家人|亲友|朋友/i, '家庭亲友']];

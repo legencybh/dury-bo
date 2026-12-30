@@ -26,7 +26,7 @@
   <div class="info-grid cols-4">
     <div class="info"><span><%= t('日期') %></span><b class="big"><%= d(e.event_date) %><%= t('（') %><%= t(wd(e.event_date)) %><%= t('）') %></b></div>
     <div class="info"><span><%= t('时间') %></span><b class="big"><%= e.event_time || '-' %></b><% if (e.assemble_time) { %><em><%= t('集合时间') %> <%= e.assemble_time %></em><% } %></div>
-    <div class="info"><span><%= t('人数') %></span><b class="big"><%= e.pax || '-' %> pax</b><em><%= [t(e.guest_type), e.event_type ? t(e.event_type) : ''].filter(Boolean).join(' · ') %></em></div>
+    <div class="info"><span><%= t('人数') %></span><b class="big"><%= e.pax || '-' %> pax</b><em><%= [t(e.guest_type), t(C.eventTypeName(e.event_type))].filter(Boolean).join(' · ') %></em></div>
     <div class="info"><span><%= t('榴莲') %></span><b class="big"><%= e.durian_kg ? fmt(e.durian_kg) + ' kg' : '-' %></b><% if (e.durian_allowed) { %><em><%= t('可吃榴莲') %>: <%= t(e.durian_allowed) %></em><% } %></div>
     <div class="info"><span><%= t('客户') %></span><b><%= e.company || '-' %></b><% if (e.company_address) { %><em><%= e.company_address %></em><% } %></div>
     <div class="info"><span><%= t('联系人') %></span><b><%= [e.salutation, e.contact].filter(Boolean).join(' ') || '-' %><%= e.position ? t('（') + e.position + t('）') : '' %></b>

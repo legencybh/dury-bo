@@ -29,7 +29,24 @@ const LOST_REASONS = [
 ];
 
 const SOURCES = ['Google', 'WhatsApp', 'Email', '电话', '网站', '介绍', '回头客', 'Facebook/IG', '其他'];
-const EVENT_TYPES = ['Corporate', 'Team Building', 'Annual Dinner', 'Product Launch', 'Wedding', 'Open Ceremony', 'Private', '其他'];
+// A new enquiry starts with one of these groups; it decides which customer details are asked for.
+// The last type of each group is "other": what it is gets typed in and is stored behind it ("Corporate: Charity Gala").
+const EVENT_KINDS = [
+  { key: 'corporate', label: '公司活动', hint: '公司举办的活动', types: ['Annual Dinner', 'Team Building', 'Product Launch', 'Open Ceremony', 'Corporate'],
+    other: 'Corporate', otherLabel: '其他公司活动', example: '例如：慈善晚宴、客户答谢会' },
+  { key: 'personal', label: '私人活动', hint: '家人朋友的私人活动', types: ['Wedding', 'Family Gathering', 'Birthday', 'Private'],
+    other: 'Private', otherLabel: '其他私人活动', example: '例如：宝宝满月、新居入伙' },
+];
+const EVENT_TYPES = EVENT_KINDS.flatMap((k) => k.types);
+// Stored event type -> { type, text }: "Corporate: Charity Gala" -> Corporate + Charity Gala.
+function splitEventType(v) {
+  const m = /^(Corporate|Private): ([\s\S]+)$/.exec(v || '');
+  return m ? { type: m[1], text: m[2] } : { type: v || '', text: '' };
+}
+// What pages show for a stored event type.
+const eventTypeName = (v) => splitEventType(v).text || v || '';
+// 'corporate', 'personal' or '' when the type does not say (no type yet, or the old 其他).
+const eventKind = (v) => (EVENT_KINDS.find((k) => k.types.includes(splitEventType(v).type)) || {}).key || '';
 const SETTINGS_TYPES = [
   { key: 'onsite', label: 'On-Site（客户场地）' },
   { key: 'instore', label: 'In-Store（Alor Store）' },
@@ -79,7 +96,8 @@ const DEAL_TABS = [
 ];
 
 module.exports = {
-  STAGES, STAGE_LABEL, stageNow, withOldStages, PIPELINE_STAGES, DEAL_TABS, WON_STAGES, LOST_REASONS, SOURCES, EVENT_TYPES,
+  STAGES, STAGE_LABEL, stageNow, withOldStages, PIPELINE_STAGES, DEAL_TABS, WON_STAGES, LOST_REASONS, SOURCES, EVENT_KINDS, EVENT_TYPES,
+  splitEventType, eventTypeName, eventKind,
   SETTINGS_TYPES, GUEST_TYPES, SALUTATIONS, DURIAN_ALLOWED, DURIAN_PREFS, REGIONS, COST_GROUPS, TEMPLATES, ROLES,
   STAFF_ROLES, EVENT_STATUS, SUPPLIER_CATS, PAY_TERMS,
 };

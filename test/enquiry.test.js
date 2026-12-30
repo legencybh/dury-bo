@@ -14,10 +14,10 @@ test('enquiry form: customer details, venue and checklist flow into the quote', 
 
   let r = await owner.get('/deals/new');
   assert.strictEqual(r.status, 200);
-  assert.match(r.text, /第 1 步 · 客户详情/);
-  assert.match(r.text, /第 4 步 · 询问来源/);
+  assert.match(r.text, /第 1 步 · 活动类型[\s\S]*第 2 步 · 客户详情/);
+  assert.match(r.text, /第 5 步 · 询问来源/);
   assert.match(r.text, /class="site-foot"/, 'the form has the footer');
-  assert.match(r.text, /name="contact_phone" required/, 'a new enquiry needs the Step 1 fields');
+  assert.match(r.text, /name="contact_phone" required/, 'a new enquiry needs the customer details');
   assert.strictEqual(/水果与甜品[\s\S]*?class="pick-name">([^<]+)</.exec(r.text)[1], 'Fresh Coconut', 'Fresh Coconut is the first fruit option');
   r = await owner.get('/deals/new?from=sales');
   assert.match(r.text, /<span class="sep">›<\/span><a href="\/deals\/sales">洽谈中<\/a>/, 'breadcrumb follows the sub page');
@@ -57,7 +57,7 @@ test('enquiry form: customer details, venue and checklist flow into the quote', 
   assert.match(r.text, /Ms Elvina Ting/);
   assert.match(r.text, /Musang King \(D197\) 10\.43 kg/);
   r = await owner.get(`/deals/${dealId}/edit`);
-  assert.doesNotMatch(r.text, /class="req"| required[ >]/, 'editing an older enquiry does not force the Step 1 fields');
+  assert.doesNotMatch(r.text, /class="req"| required[ >]/, 'editing an older enquiry does not force the customer details');
   assert.match(r.text, /value="10.43"/);
   assert.match(r.text, /type="time" name="event_start" value="20:30"/, 'saved time shows in the Start Time picker');
   assert.match(r.text, /type="time" name="event_end" value="21:30"/);
@@ -114,4 +114,45 @@ test('Save & Create Quotation goes from the enquiry straight to its new quotatio
   assert.match(r.text, /\+ 新报价/);
   r = await owner.get(`/deals/${id}/edit`);
   assert.doesNotMatch(r.text, /保存并开报价单/, 'the enquiry already has a quotation');
+});
+
+test('Corporate or Personal: event types, other events and customer details', async (t) => {
+  const app = await startApp();
+  t.after(app.close);
+  const db = app.db;
+  const u = client(app.base);
+  await u.get('/setup');
+  await u.post('/setup', { name: 'CC', username: 'cc', password: 'secret123' });
+  const ticked = (html) => [...html.matchAll(/name="event_(kind|type)" value="([^"]*)" checked/g)].map((m) => m[2]);
+  const save = async (path, form) => Number((await u.post(path, form)).location.split('/')[2]);
+
+  let r = await u.get('/deals/new');
+  assert.deepStrictEqual(ticked(r.text), [], 'the person chooses first');
+  assert.match(r.text, /name="event_kind" value="personal" required/);
+  assert.doesNotMatch(r.text, /<select name="event_type"/, 'asked once only');
+
+  // A personal event has no company; what "other" is gets saved with the type.
+  const own = await save('/deals', { event_kind: 'personal', event_type: 'Private', event_other: ' Baby\r\nFull Moon ', contact_salutation: 'Ms', contact_name: 'Mei', contact_phone: '012-7654321', contact_email: 'mei@x.com', pax: '40' });
+  const deal = await db.get('SELECT * FROM deals WHERE id = ?', own);
+  assert.strictEqual(deal.event_type, 'Private: Baby Full Moon');
+  assert.strictEqual(deal.company_id, null);
+  assert.strictEqual(deal.title, 'Mei');
+  assert.match((await u.get('/deals/' + own)).text, /<dd>Baby Full Moon<\/dd>/);
+  r = await u.get(`/deals/${own}/edit`);
+  assert.deepStrictEqual(ticked(r.text), ['personal', 'Private']);
+  assert.match(r.text, /name="event_other"[^>]*>Baby Full Moon</);
+  const q = await save(`/deals/${own}/quotes`, { template: 'onsite', pax: '40' });
+  r = await u.get(`/quotes/${q}/customer`);
+  assert.match(r.text, /name="contact_name"/);
+  assert.doesNotMatch(r.text, /name="company_name"|name="contact_position"/, 'no company boxes on Edit Customer either');
+
+  // The text only belongs to "other"; older enquiries are sorted by their type, or else by their customer.
+  const old = await save('/deals', { event_type: 'Wedding', event_other: 'left over', company_name: 'Old Co', contact_name: 'Ali' });
+  assert.strictEqual((await db.get('SELECT event_type FROM deals WHERE id = ?', old)).event_type, 'Wedding');
+  const oldQuote = await save(`/deals/${old}/quotes`, { template: 'onsite', pax: '40' });
+  assert.match((await u.get(`/quotes/${oldQuote}/customer`)).text, /name="company_name"[^>]*value="Old Co"/, 'a company that is already there stays');
+  await db.run(`UPDATE deals SET event_type = '其他' WHERE id = ?`, old);
+  assert.deepStrictEqual(ticked((await u.get(`/deals/${old}/edit`)).text), ['corporate', 'Corporate']);
+  await db.run('UPDATE deals SET event_type = NULL WHERE id = ?', old);
+  assert.deepStrictEqual(ticked((await u.get(`/deals/${old}/edit`)).text), ['corporate']);
 });

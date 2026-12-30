@@ -7,7 +7,7 @@
 <form method="post" action="/quotes/<%= q.id %>/customer" class="enquiry">
   <%- include('partials/csrf') %>
   <section class="card block">
-    <%- include('partials/customer_fields', { company, contact, companies, required: false }) %>
+    <%- include('partials/customer_fields', { company, contact, companies, required: false, personal: C.eventKind(q.deal.event_type) === 'personal' }) %>
   </section>
   <div class="formbar">
     <span class="formbar-btns"><a class="btn" href="/quotes/<%= q.id %>"><%= t('取消 Cancel') %></a><button class="primary"><%= t('保存') %></button></span>

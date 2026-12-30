@@ -96,7 +96,8 @@ test('a new enquiry email fills the form, writes a draft and tells the team, but
   assert.strictEqual(field(r.text, 'event_start'), '19:00');
   assert.strictEqual(field(r.text, 'pax'), '100');
   assert.strictEqual(field(r.text, 'budget'), '12000');
-  assert.match(r.text, /<option value="Annual Dinner" selected>/);
+  assert.match(r.text, /name="event_kind" value="corporate" checked/);
+  assert.match(r.text, /name="event_type" value="Annual Dinner" checked/);
   assert.match(r.text, /<option value="Email" selected>/);
   const cat = await E.catalogue(db);
   const p = (re) => cat.durian.find((x) => re.test(x.name)).id;
@@ -233,4 +234,13 @@ test('"From email" shows only words the customer wrote', async (t) => {
   assert.strictEqual(it.quotes.region, 'Petaling Jaya');
   assert.strictEqual(it.quotes.setting, 'our office');
   for (const q of Object.values(it.quotes)) assert.ok(`${EMAIL} ${HAN.name}`.replace(/\s+/g, ' ').toLowerCase().includes(q.toLowerCase()), q);
+});
+
+test('a wedding is not asked for a company, a position or the type of guests', () => {
+  const cat = { durian: [{ id: 1, name: 'Musang King' }] };
+  const ask = (event_type) => Intake.missing({ fields: { event_type }, items: {} }, cat);
+  const corporateOnly = ['company_name', 'company_address', 'contact_position', 'guest_type'];
+  assert.deepStrictEqual(ask('Annual Dinner').filter((k) => !ask('Wedding').includes(k)), corporateOnly);
+  assert.deepStrictEqual(ask('Birthday'), ask('Wedding'));
+  assert.ok(ask('Wedding').includes('contact_phone'));
 });

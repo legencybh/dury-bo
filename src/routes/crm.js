@@ -86,6 +86,8 @@ const ET = require('../lib/eventtime');
 const Mail = require('../lib/mail');
 const Intake = require('../lib/intake');
 const PAGE_SIZE = 10;
+// Stages on the Future Follow Up page: the enquiry did not go ahead.
+const FOLLOW_UP = DEAL_TABS.find((x) => x.key === 'follow_up').stages;
 const SORTS = {
   date: 'COALESCE(d.event_date, \'9999\')', created: 'd.id', amount: 'COALESCE(amount, 0)', company: 'COALESCE(d.company, d.title) COLLATE NOCASE',
   recall: 'CASE WHEN d.stage = \'next_time\' THEN COALESCE(d.recall_date, \'9999\') ELSE \'9999\' END', due: 'due',
@@ -108,10 +110,13 @@ function waNumber(phone) {
 async function dealsPage(req, res, tab, extra = {}) {
   const db = req.db;
   const query = { ...req.query, ...extra };
-  const stage = tab.stages.includes(query.stage) ? query.stage : '';
-  const stages = C.withOldStages(stage ? [stage] : tab.stages);
-  // Clicking a summary card shows the enquiries that card counts.
-  const show = CARD_ROWS[query.show] ? query.show : '';
+  // All Enquiries writes everything on the Future Follow Up page as Cancelled, and its stage filter does the same.
+  const cancelled = tab.key === 'all' && FOLLOW_UP.includes(query.stage);
+  const stage = cancelled ? 'cancelled' : (tab.stages.includes(query.stage) ? query.stage : '');
+  const stages = C.withOldStages(cancelled ? FOLLOW_UP : stage ? [stage] : tab.stages);
+  // Clicking a summary card shows the enquiries that card counts. Only All Enquiries has the cards, so
+  // an old card link to another page shows that page's full list.
+  const show = tab.key === 'all' && CARD_ROWS[query.show] ? query.show : '';
   const q = str(query.q);
   const setting = ['onsite', 'instore'].includes(query.setting) ? query.setting : '';
   const owner = query.owner === 'me' ? String(req.user.id) : (/^\d+$/.test(query.owner || '') ? query.owner : '');
@@ -144,7 +149,7 @@ async function dealsPage(req, res, tab, extra = {}) {
   for (const r of rows) r.wa = waNumber(r.phone);
   const users = await db.all('SELECT id, name FROM users WHERE active = 1 ORDER BY name');
   res.render('deals', {
-    title: tab.label, tab, tabs: DEAL_TABS, rows, stats, show, total, page, pages, pageSize: PAGE_SIZE,
+    title: tab.label, tab, tabs: DEAL_TABS, followUp: FOLLOW_UP, rows, stats, show, total, page, pages, pageSize: PAGE_SIZE,
     stage, q, setting, owner: query.owner === 'me' ? 'me' : owner, from, today, sort, dir: dir.toLowerCase(), users,
   });
 }
@@ -175,10 +180,17 @@ router.post('/deals/delete', requirePerm('deal_delete'), async (req, res) => {
   res.redirect(/^\/deals(\/[a-z-]+)?(\?[^\s]*)?$/.test(back) ? back : '/deals');
 });
 
+// "Other ..." keeps what the event is behind its type, on one line.
+function eventType(b) {
+  const type = str(b.event_type);
+  const text = String(b.event_other || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+  return text && C.EVENT_KINDS.some((k) => k.other === type) ? `${type}: ${text}` : type;
+}
+
 function dealForm(req) {
   const b = req.body;
   return {
-    title: str(b.title), owner_id: int(b.owner_id) || req.user.id, source: str(b.source), event_type: [str(b.event_type), str(String(b.event_other || '').replace(/\s+/g, ' '))].filter(Boolean).join(': ') || null,
+    title: str(b.title), owner_id: int(b.owner_id) || req.user.id, source: str(b.source), event_type: eventType(b),
     setting: str(b.setting), guest_type: str(b.guest_type),
     enquiry_date: dates.isValidDate(b.enquiry_date) ? b.enquiry_date : dates.today(),
     event_date: dates.isValidDate(b.event_date) ? b.event_date : null, event_date_text: str(b.event_date_text),

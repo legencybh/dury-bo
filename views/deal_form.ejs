@@ -89,10 +89,10 @@
         <% if (settings.min_pax_onsite) { %><span class="hint"><%= t('On-Site 最少') %> <%= settings.min_pax_onsite %> <%= t('pax。') %></span><% } %></label>
       <label><%= t('客群') %> <select name="guest_type"><option value=""><%= t('请选择') %></option><% for (const s of C.GUEST_TYPES) { %><option value="<%= s %>" <%= deal.guest_type === s ? 'selected' : '' %>><%= t(s) %></option><% } %></select></label>
     </div>
-    <div class="grid-form cols-2">
-      <label><%= t('场地可以吃榴莲吗？') %> <select name="durian_allowed"><% for (const s of C.DURIAN_ALLOWED) { %><option value="<%= s %>" <%= (deal.durian_allowed || '还没问') === s ? 'selected' : '' %>><%= t(s) %></option><% } %></select>
+    <div class="grid-form">
+      <label class="wide"><%= t('场地可以吃榴莲吗？') %> <select name="durian_allowed"><% for (const s of C.DURIAN_ALLOWED) { %><option value="<%= s %>" <%= (deal.durian_allowed || '还没问') === s ? 'selected' : '' %>><%= t(s) %></option><% } %></select>
         <span class="hint"><%= t('外场活动一定要先跟场地确认，这是最常丢单的原因。') %></span></label>
-      <label><%= t('预算 (RM)') %> <input name="budget" inputmode="decimal" value="<%= deal.budget || '' %>" placeholder="<%= t('有的话才填') %>"></label>
+      <label class="wide"><%= t('预算 (RM)') %> <input name="budget" inputmode="decimal" value="<%= deal.budget || '' %>" placeholder="<%= t('有的话才填') %>"></label>
     </div>
 
     <div class="block-head sub-part"><span class="badge">2</span><b><%= t('榴莲选择') %></b><em class="chip miss" id="durianMissing" hidden><%= t('顾客还没说') %></em></div>

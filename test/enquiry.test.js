@@ -79,7 +79,8 @@ test('enquiry form: customer details, venue and checklist flow into the quote', 
 
   // New quote: each ticked item becomes a line.
   r = await owner.get(`/deals/${dealId}/quotes/new`);
-  assert.match(r.text, /询问里勾了 <b>2<\/b> 项/);
+  assert.match(r.text, /2 项，数量照询问/);
+  assert.match(r.text, new RegExp(`<a class="btn" href="/deals/${dealId}">取消`), 'Cancel goes back to the enquiry');
   r = await owner.post(`/deals/${dealId}/quotes`, { template: 'onsite', quote_date: dates.today(), pax: '19' });
   const qid = Number(r.location.split('/').pop());
   const lines = await db.all('SELECT description, qty, section FROM quotation_items WHERE quotation_id = ? ORDER BY sort', qid);

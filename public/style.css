@@ -740,3 +740,8 @@ table.data.grades .refcol { color: var(--muted); font-weight: 400; }
 .kind-types .from-note { flex-basis: 100%; }
 /* Durian Unloading Point: keep the line breaks as typed */
 .lines { white-space: pre-line; overflow-wrap: anywhere; }
+/* New Quote: what the quotation starts with (nothing for the Blank template) */
+.start-items { margin-top: 18px; }
+.start-items .hint { margin: 0; }
+@media (max-width: 700px) { .quote-from .info-grid.cols-4 { grid-template-columns: 1fr 1fr; } }
+form:has(select[name=template] option[value=blank]:checked) .start-items { display: none; }

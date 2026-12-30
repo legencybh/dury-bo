@@ -33,5 +33,5 @@ test('Quotations list: view, edit, download, delete; only drafts can be deleted'
   await ops.post('/login', { username: 'ops', password: 'secret123' });
   r = await ops.get('/quotes');
   assert.doesNotMatch(r.text, /\/delete"|icon-btn edit/);
-  for (const [m, p] of [['get', `/quotes/${sent}/email`], ['post', `/quotes/${sent}/email`], ['post', `/quotes/${sent}/whatsapp`], ['post', `/quotes/${ids[0]}/delete`]]) assert.strictEqual((await ops[m](p, m === 'post' ? {} : undefined)).status, 403, p);
+  for (const [m, p] of [['get', `/quotes/${sent}/email`], ['post', `/quotes/${sent}/email`], ['post', `/quotes/${sent}/whatsapp`], ['post', `/quotes/${sent}/send-whatsapp`], ['post', `/quotes/${ids[0]}/delete`]]) assert.strictEqual((await ops[m](p, m === 'post' ? {} : undefined)).status, 403, p);
 });

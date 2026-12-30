@@ -9,7 +9,6 @@
   var paxInput = document.getElementById('pax');
   var rows = Array.prototype.slice.call(form.querySelectorAll('label.pick'));
   var isNew = form.dataset.new === '1';
-  var kgNote = document.getElementById('kgNote');
 
   function pax() { return Number(paxInput.value) || 0; }
   function round2(n) { return Math.round(n * 100) / 100; }
@@ -51,28 +50,6 @@
     else if (k === 'manpower') q.value = manpower() || '';
     else q.value = 1;
   }
-  // Durian Selection: compares the ticked kg with the suggested kg for the guests. A reminder only, it never stops a save.
-  function checkDurians() {
-    var durians = kind('durian');
-    if (!durians.length || !kgNote) return;
-    var picked = durians.filter(function (r) { return box(r).checked; });
-    var need = round2(pax() * kgPerPax);
-    var kg = durianKg();
-    // An even split is rounded to 0.01 kg per durian: 33.33 x 3 is enough for 100.
-    var ok = picked.length > 0 && need > 0 && kg + 0.01 * picked.length >= need;
-    var n1 = function (n) { return Math.round(n * 10) / 10; };
-    var rule = pax() + ' pax × ' + kgPerPax + ' kg';
-    var less = Math.max(0.1, n1(need - kg));
-    var sug = EN ? 'Suggested ' + need + ' kg (' + rule + '). ' : '建议 ' + need + ' kg（' + rule + '）。';
-    var msg;
-    if (!pax()) msg = EN ? 'Suggested ' + kgPerPax + ' kg per pax. Fill in Pax to see the total.' : '建议每人 ' + kgPerPax + ' kg。填了人数，就会算出总数。';
-    else if (!picked.length) msg = sug + (EN ? 'Tick a durian and the kg is filled in for you.' : '勾了榴莲，kg 会自动填好。');
-    else if (!ok) msg = sug + (EN ? 'Now ' + n1(kg) + ' kg, ' + less + ' kg less.' : '现在 ' + n1(kg) + ' kg，少 ' + less + ' kg。');
-    else msg = sug + (EN ? 'Now ' + n1(kg) + ' kg, enough.' : '现在 ' + n1(kg) + ' kg，够了。');
-    if (kgNote.textContent !== msg) kgNote.textContent = msg;
-    kgNote.classList.toggle('ok', ok);
-    kgNote.classList.toggle('short', picked.length > 0 && pax() > 0 && !ok);
-  }
   // New enquiry: one of the two dates is enough, and our own store needs no venue details.
   function required(input, on) {
     input.required = on;
@@ -87,7 +64,6 @@
   }
   function refresh() {
     rows.forEach(function (r) { r.classList.toggle('on', box(r).checked); });
-    checkDurians();
     var man = document.getElementById('manNow');
     if (man) man.textContent = manpower() ? (EN ? 'Suggested now: ' + manpower() + ' people.' : '现在建议 ' + manpower() + ' 人。') : '';
   }

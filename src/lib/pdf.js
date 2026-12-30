@@ -194,13 +194,12 @@ function drawQuote(doc, { q, totals, settings }) {
         no += 1;
         shownNo = no;
       }
-      const free = sec.key === 'C' || !it.amount;
+      const p = priceCells(it);
       row({
         no: shownNo,
-        lines: [{ text: durian ? `- ${it.description}` : it.description }, ...detailLines(it)],
+        lines: [{ text: durian ? `- ${it.description}` : it.description }, ...detailLines(it), ...(p.note ? [{ text: p.note, small: true }] : [])],
         qty: fmtQty(it.qty), unit: it.unit || '',
-        price: free && !it.unit_price ? '-' : fmt(it.unit_price),
-        amount: free && !it.amount ? 'FOC' : fmt(it.amount),
+        price: p.price, amount: p.amount,
       });
     }
   }
@@ -278,4 +277,17 @@ function drawQuote(doc, { q, totals, settings }) {
   return Math.max(fy, sigY + 16);
 }
 
-module.exports = { renderPdf, longDate, logoBuffer };
+// RORO Bin and Cleaner have no fixed price yet (Jimmy, 2026-12-30). Without one they are "to be confirmed", not free.
+// To give one for free, put it in Section C (complimentary).
+const PRICE_LATER = /\bro[\s-]?ro\b|\bcleaners?\b/i;
+
+// What a line shows under Unit Price and Amount.
+function priceCells(it) {
+  if (it.section !== 'C' && !it.unit_price && PRICE_LATER.test(it.description || '')) {
+    return { price: 'TBC', amount: 'TBC', note: 'Price to be confirmed. Not included in the total.' };
+  }
+  const free = it.section === 'C' || !it.amount;
+  return { price: free && !it.unit_price ? '-' : fmt(it.unit_price), amount: free && !it.amount ? 'FOC' : fmt(it.amount) };
+}
+
+module.exports = { renderPdf, priceCells, longDate, logoBuffer };

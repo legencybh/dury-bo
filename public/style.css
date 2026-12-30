@@ -212,8 +212,9 @@ table.cal td.today { outline: 2px solid var(--yellow); outline-offset: -2px; }
 .enquiry .grid-form input, .enquiry .grid-form select { min-height: 38px; }
 .picks { display: flex; flex-direction: column; gap: 8px; }
 .picks.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
-/* Durian Selection: 3 per row; Fruits & Desserts: 4 per row; fewer when there is no room */
+/* Durian Selection and Services: 3 per row; Complimentary Items: 2 per row; Fruits & Desserts: 4 per row; fewer when there is no room */
 .picks.three { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(260px, (100% - 16px) / 3), 1fr)); }
+.picks.two { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(260px, (100% - 8px) / 2), 1fr)); }
 .picks.four { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(215px, (100% - 24px) / 4), 1fr)); }
 label.pick { display: flex; align-items: center; gap: 10px; border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 6px 12px; min-height: 44px; cursor: pointer; }
 label.pick.on { border-color: var(--green); background: #eef5ef; }
@@ -223,7 +224,7 @@ label.pick .pick-qty { width: 72px; }
 label.pick .pick-unit { width: 44px; font-size: 12px; color: #6b6b6b; }
 @media (max-width: 1600px) {
   .picks.three label.pick, .picks.four label.pick { gap: 8px; padding: 6px 10px; }
-  .picks.three .pick .pick-unit, .picks.four .pick .pick-unit { width: 28px; }
+  .picks.three .pick .pick-unit, .picks.four .pick .pick-unit { width: 28px; } .picks.services .pick .pick-unit { width: 40px; }
   .picks.four label.pick { gap: 7px; } .picks.four .pick .pick-qty { width: 54px; padding: 6px; }
 }
 .enquiry textarea { margin-bottom: 4px; }
@@ -455,7 +456,7 @@ html[data-theme="dark"] table.data.deals-table tbody tr:hover td { background: #
 /* Enquiry form: save bar at the end of the form (not sticky), Cancel then Save on the right */
 .formbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 22px 0 6px; padding-top: 16px; border-top: 1px solid var(--line); }
 .formbar-btns { display: flex; flex-wrap: wrap; gap: 10px; margin-left: auto; }
-.formbar-btns .btn, .formbar-btns button { padding: 10px 26px; font-size: 15px; }
+.formbar > .btn, .formbar-btns .btn, .formbar-btns button { padding: 10px 26px; font-size: 15px; }
 
 /* Enquiry form Step 2: company name and address full width; contact fields two per row (50% each) */
 .grid-form.contact-row { grid-template-columns: 1fr 1fr; margin-top: 10px; }
@@ -720,6 +721,11 @@ table.data.grades .refcol { color: var(--muted); font-weight: 400; }
 .kind b { display: block; font-size: 15px; } .kind em { font-style: normal; font-size: 13px; color: var(--muted); }
 .kind:has(input:checked) { border-color: var(--green); background: var(--tint); }
 .kind-types { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.types-head { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 14px; }
+.types-label { font-weight: 600; color: var(--green); }
+.types-error { font-weight: 600; color: var(--red); }
+.kind-types.bad .type-pill span { border-color: var(--red); }
+.type-pill input { scroll-margin: 160px; }
 .type-pill { position: relative; }
 .type-pill input { position: absolute; opacity: 0; }
 .type-pill span { display: block; border: 1px solid var(--line); border-radius: 99px; padding: 8px 16px; font-size: 14px; cursor: pointer; }

@@ -32,9 +32,9 @@ const SOURCES = ['Google', 'WhatsApp', 'Email', '电话', '网站', '介绍', '�
 // A new enquiry starts with one of these groups; it decides which customer details are asked for.
 // The last type of each group is "other": what it is gets typed in and is stored behind it ("Corporate: Charity Gala").
 const EVENT_KINDS = [
-  { key: 'corporate', label: '公司活动', hint: '公司举办的活动', types: ['Annual Dinner', 'Team Building', 'Product Launch', 'Open Ceremony', 'Corporate'],
+  { key: 'corporate', label: '公司活动', typesLabel: '公司活动种类', hint: '公司举办的活动', types: ['Annual Dinner', 'Team Building', 'Product Launch', 'Open Ceremony', 'Corporate'],
     other: 'Corporate', otherLabel: '其他公司活动', example: '例如：慈善晚宴、客户答谢会' },
-  { key: 'personal', label: '私人活动', hint: '家人朋友的私人活动', types: ['Wedding', 'Family Gathering', 'Birthday', 'Private'],
+  { key: 'personal', label: '私人活动', typesLabel: '私人活动种类', hint: '家人朋友的私人活动', types: ['Wedding', 'Family Gathering', 'Birthday', 'Private'],
     other: 'Private', otherLabel: '其他私人活动', example: '例如：宝宝满月、新居入伙' },
 ];
 const EVENT_TYPES = EVENT_KINDS.flatMap((k) => k.types);

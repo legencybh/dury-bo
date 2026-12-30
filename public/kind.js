@@ -28,8 +28,12 @@
     toggle(other, on);
     if (on) other.querySelector('textarea').placeholder = r.dataset.other;
   }
+  // Saved without choosing the type: a red message beside the label, until one is chosen.
+  function typeError(set, on) { set.classList.toggle('bad', on); set.querySelector('.types-error').hidden = !on; }
+  sets.forEach(function (set) { set.addEventListener('invalid', function () { typeError(set, true); }, true); });
   function show() {
     var k = kind();
+    sets.forEach(function (set) { typeError(set, false); });
     later.forEach(function (el) { el.hidden = !k; });
     corp.forEach(function (el) { toggle(el, k !== 'personal' || keepCompany); });
     sets.forEach(function (el) { toggle(el, el.dataset.kindTypes === k); });
@@ -43,7 +47,7 @@
   guest.addEventListener('change', function () { guest.dataset.auto = ''; });
   form.addEventListener('change', function (e) {
     if (e.target.name === 'event_kind') { keepCompany = false; show(); fillGuest(); }
-    else if (e.target.name === 'event_type') showOther();
+    else if (e.target.name === 'event_type') { sets.forEach(function (set) { typeError(set, false); }); showOther(); }
   });
   show();
   if (isNew) fillGuest();

@@ -15,8 +15,7 @@
 <%= form.body || '' %></textarea></label>
   </div>
   <div class="formbar">
-    <span class="hint"><a href="/email"><%= t('取消 Cancel') %></a></span>
-    <span class="formbar-btns"><button class="primary" <%= ready ? '' : 'disabled' %>><%= t('发送') %></button></span>
+    <span class="formbar-btns"><a class="btn" href="/email"><%= t('取消 Cancel') %></a><button class="primary" <%= ready ? '' : 'disabled' %>><%= t('发送') %></button></span>
   </div>
 </form>
 <script>

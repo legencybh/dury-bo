@@ -2,11 +2,12 @@
 <%- include('partials/pagehead', { crumbs: [[t('提醒 Follow-up')]], heading: t('提醒 Follow-up'), desc: t('每个询问要跟进的事，按日期排好。做完按「完成」，没空就「延后」。'), actions: '' }) %>
 <nav class="tabs"><a href="?<%= mine ? 'mine=1' : '' %>" class="<%= !show ? 'on' : '' %>"><%= t('待办') %></a><a href="?show=done<%= mine ? '&mine=1' : '' %>" class="<%= show ? 'on' : '' %>"><%= t('已完成') %></a>
   <span class="tabs-note"><a href="?mine=<%= mine ? '' : '1' %><%= show ? '&show=done' : '' %>"><%= mine ? t('看全部人') : t('只看我的') %></a></span></nav>
-<table class="data">
-  <thead><tr><th><%= t('日期') %></th><th><%= t('询问') %></th><th><%= t('要做什么') %></th><th><%= t('负责人') %></th><th></th></tr></thead>
+<div class="tablecard">
+<table class="data todo-table">
+  <thead><tr><th><%= t('日期') %></th><th><%= t('询问') %></th><th><%= t('要做什么') %></th><th><%= t('负责人') %></th><th><%= t('操作') %></th></tr></thead>
   <tbody>
   <% for (const r of rows) { %>
-    <tr class="<%= !show && r.due_date < today ? 'overdue' : '' %>"><td><%= d(r.due_date) %></td>
+    <tr class="<%= !show && r.due_date < today ? 'late' : '' %>"><td class="day"><%= d(r.due_date) %></td>
       <td><% if (r.deal_id) { %><a href="/deals/<%= r.deal_id %>"><%= r.deal %></a><% } else if (/^\/email\//.test(r.href) && can('crm_edit')) { %><a href="<%= r.href %>"><%= t('打开邮件') %></a><% } %></td><td><%= t(r.title) %></td><td><%= r.owner || '' %></td>
       <td><% if (!show) { %>
         <form method="post" action="/reminders/<%= r.id %>/done" class="inline-form"><%- include('partials/csrf') %><input name="note" placeholder="<%= t('结果（可空）') %>" size="14"><button class="small"><%= t('完成') %></button></form>
@@ -16,4 +17,5 @@
   <% if (!rows.length) { %><tr><td colspan="5" class="muted"><%= t('没有。') %></td></tr><% } %>
   </tbody>
 </table>
+</div>
 <%- include('partials/footer') %>

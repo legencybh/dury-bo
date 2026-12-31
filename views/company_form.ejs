@@ -1,5 +1,5 @@
 <%- include('partials/header') %>
-<h1><%= t(title) %></h1>
+<%- include('partials/pagehead', { crumbs: [[t('客户 Customers'), '/companies'], ...(c.id ? [[c.name, '/companies/' + c.id]] : []), [t(title)]], heading: t(title) }) %>
 <form method="post" action="<%= c.id ? '/companies/' + c.id : '/companies' %>" class="card grid-form">
   <%- include('partials/csrf') %>
   <label class="wide"><%= t('公司 / 客户名 *') %> <input name="name" value="<%= c.name || '' %>" required></label>
@@ -9,6 +9,6 @@
   <label><%= t('标签（逗号分开：VIP, 回头客, Corporate, Wedding, Agency…）') %> <input name="tags" value="<%= c.tags || '' %>"></label>
   <label class="wide"><%= t('地址') %> <textarea name="address" rows="2"><%= c.address || '' %></textarea></label>
   <label class="wide"><%= t('备注') %> <textarea name="notes" rows="3"><%= c.notes || '' %></textarea></label>
-  <div class="wide"><button class="primary"><%= t('保存') %></button></div>
+  <div class="wide formbar"><span class="formbar-btns"><a class="btn" href="<%= c.id ? '/companies/' + c.id : '/companies' %>"><%= t('取消 Cancel') %></a><button class="primary"><%= t('保存') %></button></span></div>
 </form>
 <%- include('partials/footer') %>

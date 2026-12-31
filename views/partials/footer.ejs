@@ -3,7 +3,9 @@
   // "AGRO TECH ASIA SDN BHD" -> "Agro Tech Asia Sdn Bhd"; the year follows today's date (Malaysia time).
   const coName = String(settings.company_name || 'Dury Dury').toLowerCase().replace(/(^|[\s(\-\/])([a-z])/g, (m, a, b) => a + b.toUpperCase());
 %>
-<footer class="site-foot">© <%= today.slice(0, 4) %> <%= coName %></footer>
+<footer class="site-foot"><span>© <%= today.slice(0, 4) %> <%= coName %></span>
+  <%# The DropX Admin licence asks for this credit, with its link, on every page. %>
+  <span><%= lang === 'en' ? 'Template designed & developed by' : '界面模板设计与开发：' %> <a href="https://datadropx.net" target="_blank" rel="noopener">DataDropX</a></span></footer>
 <% if (user) { %></div><% } %>
 <script src="/static/pw.js?v=<%= v %>"></script>
 <% if (user) { %><script src="/static/layout.js?v=<%= v %>"></script><% } %>

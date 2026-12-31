@@ -133,6 +133,12 @@
     document.querySelectorAll('a[data-unsaved]').forEach(function (a) {
       a.addEventListener('click', function (e) { if (dirty && !confirm(a.dataset.unsaved)) e.preventDefault(); });
     });
+    // WhatsApp opens in a new tab; this page then shows the quotation as sent.
+    var wa = document.getElementById('sendWhatsapp');
+    if (wa) wa.addEventListener('submit', function (e) {
+      if (dirty && !confirm(wa.dataset.unsaved)) return e.preventDefault();
+      setTimeout(function () { location.reload(); }, 1500);
+    });
     document.getElementById('picker').addEventListener('change', function () {
       var v = this.value;
       this.value = '';

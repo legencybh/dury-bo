@@ -10,7 +10,7 @@ const Q = require('../lib/quote');
 const R = require('../lib/reminders');
 const Mail = require('../lib/mail');
 const { round2, fmt } = require('../lib/money');
-const { quoteEmail, quoteNotice } = require('../lib/quotemail');
+const { quoteEmail, quoteNotice, quoteWhatsapp } = require('../lib/quotemail');
 const { setStage, logActivity, acceptQuote, quoteLabel, resolveCustomer } = require('../services');
 const { renderPdf } = require('../lib/pdf');
 const { dealPayments } = require('../services');
@@ -255,6 +255,11 @@ function sharePath(q) {
   return q.share_token ? `/q/${Q.displayNumber(q)}-${linkKey(q.share_token)}` : null;
 }
 
+async function customerLink(req, q) {
+  await shareToken(req.db, q);
+  return `${req.protocol}://${req.get('host')}${sharePath(q)}`;
+}
+
 async function findShared(db, code) {
   // Links sent before the quotation number was in the link: the token alone.
   if (code.length >= 20) {
@@ -277,7 +282,7 @@ router.post('/quotes/:id/send', requirePerm('quote_edit'), async (req, res) => {
 });
 
 // ---------- Send Quotation: by email with the PDF attached, then a WhatsApp message asking the customer to check it ----------
-// The quotation itself never goes out on WhatsApp (owner, 2026-12-30): the email in Sent is the proof that we sent it.
+// Email is the main way: the email in Sent is the proof that we sent it. Sending the link on WhatsApp is kept beside it (2026-12-30).
 // The email's Message-ID starts with quote-<id>, which is how a quotation finds its own emails.
 async function lastEmail(db, quoteId) {
   const m = await db.get(`SELECT m.*, u.name sender FROM messages m LEFT JOIN users u ON u.id = m.sent_by
@@ -301,9 +306,7 @@ async function emailPage(req, res, q, form, error) {
 router.get('/quotes/:id/email', requirePerm('quote_edit'), async (req, res) => {
   const q = await openQuote(req, res);
   if (!q) return;
-  await shareToken(req.db, q);
-  const link = `${req.protocol}://${req.get('host')}${sharePath(q)}`;
-  await emailPage(req, res, q, { id: crypto.randomBytes(16).toString('hex'), to: q.deal.email || '', cc: '', ...quoteEmail(q, link, req.user, req.settings) });
+  await emailPage(req, res, q, { id: crypto.randomBytes(16).toString('hex'), to: q.deal.email || '', cc: '', ...quoteEmail(q, await customerLink(req, q), req.user, req.settings) });
 });
 
 const sending = new Set();
@@ -338,6 +341,16 @@ router.post('/quotes/:id/email', requirePerm('quote_edit'), async (req, res) => 
   if (q.deal.contact_id && !q.deal.email) await db.run(`UPDATE contacts SET email = ? WHERE id = ? AND COALESCE(email, '') = ''`, got[0].address, q.deal.contact_id);
   if (!refused.length) req.flash('ok', req.t('报价已寄给 {x}。', { x: got.map((p) => p.address).join(', ') }));
   res.redirect(`/quotes/${q.id}?notify=1`);
+});
+
+// Send the quotation on WhatsApp: open the chat with the message and the PDF link, and record the quotation as sent.
+// WhatsApp only opens with the text in it; staff can still change it there, and press send.
+router.post('/quotes/:id/send-whatsapp', requirePerm('quote_edit'), async (req, res) => {
+  const q = await openQuote(req, res);
+  if (!q) return;
+  const text = quoteWhatsapp(q, await customerLink(req, q), req.user);
+  await markSent(req.db, req.settings, q, req.user, 'WhatsApp');
+  res.redirect(`https://wa.me/${waPhone(q.deal.phone)}?text=${encodeURIComponent(text)}`);
 });
 
 // Open WhatsApp with the message that asks the customer to check their email. No quotation and no link in it.
@@ -452,6 +465,8 @@ async function publicPdf(req, res) {
 
 module.exports = router;
 module.exports.publicPdf = publicPdf;
+module.exports.loadQuote = loadQuote;
+module.exports.pdfBuffer = pdfBuffer;
 module.exports.createQuote = createQuote;
 module.exports.waPhone = waPhone;
 module.exports.shareToken = shareToken;

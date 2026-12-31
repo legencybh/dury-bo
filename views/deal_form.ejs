@@ -121,9 +121,10 @@
   <section class="card block">
     <div class="block-head"><span class="badge">1</span><b><%= t('服务') %></b></div>
     <div class="picks three services">
-      <% for (const p of cat.service) { %><%- itemRow(p, { kind: /Manpower/i.test(p.name) ? 'manpower' : '' }) %><% } %>
+      <% for (const p of cat.service) { %><%- itemRow(p, { kind: /Manpower/i.test(p.name) ? 'manpower' : /^Cleaner/i.test(p.name) ? 'cleaner' : '' }) %><% } %>
     </div>
     <p class="hint" id="manHint"><%= t('Event Manpower 按人数和榴莲 kg 自动算：刀手（每人最多') %> <%= settings.cutter_max_kg %> <%= t('kg）+ Service Crew（每') %> <%= settings.crew_pax_per_person %> <%= t('pax 1 人）+ 1 位 PIC。') %><span id="manNow"></span></p>
+    <% if (cat.service.some((p) => /^Cleaner/i.test(p.name))) { %><p class="hint" id="cleanNote"><%= t('建议：1000 人需要 2-3 位 Cleaner。') %></p><% } %>
 
     <div class="block-head sub-part"><span class="badge">2</span><b><%= t('免费项目') %></b></div>
     <div class="picks two">

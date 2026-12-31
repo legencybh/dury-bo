@@ -5,8 +5,8 @@
    Its licence asks for the DataDropX credit in the page footer: keep that line. */
 
 @font-face { font-family: "Geist"; src: url("fonts/geist-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
-:root { --ring: color-mix(in srgb, var(--green) 28%, transparent); --wash: color-mix(in srgb, var(--green) 9%, var(--card)); --head: color-mix(in srgb, var(--soft) 55%, var(--card)); --thead: #dcebdf; --thead-text: #24572f; }
-html[data-theme="dark"] { --thead: #24503f; --thead-text: #d5f2de; }
+:root { --ring: color-mix(in srgb, var(--green) 28%, transparent); --wash: color-mix(in srgb, var(--green) 9%, var(--card)); --head: color-mix(in srgb, var(--soft) 55%, var(--card)); --thead: #dcebdf; --thead-text: #24572f; --stripe: #f1f4f7; --rowhover: #e9f3eb; }
+html[data-theme="dark"] { --thead: #24503f; --thead-text: #d5f2de; --stripe: #263449; --rowhover: #28443f; }
 html[data-theme="dark"] { --wash: color-mix(in srgb, var(--green) 26%, var(--card)); }
 body { font-family: Geist, Inter, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", Roboto, sans-serif; }
 main { padding: 24px 24px 40px; }
@@ -130,7 +130,11 @@ table.data th { background: var(--thead); color: var(--thead-text); font-size: 1
 table.data td { padding: 12px 16px; border-bottom: 1px solid var(--line); }
 table.data td, table.data.deals-table td { background: transparent; }
 table.data tbody tr { transition: background-color .15s; }
-table.data tbody tr:hover td { background: var(--head); }
+/* Every second row is shaded. The colour sits on the row, so cells with a colour of their own keep it. */
+table.data tbody tr:nth-child(even) { background: var(--stripe); }
+table.data tbody:has(> tr:first-child > th) > tr:nth-child(even) { background: none; }
+table.data tbody:has(> tr:first-child > th) > tr:nth-child(odd) { background: var(--stripe); }
+table.data tbody tr:hover td { background: var(--rowhover); }
 table.data th a:hover { color: var(--text); }
 table.data.grades th.refcol { color: var(--thead-text); font-weight: 600; }
 table.data.compact th, table.data.compact td { padding: 9px 12px; }
@@ -144,7 +148,7 @@ table.data th.act, table.data td.act, .deals-table th.act, .deals-table td.act {
 .deals-table tbody tr.sel td, .deals-table tbody tr.sel:hover td, html[data-theme="dark"] .deals-table tbody tr.sel td { background: var(--wash); }
 tr.overdue td, .overdue, tr.bad td, table.data tbody tr.bad:hover td { background: var(--warn-bg); }
 table.data tbody tr.unread td { background: var(--wash); } table.data tbody tr.unread:hover td { background: var(--soft); }
-html[data-theme="dark"] table.data tbody tr.unread td { background: var(--wash); }
+html[data-theme="dark"] table.data tbody tr.unread td { background: color-mix(in srgb, var(--green) 13%, var(--card)); }
 table.data tbody tr.unread td:first-child { box-shadow: inset 3px 0 0 var(--green); }
 .event-list tfoot td { background: var(--head); border-top: 1px solid var(--line); font-weight: 600; }
 table.items th, table.items td { padding-left: 10px; padding-right: 10px; }

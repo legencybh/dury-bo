@@ -5,6 +5,7 @@ const { requirePerm, can } = require('../app');
 const { DEFAULT_SETTINGS } = require('../db');
 const { str, num, int } = require('../util');
 const dates = require('../lib/dates');
+const Backup = require('../lib/backup');
 
 const router = express.Router();
 
@@ -21,7 +22,9 @@ router.get('/settings', requirePerm('settings'), async (req, res) => {
   const mailCron = `curl -s "${cronUrl.replace('/cron/push', '/cron/mail')}" > /dev/null`;
   const wa = await require('../lib/wacloud').getWaSettings(req.db);
   const waUrl = `https://${req.get('host')}/webhooks/whatsapp`;
-  res.render('settings', { title: '设定 Settings', users, moneySettings: MONEY_SETTINGS, pushDevices, cronCmd: `curl -s "${cronUrl}" > /dev/null`, mail, mailCron, wa, waUrl });
+  res.render('settings', { title: '设定 Settings', users, moneySettings: MONEY_SETTINGS, pushDevices, cronCmd: `curl -s "${cronUrl}" > /dev/null`, mail, mailCron, wa, waUrl,
+    backupScript: can(req.user, 'backup') && Backup.isFile(req.db) ? await Backup.script(req.db) : null,
+    backupFiles: (await req.db.get('SELECT COUNT(*) c FROM backup_files')).c });
 });
 
 router.post('/settings', requirePerm('settings'), async (req, res) => {
@@ -105,6 +108,51 @@ router.get('/backup', requirePerm('backup'), async (req, res) => {
   for (const t of tables) dump.tables[t] = await req.db.all(`SELECT * FROM ${t}`);
   res.setHeader('Content-Disposition', `attachment; filename="dury-backup-${dates.today()}.json"`);
   res.json(dump);
+});
+
+// The whole database in one compressed file, invoice PDFs and slips included: the same file that goes to Google Drive.
+router.get('/backup/full', requirePerm('backup'), async (req, res) => {
+  if (!Backup.isFile(req.db)) return res.redirect('/backup');
+  const data = await Backup.snapshot(req.db);
+  res.setHeader('Content-Disposition', `attachment; filename="dury-bo-${Backup.stamp(new Date())}.db.gz"`);
+  res.type('application/gzip').send(data);
+});
+
+// The Excel summary that goes to Google Drive with the backup.
+router.get('/backup/excel', requirePerm('backup'), async (req, res) => {
+  const data = await require('../lib/summary').summary(req.db);
+  res.setHeader('Content-Disposition', `attachment; filename="dury-bo-summary-${dates.today()}.xlsx"`);
+  res.type('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet').send(data);
+});
+
+const backupResult = (req, r) => {
+  if (r.excelError) req.flash('error', req.t('备份好了，但是 Excel 没有存到：{e}', { e: r.excelError }));
+  else if (r.ok) req.flash('ok', '备份好了，已经放进你的 Google Drive。');
+  else req.flash('error', r.skipped ? '请先填好 Google 脚本网址。' : req.t('备份失败：{e}', { e: req.t(r.error) }));
+};
+
+async function backupNow(req) {
+  backupResult(req, await Backup.run(req.db));
+  // The PDFs can take minutes the first time: they go up in the background.
+  Backup.syncFiles(req.db).catch((e) => console.error('backup files', e.message));
+}
+
+// Save the owner's Google script address and make the first backup at once. Empty = switch off.
+router.post('/settings/backup', requirePerm('backup'), async (req, res) => {
+  const url = str(req.body.backup_url) || '';
+  if (url && !Backup.URL_OK.test(url)) {
+    req.flash('error', '网址不对：要 https://script.google.com/ 开头、/exec 结尾的那个。');
+    return res.redirect('/settings#backup');
+  }
+  await Backup.connect(req.db, url);
+  if (!url) req.flash('ok', 'Google Drive 备份已关掉。');
+  else await backupNow(req);
+  res.redirect('/settings#backup');
+});
+
+router.post('/settings/backup/run', requirePerm('backup'), async (req, res) => {
+  await backupNow(req);
+  res.redirect('/settings#backup');
 });
 
 module.exports = router;

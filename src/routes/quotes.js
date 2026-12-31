@@ -465,6 +465,8 @@ async function publicPdf(req, res) {
 
 module.exports = router;
 module.exports.publicPdf = publicPdf;
+module.exports.loadQuote = loadQuote;
+module.exports.pdfBuffer = pdfBuffer;
 module.exports.createQuote = createQuote;
 module.exports.waPhone = waPhone;
 module.exports.shareToken = shareToken;

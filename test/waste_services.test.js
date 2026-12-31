@@ -7,6 +7,7 @@ const path = require('node:path');
 const { startApp, client } = require('./helpers');
 const { open } = require('../src/db');
 const { catalogue } = require('../src/lib/enquiry');
+const { priceCells } = require('../src/lib/pdf');
 const { readEmail } = require('../src/lib/mailread');
 
 test('RORO Bin (2 ft) and Cleaner are services on the enquiry and go to the quotation', async (t) => {
@@ -53,4 +54,18 @@ test('an existing database gets the two services once, and keeps its own', async
   db = await open(url);
   assert.deepStrictEqual(await names(db), ['Roro bin 2ft 450']);
   db.close();
+});
+
+test('quotation PDF: RORO Bin and Cleaner without a price are to be confirmed, free items stay FOC', () => {
+  const cells = (section, description, qty, unit_price) => priceCells({ section, description, qty, unit_price, amount: qty * unit_price });
+  for (const name of ['RORO Bin (2 ft)', 'Cleaner']) {
+    const c = cells('B', name, 2, 0);
+    assert.deepStrictEqual([c.price, c.amount], ['TBC', 'TBC']);
+    assert.match(c.note, /Not included in the total/);
+    assert.deepStrictEqual(cells('B', name, 2, 80), { price: '80.00', amount: '160.00' });
+    assert.deepStrictEqual(cells('C', name, 2, 0), { price: '-', amount: 'FOC' }, 'given for free on purpose');
+  }
+  assert.deepStrictEqual(cells('C', 'Mineral Water', 40, 0), { price: '-', amount: 'FOC' });
+  assert.deepStrictEqual(cells('B', 'Event Space Decoration', 1, 0), { price: '-', amount: 'FOC' }, 'other services are as before');
+  assert.deepStrictEqual(cells('A', 'Musang King (D197)', 10, 68), { price: '68.00', amount: '680.00' });
 });

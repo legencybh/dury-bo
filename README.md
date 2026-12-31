@@ -31,7 +31,7 @@ Environment variables:
 
 ## Free hosting
 
-`render.yaml` deploys a free Render web service; data lives in a free Turso database. Owner can download a JSON backup in 设定; `scripts/restore.js` loads it into an empty database.
+`render.yaml` deploys a free Render web service; data lives in a free Turso database. `/backup` gives a JSON backup; `scripts/restore.js` loads it into an empty database. On a host with a local database file, 设定 › Google Drive 备份 saves a full copy every day (`src/lib/backup.js`).
 
 ## Business rules (editable in 设定 / Settings)
 

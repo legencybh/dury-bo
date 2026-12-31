@@ -146,6 +146,11 @@ test('full enquiry → quote → event → payment flow with roles', async (t) =
   // Calendar shows the event.
   r = await owner.get(`/events?month=${eventDate.slice(0, 7)}`);
   assert.match(r.text, /Swiss Re/);
+  // One week label per row, from 1 in every month; no row that is all next month (February 2027 is exactly 4 weeks).
+  for (const [month, n] of [['2026-12', 5], ['2027-02', 4], ['2026-08', 6]]) {
+    r = await owner.get(`/events?month=${month}`);
+    assert.deepStrictEqual(r.text.match(/第 \d 周/g), Array.from({ length: n }, (_, i) => `第 ${i + 1} 周`));
+  }
 
   // Payments, event done -> Closed-Paid.
   await owner.get(`/deals/${dealId}`);

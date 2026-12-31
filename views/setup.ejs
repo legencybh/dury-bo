@@ -1,8 +1,7 @@
 <%- include('partials/header') %>
-<div class="card narrow">
-  <div class="right"><%- include('partials/lang') %></div>
-  <h1><%= t('欢迎使用 Dury BO') %></h1>
-  <p><%= t('第一次使用：先开一个') %> <b>Owner</b> <%= t('账号（老板用，可以看成本和毛利，可以开其他人的账号）。') %></p>
+<div class="card auth">
+  <div class="auth-lang"><%- include('partials/lang') %></div>
+  <div class="auth-head"><img src="/static/logo.png?v=<%= v %>" alt="Dury Dury"><h1><%= t('欢迎使用 Dury BO') %></h1><p><%= t('第一次使用：先开一个') %> <b>Owner</b> <%= t('账号（老板用，可以看成本和毛利，可以开其他人的账号）。') %></p></div>
   <% if (error) { %><div class="flash error"><%= t(error) %></div><% } %>
   <form method="post" action="/setup" class="stack">
     <%- include('partials/csrf') %>

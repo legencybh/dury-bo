@@ -14,9 +14,8 @@
       <span class="hint"><%= t('寄出时会自动附上顾客的原邮件。') %></span></label>
   </div>
   <div class="formbar">
-    <span class="hint"><a href="/email/<%= m.id %>"><%= t('取消 Cancel') %></a></span>
     <%# Save draft is first, so pressing Enter in the subject never sends. %>
-    <span class="formbar-btns"><button class="btn" name="action" value="save"><%= t('保存草稿') %></button><button class="primary" name="action" value="send"><%= t('发送') %></button></span>
+    <span class="formbar-btns"><a class="btn" href="/email/<%= m.id %>"><%= t('取消 Cancel') %></a><button class="btn" name="action" value="save"><%= t('保存草稿') %></button><button class="primary" name="action" value="send"><%= t('发送') %></button></span>
   </div>
 </form>
 <details class="card block"><summary><b><%= t('顾客的原邮件') %></b></summary><div class="mail-text"><%- bodyHtml %></div></details>

@@ -28,7 +28,7 @@
 <% if (canEdit) { %>
 <div class="actionbar">
   <a class="btn primary" href="/suppliers/new"><%= t('+ 新供应商') %></a>
-  <button type="button" class="btn danger" id="bulkDelBtn" disabled><%= t('- 删除') %> <span id="selCount"></span></button>
+  <button type="button" class="btn danger" id="bulkDelBtn" disabled><%- icon('trash') %> <%= t('删除') %> <span id="selCount"></span></button>
 </div>
 <% } %>
 

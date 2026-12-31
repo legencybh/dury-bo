@@ -267,7 +267,7 @@ table.cal th { padding: 9px 0; border-radius: 8px; background: var(--thead); fon
 table.cal th.wkend { background: var(--cal-headend); color: var(--cal-headend-text); }
 table.cal th.wk { width: 68px; }
 table.cal tbody th.wk { background: var(--cal-week); color: var(--cal-week-text); font-size: 12px; letter-spacing: 0; text-transform: none; text-align: center; vertical-align: middle; }
-table.cal tbody th.wk.now { background: var(--thead); color: var(--thead-text); }
+table.cal tbody th.wk.now { background: var(--brown); color: #fff; font-size: 14px; font-weight: 700; }
 table.cal td { height: 100px; padding: 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--cal-day); transition: border-color .15s, box-shadow .15s; }
 table.cal td.wkend { background: var(--cal-end); }
 table.cal td.other { border-color: transparent; background: var(--cal-out); }
@@ -324,6 +324,6 @@ body.plain:has(.auth) .site-foot { justify-content: center; gap: 4px 24px; }
 }
 @media (max-width: 700px) { .cal-wrap { padding: 4px; overflow-x: auto; } table.cal { min-width: 700px; border-spacing: 3px; } table.cal td { height: 76px; }
   /* The week label stays in view while the days scroll sideways */
-  table.cal th.wk { position: sticky; left: 0; z-index: 1; width: 56px; box-shadow: 0 0 0 3px var(--cal-tray), -6px 0 0 3px var(--cal-tray); } }
+  table.cal th.wk { position: sticky; left: 0; z-index: 1; width: 56px; box-shadow: 0 0 0 3px var(--cal-tray), -6px 0 0 3px var(--cal-tray); } table.cal tbody th.wk.now { font-size: 13px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .01ms !important; } }
 .mail-file { flex-wrap: wrap; } .mail-file a { overflow-wrap: anywhere; }

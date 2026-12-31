@@ -34,4 +34,12 @@ function waPhone(phone) {
   return p;
 }
 
-module.exports = { waPhone, num, str, list, int };
+// Which page of a list to show: ?page= kept between 1 and the last page.
+const PAGE_SIZE = 10;
+function paging(wanted, total, pageSize = PAGE_SIZE) {
+  const pages = Math.max(1, Math.ceil(total / pageSize));
+  const page = Math.min(pages, Math.max(1, int(wanted) || 1));
+  return { total, page, pages, pageSize, offset: (page - 1) * pageSize };
+}
+
+module.exports = { paging, waPhone, num, str, list, int };

@@ -26,5 +26,6 @@
   <% } %>
   </tbody>
 </table>
+<%- include('partials/pager', { total, page, pages, pageSize, href: (n) => (sent ? '/email/sent' : '/email') + '?page=' + n }) %>
 </div>
 <%- include('partials/footer') %>

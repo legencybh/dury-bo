@@ -65,11 +65,7 @@
   <% if (!rows.length) { %><tr><td colspan="<%= cols %>" class="empty-row"><%= filtered ? t('找不到符合的供应商，试试换个关键字或清除筛选。') : t('还没有供应商，按「+ 新供应商」加第一个。') %></td></tr><% } %>
   </tbody>
 </table>
-<% if (pages > 1) { %>
-<div class="pager"><span class="pager-links">
-  <% for (let i = 1; i <= pages; i++) { %><a class="btn <%= i === page ? 'primary' : '' %>" href="<%= link({ page: i }) %>"><%= i %></a><% } %>
-</span></div>
-<% } %>
+<%- include('partials/pager', { total, page, pages, pageSize: 10, href: (n) => link({ page: n }) }) %>
 </form>
 <script>
 (function () {

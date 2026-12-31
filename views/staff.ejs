@@ -1,5 +1,6 @@
 <%- include('partials/header') %>
 <%- include('partials/pagehead', { crumbs: [[t('员工 Staff')]], heading: t('员工 Staff'), desc: t('活动现场的人（刀手、Service Crew、PIC）。他们不需要登入账号。登入账号在「设定」里开。'), actions: '' }) %>
+<div class="tablecard">
 <table class="data">
   <thead><tr><th><%= t('名字') %></th><th><%= t('电话') %></th><th><%= t('刀手') %></th><th><%= t('服务员') %></th><th><%= t('客户对接') %></th><th><%= t('在职') %></th><th><%= t('未来活动') %></th><th></th></tr></thead>
   <tbody>
@@ -11,11 +12,13 @@
       <td><input form="<%= f %>" type="checkbox" name="can_pic" value="1" <%= s.can_pic ? 'checked' : '' %>></td>
       <td><input form="<%= f %>" type="checkbox" name="active" value="1" <%= s.active ? 'checked' : '' %>></td>
       <td class="num"><%= s.upcoming %></td>
-      <td><form method="post" action="/staff/<%= s.id %>" id="<%= f %>"><%- include('partials/csrf') %><% if (can('staff_edit')) { %><button class="small"><%= t('保存') %></button><% } %></form></td>
+      <td><form method="post" action="/staff/<%= s.id %>" id="<%= f %>"><%- include('partials/csrf') %><input type="hidden" name="page" value="<%= page %>"><% if (can('staff_edit')) { %><button class="small"><%= t('保存') %></button><% } %></form></td>
     </tr>
   <% } %>
   </tbody>
 </table>
+<%- include('partials/pager', { total, page, pages, pageSize, href: (n) => '/staff?page=' + n }) %>
+</div>
 <% if (can('staff_edit')) { %>
 <h3><%= t('加员工') %></h3>
 <form method="post" action="/staff" class="inline-form card">

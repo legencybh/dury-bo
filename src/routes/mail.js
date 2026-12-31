@@ -3,7 +3,7 @@
 const crypto = require('crypto');
 const express = require('express');
 const { requirePerm } = require('../app');
-const { str, int, waPhone } = require('../util');
+const { str, int, waPhone, paging } = require('../util');
 const Mail = require('../lib/mail');
 const Intake = require('../lib/intake');
 const E = require('../lib/enquiry');
@@ -21,9 +21,11 @@ const SENDER = `COALESCE((SELECT name FROM users WHERE id = m.sent_by), (SELECT 
 router.get(['/email', '/email/sent'], requirePerm('crm_edit'), async (req, res) => {
   const db = req.db;
   const sent = req.path === '/email/sent';
+  const dir = sent ? 'out' : 'in';
+  const p = paging(req.query.page, (await db.get(`SELECT COUNT(*) n FROM messages WHERE channel = 'email' AND direction = ?`, dir)).n);
   // Each email with the enquiries of the contact who has that address (none = not a customer yet).
   const rows = await db.all(`SELECT m.*, (SELECT k.id FROM contacts k WHERE lower(k.email) = m.addr ORDER BY k.id DESC LIMIT 1) contact_id${sent ? `, ${SENDER} sender` : ''}
-    FROM messages m WHERE m.channel = 'email' AND m.direction = ? ORDER BY m.sent_at DESC LIMIT 200`, sent ? 'out' : 'in');
+    FROM messages m WHERE m.channel = 'email' AND m.direction = ? ORDER BY m.sent_at DESC, m.id DESC LIMIT ? OFFSET ?`, dir, p.pageSize, p.offset);
   for (const m of rows) {
     m.deal = m.contact_id ? await db.get('SELECT id, title FROM deals WHERE contact_id = ? ORDER BY id DESC LIMIT 1', m.contact_id) : null;
   }
@@ -37,7 +39,7 @@ router.get(['/email', '/email/sent'], requirePerm('crm_edit'), async (req, res) 
   }
   const cfg = await Mail.getMailSettings(db);
   res.set('Cache-Control', 'no-store'); // going Back from an email must show it as read
-  res.render('email_inbox', { title: sent ? '已发送' : '收件箱', sent, rows, cfg, ready: !!(cfg.host && cfg.user && cfg.pass) });
+  res.render('email_inbox', { title: sent ? '已发送' : '收件箱', sent, rows, ...p, cfg, ready: !!(cfg.host && cfg.user && cfg.pass) });
 });
 
 // ---------- Compose: a new email ----------
@@ -192,7 +194,8 @@ router.post('/settings/mail/sync', requirePerm('settings'), async (req, res) => 
 // WhatsApp page: messages that came in through the official WhatsApp API.
 router.get('/whatsapp', requirePerm('crm_edit'), async (req, res) => {
   const db = req.db;
-  const rows = await db.all(`SELECT * FROM messages WHERE channel = 'whatsapp' ORDER BY sent_at DESC LIMIT 200`);
+  const p = paging(req.query.page, (await db.get(`SELECT COUNT(*) n FROM messages WHERE channel = 'whatsapp'`)).n);
+  const rows = await db.all(`SELECT * FROM messages WHERE channel = 'whatsapp' ORDER BY sent_at DESC, id DESC LIMIT ? OFFSET ?`, p.pageSize, p.offset);
   // Match each number to a contact (phones are typed many ways, so compare them as wa.me numbers).
   const byPhone = {};
   for (const k of await db.all(`SELECT id, name, phone FROM contacts WHERE phone IS NOT NULL AND phone != '' ORDER BY id`)) {
@@ -205,7 +208,7 @@ router.get('/whatsapp', requirePerm('crm_edit'), async (req, res) => {
     m.deal = k ? await db.get('SELECT id, title FROM deals WHERE contact_id = ? ORDER BY id DESC LIMIT 1', k.id) : null;
   }
   const cfg = await WaCloud.getWaSettings(db);
-  res.render('whatsapp_inbox', { title: 'WhatsApp', rows, cfg, ready: !!(cfg.appSecret && cfg.phoneId) });
+  res.render('whatsapp_inbox', { title: 'WhatsApp', rows, ...p, cfg, ready: !!(cfg.appSecret && cfg.phoneId) });
 });
 
 // The "Connect WhatsApp" popup finished: finish the connection on the server (fetch from the Settings page).

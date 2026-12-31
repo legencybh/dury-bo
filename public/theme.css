@@ -5,8 +5,8 @@
    Its licence asks for the DataDropX credit in the page footer: keep that line. */
 
 @font-face { font-family: "Geist"; src: url("fonts/geist-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
-:root { --ring: color-mix(in srgb, var(--green) 28%, transparent); --wash: color-mix(in srgb, var(--green) 9%, var(--card)); --head: color-mix(in srgb, var(--soft) 55%, var(--card)); --thead: #dcebdf; --thead-text: #24572f; --stripe: #f1f4f7; --rowhover: #dff1e3; }
-html[data-theme="dark"] { --thead: #24503f; --thead-text: #d5f2de; --stripe: #263449; --rowhover: #2b5149; }
+:root { --ring: color-mix(in srgb, var(--green) 28%, transparent); --wash: color-mix(in srgb, var(--green) 9%, var(--card)); --head: color-mix(in srgb, var(--soft) 55%, var(--card)); --thead: #24572f; --thead-text: #fff; --tfoot: #dcebdf; --tfoot-text: #24572f; --stripe: #f1f4f7; --rowhover: #dff1e3; }
+html[data-theme="dark"] { --thead: #1f6b3a; --thead-text: #fff; --tfoot: #21453d; --tfoot-text: #d5f2de; --stripe: #263449; --rowhover: #2b5149; }
 html[data-theme="dark"] { --wash: color-mix(in srgb, var(--green) 26%, var(--card)); }
 body { font-family: Geist, Inter, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", Roboto, sans-serif; }
 main { padding: 24px 24px 40px; }
@@ -134,7 +134,7 @@ table.data tbody tr { transition: background-color .15s; }
 table.data tbody tr:nth-child(even) { background: var(--stripe); }
 table.data tbody:has(> tr:first-child > th) > tr:nth-child(even) { background: none; }
 table.data tbody:has(> tr:first-child > th) > tr:nth-child(odd) { background: var(--stripe); }
-table.data th a:hover { color: var(--text); }
+table.data th a:hover { color: inherit; text-decoration: underline; }
 table.data.grades th.refcol { color: var(--thead-text); font-weight: 600; }
 table.data.compact th, table.data.compact td { padding: 9px 12px; }
 .tablecard { overflow-x: auto; }
@@ -149,7 +149,7 @@ tr.overdue td, .overdue, tr.bad td { background: var(--warn-bg); }
 table.data tbody tr.unread td { background: var(--wash); }
 html[data-theme="dark"] table.data tbody tr.unread td, html[data-theme="dark"] .deals-table tbody tr.sel td { background: color-mix(in srgb, var(--green) 13%, var(--card)); }
 table.data tbody tr.unread td:first-child { box-shadow: inset 3px 0 0 var(--green); }
-.event-list tfoot td { background: var(--head); border-top: 1px solid var(--line); font-weight: 600; }
+table.data.event-list tfoot td { background: var(--tfoot); color: var(--tfoot-text); border-top: 0; border-bottom: 0; font-weight: 600; }
 table.items th, table.items td { padding-left: 10px; padding-right: 10px; }
 table.data td.owner { background: var(--warn-bg); }
 /* The row under the mouse, in every table, whatever colour the row had. */
@@ -159,10 +159,16 @@ html[data-theme="dark"] table.data tbody tr:hover .muted { color: #b8c4d3; }
 td input[type=checkbox], th input[type=checkbox] { vertical-align: middle; }
 .card table.data + .row-between, .card table.data + h2, .card table.data + h3 { margin-top: 20px; }
 .empty-row { padding: 48px 16px !important; font-weight: 500; }
-.pager { padding: 12px 20px; font-size: 14px; }
+/* The bottom bar of a list: count on the left, page numbers on the right (views/partials/pager.ejs, public/pager.js). */
+.pager { padding: 10px 16px; font-size: 14px; background: var(--tfoot); color: var(--tfoot-text); border-top: 0; }
+.pager .muted, .pager .pager-gap, .pager .pay-sum { color: inherit; }
+.event-list + .pager { border-top: 1px solid color-mix(in srgb, var(--tfoot-text) 18%, transparent); }
 .pager-links .btn { min-width: 32px; min-height: 32px; padding: 0 8px; border-radius: 6px; font-size: 14px; }
-.pager-links .btn:not(.primary) { border-color: transparent; background: transparent; color: var(--muted); }
-.pager-links .btn:not(.primary):hover { background: var(--soft); color: var(--text); }
+.pager-links .btn:not(.primary), html[data-theme="dark"] .pager-links a.btn:not(.primary) { border-color: transparent; background: transparent; color: var(--tfoot-text); }
+.pager-links .btn:not(.primary):not(.off):hover { background: var(--card); color: var(--tfoot-text); }
+.pager-links .btn.off { opacity: .35; cursor: default; }
+.pager-links .btn.primary { cursor: default; }
+.tablecard.inner { margin-bottom: 0; } .tablecard.inner + * { margin-top: 20px; }
 .totals .big { border-top: 1px solid var(--line); color: var(--text); font-weight: 600; }
 
 .todo-table .day { white-space: nowrap; } .todo-table tr.late .day { color: var(--red); font-weight: 600; }

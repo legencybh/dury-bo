@@ -61,7 +61,7 @@
 <div class="grid2">
   <section class="card" id="staff">
     <h2><%= t('人手') %> <% if (check.ok) { %><span class="tag ok"><%= t('齐了') %></span><% } else { %><span class="tag bad"><%= t('不够') %></span><% } %></h2>
-    <table class="data">
+    <table class="data" data-nopager>
       <thead><tr><th><%= t('角色') %></th><th class="num"><%= t('需要') %></th><th class="num"><%= t('已排') %></th><th><%= t('谁') %></th></tr></thead>
       <% for (const role of ['cutter','crew','pic']) { const people = assigned.filter((a) => a.role === role); %>
         <tr class="<%= check.missing[role] ? 'bad' : '' %>">

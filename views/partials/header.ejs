@@ -27,7 +27,7 @@
       ['/quotes', 'file', '报价单', 'Quotations'],
     ]],
     [L('运营', 'Operations'), [
-      ['/events', 'cal', '活动日历', 'Calendar'],
+      ['/events', 'cal', '活动日历', 'Event Calendar'],
       ['/payments', 'wallet', '发票与付款', 'Invoices & Payments'],
       ['/staff', 'staff', '员工', 'Staff'],
       ['/suppliers', 'truck', '供应商', 'Suppliers'],
@@ -39,8 +39,8 @@
     ]],
   ];
   const admin = [];
-  if (can('costs')) admin.push(['/costs', 'tag', '每日进价', 'Daily cost']);
-  if (can('settings')) admin.push(['/settings', 'gear', '设定', 'Settings', [['/settings#rules', '规则与默认值', 'Rules & defaults'], ['/settings#company', '公司资料', 'Company details'], ['/settings#users', '登入账号', 'User accounts']]]);
+  if (can('costs')) admin.push(['/costs', 'tag', '每日进价', 'Daily Cost']);
+  if (can('settings')) admin.push(['/settings', 'gear', '设定', 'Settings', [['/settings#rules', '规则与默认值', 'Rules & Defaults'], ['/settings#company', '公司资料', 'Company Details'], ['/settings#users', '登入账号', 'User Accounts']]]);
   if (admin.length) groups.push([L('管理', 'Admin'), admin]);
 %>
 <aside class="sb" id="sidebar">
@@ -93,7 +93,7 @@
   <details class="tb-drop">
     <summary class="tb-user"><span class="av"><%= (user.name || '?').trim().charAt(0).toUpperCase() %></span><span class="who"><b><%= user.name %></b><small><%= roleName %></small></span></summary>
     <div class="menu">
-      <a href="/account"><%- icon('user') %> <%= L('我的账号', 'My account') %></a>
+      <a href="/account"><%- icon('user') %> <%= L('我的账号', 'My Account') %></a>
       <form method="post" action="/logout"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="menu-btn"><%- icon('logout') %> <%= t('登出') %></button></form>
     </div>
   </details>

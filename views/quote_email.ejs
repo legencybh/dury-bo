@@ -31,14 +31,14 @@
     window.addEventListener('pageshow', function () { delete f.dataset.sent; });
   })();
 </script>
-<%# Before the email goes out: paid items at RM 0, which the PDF shows as FOC. Only a reminder, and only when the page opens.
+<%# Before the email goes out: paid items at RM 0, which the PDF shows as FOC (RORO Bin and Cleaner: TBC). Only a reminder, and only when the page opens.
     Complimentary items (section C) are meant to be free. %>
 <% const free = error ? [] : q.items.filter((i) => i.section !== 'C' && !((Number(i.qty) || 0) * (Number(i.unit_price) || 0))); %>
 <% if (free.length) { %>
 <div class="scrim" id="freeDlg">
 <div class="dlg" role="dialog" tabindex="-1" aria-modal="true" aria-labelledby="freeTitle" aria-describedby="freeText">
   <div class="dlg-h"><div><h2 id="freeTitle"><%= t('这些项目还没有价钱') %></h2>
-    <p id="freeText"><%= t('客户会在报价单上看到这些项目是 FOC（免费）。') %></p></div><button type="button" class="dlg-x link" data-close aria-label="<%= t('关闭') %>">×</button></div>
+    <p id="freeText"><%= t('客户会在报价单上看到这些项目写着 FOC（免费）或 TBC（价钱待定）。') %></p></div><button type="button" class="dlg-x link" data-close aria-label="<%= t('关闭') %>">×</button></div>
   <div class="dlg-b"><ul class="free-list"><% for (const i of free) { %><li><span><%= i.description %></span> <b>RM 0.00</b></li><% } %></ul></div>
   <div class="dlg-f"><button type="button" class="left btn" data-close><%= t('照样继续') %></button>
     <a class="btn primary" href="/quotes/<%= q.id %>#items" id="fillPrices"><%= t('去填价钱') %></a></div>

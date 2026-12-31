@@ -99,4 +99,5 @@
 </header>
 <% } %>
 <main>
+<% if (user && backupLate) { %><div class="flash error"><%= t('Google Drive 备份已经超过 2 天没有成功。') %> <a href="/settings#backup"><%= t('去看看') %></a></div><% } %>
 <% if (flash) { %><div class="flash <%= flash.type %>"><%= t(flash.msg) %></div><% } %>

@@ -11,6 +11,7 @@ async function main() {
   // While the app is awake, also push due reminders every 15 minutes (cPanel cron covers the rest).
   setInterval(() => {
     require('./lib/push').pushDue(db).catch((e) => console.error('pushDue', e));
+    require('./lib/backup').runDue(db).catch((e) => console.error('backup', e));
   }, 15 * 60 * 1000).unref();
   const server = app.listen(port, () => {
     console.log(`Dury BO running on http://localhost:${port} (database: ${db.url})`);

@@ -14,6 +14,7 @@ const { unreadCount } = require('./lib/mail');
 const { bellFor } = require('./lib/reminders');
 const { can } = require('./lib/perms');
 const push = require('./lib/push');
+const backup = require('./lib/backup');
 
 // Display names (Chinese source text; English comes from en.json).
 const QUOTE_STATUS = { draft: '草稿', sent: '已发出', accepted: '已接受', rejected: '被拒绝', superseded: '已被新版取代' };
@@ -106,7 +107,7 @@ async function createApp(db) {
       can: (perm) => can(req.user, perm), C, fmt, d: req.lang === 'en' ? dates.display : dates.displayZh,
       qs: (s) => req.t(QUOTE_STATUS[s] || s), roleLabel: (r) => req.t(ROLE_NAME[r] || r),
       userRole: (u) => (u.is_super ? 'Super Owner' : req.t(ROLE_NAME[u.role] || u.role)), groupLabel: (g) => req.t(GROUP_NAME[g] || g),
-      kindLabel: (k) => req.t(KIND_NAME[k] || k), wd: dates.weekday, today: dates.today(), dt: localTime,
+      kindLabel: (k) => req.t(KIND_NAME[k] || k), wd: dates.weekday, backupLate: can(req.user, 'backup') && backup.late(req.settings), today: dates.today(), dt: localTime,
     });
     if (req.user) {
       // Unread emails: the number next to Email in the side menu.
@@ -159,6 +160,8 @@ async function createApp(db) {
     const want = Buffer.from(await push.cronKey(db));
     const got = Buffer.from(String(req.query.key || ''));
     if (got.length !== want.length || !crypto.timingSafeEqual(got, want)) return res.status(403).send('bad key');
+    // The same cron keeps the daily Google Drive backup going; it uploads in the background.
+    backup.runDue(db).catch((e) => console.error('backup', e));
     res.json(await push.pushDue(db));
   });
   // cPanel cron calls this every 5 minutes to pull new customer emails into the Conversation logs.

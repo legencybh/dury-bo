@@ -19,7 +19,7 @@ function monthGrid(month) {
   for (let i = 0; i < 42; i++) days.push(dates.addDays(start, i));
   const weeks = [];
   for (let i = 0; i < 42; i += 7) weeks.push(days.slice(i, i + 7));
-  if (weeks[5][0].slice(0, 7) !== month) weeks.pop();
+  while (weeks[weeks.length - 1][0].slice(0, 7) !== month) weeks.pop(); // no week that is all next month
   return weeks;
 }
 

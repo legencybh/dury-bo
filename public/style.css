@@ -651,6 +651,11 @@ html[data-theme="dark"] a.btn.primary { color: #fff; }
 .dlg-f { display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding: 14px 24px 18px; border-top: 1px solid var(--line); }
 .dlg-f button { padding: 9px 18px; } .dlg-f button:disabled { opacity: .5; cursor: wait; }
 .dlg-f .hint, .dlg-f .left { margin-right: auto; } .dlg-f button.left { padding: 0; }
+.dlg-f button.btn.left { padding: 9px 18px; }
+.dlg:focus { outline: none; }
+#items { scroll-margin-top: 90px; }
+.free-list { list-style: none; margin: 0; padding: 0; } .free-list li { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; }
+.free-list li + li { border-top: 1px solid var(--line); } .free-list b { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .dlg-f .hint { font-size: 12px; color: var(--muted); max-width: 230px; line-height: 1.35; }
 .dlg .f { display: flex; flex-direction: column; gap: 5px; min-width: 0; } .dlg label.f, .dlg .lbl { font-size: 13px; font-weight: 600; color: var(--green); }
 .dlg .lbl { margin-bottom: 5px; } .dlg .f .lbl { margin: 0; }

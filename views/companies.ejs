@@ -1,6 +1,7 @@
 <%- include('partials/header') %>
 <%- include('partials/pagehead', { crumbs: [[t('客户 Customers')]], heading: t('客户 Customers'), desc: t('所有公司和联络人，看他们询问过几次、成交过几次。'), actions: can('crm_edit') ? `<a class="btn primary" href="/companies/new">${t('+ 新客户')}</a>` : '' }) %>
 <form class="toolbar card" method="get"><label class="search"><%- icon('search') %><input name="q" value="<%= q || '' %>" placeholder="<%= t('搜公司、联络人、电话、标签') %>"></label><button class="primary"><%= t('搜') %></button></form>
+<div class="tablecard">
 <table class="data">
   <thead><tr><th><%= t('公司 / 客户') %></th><th><%= t('地区') %></th><th><%= t('标签') %></th><th><%= t('联络人') %></th><th class="num"><%= t('询问') %></th><th class="num"><%= t('成交') %></th><th><%= t('最近活动') %></th></tr></thead>
   <tbody>
@@ -11,4 +12,6 @@
   <% if (!rows.length) { %><tr><td colspan="7" class="muted"><%= t('没有资料。') %></td></tr><% } %>
   </tbody>
 </table>
+<%- include('partials/pager', { total, page, pages, pageSize, href: (n) => '/companies?' + new URLSearchParams({ ...(q ? { q } : {}), page: n }) }) %>
+</div>
 <%- include('partials/footer') %>

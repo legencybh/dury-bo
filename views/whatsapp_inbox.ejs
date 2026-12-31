@@ -19,5 +19,6 @@
   <% } %>
   </tbody>
 </table>
+<%- include('partials/pager', { total, page, pages, pageSize, href: (n) => '/whatsapp?page=' + n }) %>
 </div>
 <%- include('partials/footer') %>

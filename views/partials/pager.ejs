@@ -1,0 +1,17 @@
+<%# The bottom bar of a list: how many records there are, and the page numbers.
+    Needs: total, page, pages, pageSize, href(n) = the address of page n. %>
+<% if (total) {
+  // At most 5 page numbers; the first and last page always show, "…" stands for the pages in between.
+  const nums = pages <= 5 ? Array.from({ length: pages }, (_, i) => i + 1)
+    : page <= 3 ? [1, 2, 3, 4, '…', pages]
+    : page >= pages - 2 ? [1, '…', pages - 3, pages - 2, pages - 1, pages]
+    : [1, '…', page - 1, page, page + 1, '…', pages];
+  const step = (n, sign, label) => (n < 1 || n > pages
+    ? `<span class="btn off" aria-hidden="true">${sign}</span>`
+    : `<a class="btn" href="${href(n).replace(/&/g, '&amp;')}" title="${label}" aria-label="${label}">${sign}</a>`);
+%>
+<div class="pager">
+  <span class="muted"><%= t('显示 {a}–{b}，共 {n} 笔', { a: (page - 1) * pageSize + 1, b: Math.min(page * pageSize, total), n: total }) %></span>
+  <nav class="pager-links" aria-label="<%= t('分页') %>"><%- step(page - 1, '‹', t('上一页')) %><% for (const i of nums) { if (i === '…') { %><span class="pager-gap">…</span><% } else if (i === page) { %><span class="btn primary" aria-current="page"><%= i %></span><% } else { %><a class="btn" href="<%= href(i) %>"><%= i %></a><% } } %><%- step(page + 1, '›', t('下一页')) %></nav>
+</div>
+<% } %>

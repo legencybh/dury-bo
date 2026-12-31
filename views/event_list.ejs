@@ -29,9 +29,6 @@
   </tbody>
   <% if (rows.length) { %><tfoot><tr><td colspan="2"><%= t('合计 {n} 场', { n: sum.events }) %></td><td class="num"><%= sum.pax %></td><td class="num"><%= kg(sum.kg) %></td><td class="num"><%= fmt(sum.sales) %></td><td colspan="3"></td></tr></tfoot><% } %>
 </table>
-<% if (pages > 1) { %>
-<div class="pager"><span class="muted"><%= page %> / <%= pages %></span>
-  <span class="pager-links"><% if (page > 1) { %><a class="btn" href="<%= url({ page: page - 1 }) %>">‹</a><% } %><% if (page < pages) { %><a class="btn" href="<%= url({ page: page + 1 }) %>">›</a><% } %></span></div>
-<% } %>
+<%- include('partials/pager', { total: sum.events, page, pages, pageSize, href: (n) => url({ page: n }) }) %>
 </div>
 <%- include('partials/footer') %>

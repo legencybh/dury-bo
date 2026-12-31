@@ -88,7 +88,7 @@
   <section class="card">
     <h2><%= t('哪个来源最好（12 个月）') %></h2>
     <% if (!sources.length) { %><p class="muted"><%= t('还没有询问。') %></p><% } else { %>
-    <table class="data compact">
+    <table class="data compact" data-nopager>
       <thead><tr><th><%= t('来源') %></th><th class="num"><%= t('询问') %></th><th class="num"><%= t('成交') %></th><th class="num"><%= t('成交率') %></th></tr></thead>
       <% for (const s of sources) { %>
         <tr><td><%= t(s.source) %></td><td class="num"><%= s.n %></td><td class="num"><%= s.won %></td><td class="num"><b><%= s.n ? Math.round(s.won * 100 / s.n) : 0 %>%</b></td></tr>

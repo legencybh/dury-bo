@@ -33,13 +33,6 @@
   <% if (!rows.length) { %><tr><td colspan="7" class="empty-row"><%= q || status ? t('没有。') : t('没有报价。去「询问」里开一张。') %></td></tr><% } %>
   </tbody>
 </table>
-<% if (total) { %>
-<div class="pager">
-  <span class="muted"><%= t('显示 {a}–{b}，共 {n} 笔', { a: (page - 1) * pageSize + 1, b: Math.min(page * pageSize, total), n: total }) %></span>
-  <% if (pages > 1) { %><span class="pager-links">
-    <% if (page > 1) { %><a class="btn" href="<%= link(page - 1) %>">‹</a><% } %><span class="pager-gap"><%= page %> / <%= pages %></span><% if (page < pages) { %><a class="btn" href="<%= link(page + 1) %>">›</a><% } %>
-  </span><% } %>
-</div>
-<% } %>
+<%- include('partials/pager', { total, page, pages, pageSize, href: (n) => link(n) }) %>
 </div>
 <%- include('partials/footer') %>

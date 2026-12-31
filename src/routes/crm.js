@@ -2,7 +2,7 @@
 const crypto = require('crypto');
 const express = require('express');
 const { requirePerm, can } = require('../app');
-const { str, num, int, list, waPhone } = require('../util');
+const { str, num, int, list, waPhone, paging } = require('../util');
 const C = require('../lib/constants');
 const dates = require('../lib/dates');
 const R = require('../lib/reminders');
@@ -15,16 +15,17 @@ const router = express.Router();
 // ---------- Companies ----------
 router.get('/companies', async (req, res) => {
   const q = str(req.query.q);
+  const where = `(? IS NULL OR c.name LIKE '%' || ? || '%' OR c.tags LIKE '%' || ? || '%'
+      OR EXISTS (SELECT 1 FROM contacts k WHERE k.company_id = c.id AND (k.name LIKE '%' || ? || '%' OR k.phone LIKE '%' || ? || '%')))`;
+  const p = paging(req.query.page, (await req.db.get(`SELECT COUNT(*) n FROM companies c WHERE ${where}`, q, q, q, q, q)).n);
   const rows = await req.db.all(`SELECT c.*,
       (SELECT COUNT(*) FROM deals d WHERE d.company_id = c.id) deals,
       (SELECT COUNT(*) FROM deals d WHERE d.company_id = c.id AND d.stage IN ('confirmed','preparing','done','paid')) won,
       (SELECT MAX(event_date) FROM deals d WHERE d.company_id = c.id) last_event,
       (SELECT GROUP_CONCAT(name || COALESCE(' ' || phone, ''), ', ') FROM contacts k WHERE k.company_id = c.id) contacts
     FROM companies c
-    WHERE (? IS NULL OR c.name LIKE '%' || ? || '%' OR c.tags LIKE '%' || ? || '%'
-      OR EXISTS (SELECT 1 FROM contacts k WHERE k.company_id = c.id AND (k.name LIKE '%' || ? || '%' OR k.phone LIKE '%' || ? || '%')))
-    ORDER BY c.name COLLATE NOCASE LIMIT 500`, q, q, q, q, q);
-  res.render('companies', { title: '客户 Customers', rows, q });
+    WHERE ${where} ORDER BY c.name COLLATE NOCASE, c.id LIMIT ? OFFSET ?`, q, q, q, q, q, p.pageSize, p.offset);
+  res.render('companies', { title: '客户 Customers', rows, q, ...p });
 });
 
 router.get('/companies/new', requirePerm('crm_edit'), async (req, res) => {
@@ -452,11 +453,13 @@ router.post('/deals/:id/stage', async (req, res) => {
 router.get('/reminders', async (req, res) => {
   const mine = req.query.mine === '1';
   const show = req.query.show === 'done' ? 1 : 0;
-  const rows = await req.db.all(`SELECT r.*, d.title deal, d.stage, u.name owner FROM reminders r
-    LEFT JOIN deals d ON d.id = r.deal_id LEFT JOIN users u ON u.id = d.owner_id
-    WHERE r.done = ? AND (? = 0 OR d.owner_id = ?)
-    ORDER BY ${show ? 'r.done_at DESC' : 'r.due_date ASC'} LIMIT 500`, show, mine ? 1 : 0, req.user.id);
-  res.render('reminders', { title: '提醒 Follow-up', rows: rows.map((r) => ({ ...r, href: R.linkFor(r) })), mine, show });
+  const from = `FROM reminders r LEFT JOIN deals d ON d.id = r.deal_id LEFT JOIN users u ON u.id = d.owner_id
+    WHERE r.done = ? AND (? = 0 OR d.owner_id = ?)`;
+  const args = [show, mine ? 1 : 0, req.user.id];
+  const p = paging(req.query.page, (await req.db.get(`SELECT COUNT(*) n ${from}`, ...args)).n);
+  const rows = await req.db.all(`SELECT r.*, d.title deal, d.stage, u.name owner ${from}
+    ORDER BY ${show ? 'r.done_at DESC, r.id DESC' : 'r.due_date ASC, r.id'} LIMIT ? OFFSET ?`, ...args, p.pageSize, p.offset);
+  res.render('reminders', { title: '提醒 Follow-up', rows: rows.map((r) => ({ ...r, href: R.linkFor(r) })), mine, show, ...p });
 });
 
 router.post('/reminders', async (req, res) => {

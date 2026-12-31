@@ -8,6 +8,7 @@
   <span><%= lang === 'en' ? 'Template designed & developed by' : '界面模板设计与开发：' %> <a href="https://datadropx.net" target="_blank" rel="noopener">DataDropX</a></span></footer>
 <% if (user) { %></div><% } %>
 <script src="/static/pw.js?v=<%= v %>"></script>
-<% if (user) { %><script src="/static/layout.js?v=<%= v %>"></script><% } %>
+<% if (user) { %><script src="/static/layout.js?v=<%= v %>"></script>
+<script src="/static/pager.js?v=<%= v %>" data-info="<%= t('显示 {a}–{b}，共 {n} 笔') %>" data-nav="<%= t('分页') %>" data-prev="<%= t('上一页') %>" data-next="<%= t('下一页') %>"></script><% } %>
 </body>
 </html>

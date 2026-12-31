@@ -10,12 +10,13 @@
     <tr class="<%= !show && r.due_date < today ? 'late' : '' %>"><td class="day"><%= d(r.due_date) %></td>
       <td><% if (r.deal_id) { %><a href="/deals/<%= r.deal_id %>"><%= r.deal %></a><% } else if (/^\/email\//.test(r.href) && can('crm_edit')) { %><a href="<%= r.href %>"><%= t('打开邮件') %></a><% } %></td><td><%= t(r.title) %></td><td><%= r.owner || '' %></td>
       <td><% if (!show) { %>
-        <form method="post" action="/reminders/<%= r.id %>/done" class="inline-form"><%- include('partials/csrf') %><input name="note" placeholder="<%= t('结果（可空）') %>" size="14"><button class="small"><%= t('完成') %></button></form>
-        <form method="post" action="/reminders/<%= r.id %>/snooze" class="inline"><%- include('partials/csrf') %><select name="days"><option value="1"><%= t('明天') %></option><option value="3"><%= t('3 天后') %></option><option value="7"><%= t('1 周后') %></option></select><button class="small"><%= t('延后') %></button></form>
+        <form method="post" action="/reminders/<%= r.id %>/done" class="inline-form"><%- include('partials/csrf') %><input type="hidden" name="back" value="<%= originalUrl %>"><input name="note" placeholder="<%= t('结果（可空）') %>" size="14"><button class="small"><%= t('完成') %></button></form>
+        <form method="post" action="/reminders/<%= r.id %>/snooze" class="inline"><%- include('partials/csrf') %><input type="hidden" name="back" value="<%= originalUrl %>"><select name="days"><option value="1"><%= t('明天') %></option><option value="3"><%= t('3 天后') %></option><option value="7"><%= t('1 周后') %></option></select><button class="small"><%= t('延后') %></button></form>
       <% } else { %><%= dt(r.done_at) %><% } %></td></tr>
   <% } %>
   <% if (!rows.length) { %><tr><td colspan="5" class="muted"><%= t('没有。') %></td></tr><% } %>
   </tbody>
 </table>
+<%- include('partials/pager', { total, page, pages, pageSize, href: (n) => '/reminders?' + new URLSearchParams({ ...(show ? { show: 'done' } : {}), ...(mine ? { mine: '1' } : {}), page: n }) }) %>
 </div>
 <%- include('partials/footer') %>

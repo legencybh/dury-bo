@@ -3,7 +3,7 @@ const express = require('express');
 const { requirePerm, can } = require('../app');
 const O = require('../lib/orders');
 const EL = require('../lib/eventlist');
-const { str, num, int } = require('../util');
+const { str, num, int, paging } = require('../util');
 const dates = require('../lib/dates');
 const R = require('../lib/reminders');
 const { staffingCheck, requiredStaff, clashes } = require('../lib/staffing');
@@ -70,7 +70,7 @@ router.get('/events/list', async (req, res) => {
   const page = Math.min(pages, Math.max(1, parseInt(req.query.page, 10) || 1));
   const rows = await EL.rows(req.db, show, today, { sort, dir: dir.toUpperCase(), limit: LIST_SIZE, offset: (page - 1) * LIST_SIZE });
   for (const e of rows) e.mix = EL.mixText(e.grades, req.t);
-  res.render('event_list', { title: '活动名单', show, sort, dir, stats, rows, page, pages });
+  res.render('event_list', { title: '活动名单', show, sort, dir, stats, rows, page, pages, pageSize: LIST_SIZE });
 });
 
 async function loadEvent(db, id) {
@@ -165,9 +165,10 @@ router.post('/events/:id/status', requirePerm('event_edit'), async (req, res) =>
 
 // Staff master list (cutters, crew, PIC).
 router.get('/staff', async (req, res) => {
+  const p = paging(req.query.page, (await req.db.get('SELECT COUNT(*) n FROM staff')).n);
   const rows = await req.db.all(`SELECT s.*, (SELECT COUNT(*) FROM event_staff es JOIN events e ON e.id = es.event_id
-      WHERE es.staff_id = s.id AND e.event_date >= ?) upcoming FROM staff s ORDER BY active DESC, name`, dates.today());
-  res.render('staff', { title: '员工 Staff', rows });
+      WHERE es.staff_id = s.id AND e.event_date >= ?) upcoming FROM staff s ORDER BY active DESC, name, id LIMIT ? OFFSET ?`, dates.today(), p.pageSize, p.offset);
+  res.render('staff', { title: '员工 Staff', rows, ...p });
 });
 
 router.post('/staff', requirePerm('staff_edit'), async (req, res) => {
@@ -181,7 +182,7 @@ router.post('/staff', requirePerm('staff_edit'), async (req, res) => {
 router.post('/staff/:id', requirePerm('staff_edit'), async (req, res) => {
   const b = req.body;
   await req.db.run('UPDATE staff SET name=?, phone=?, can_cut=?, can_crew=?, can_pic=?, active=? WHERE id = ?', str(b.name), str(b.phone), b.can_cut ? 1 : 0, b.can_crew ? 1 : 0, b.can_pic ? 1 : 0, b.active ? 1 : 0, req.params.id);
-  res.redirect('/staff');
+  res.redirect('/staff' + (int(b.page) > 1 ? '?page=' + int(b.page) : '')); // back to the page it was on
 });
 
 module.exports = router;

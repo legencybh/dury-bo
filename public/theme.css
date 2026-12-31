@@ -5,8 +5,8 @@
    Its licence asks for the DataDropX credit in the page footer: keep that line. */
 
 @font-face { font-family: "Geist"; src: url("fonts/geist-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
-:root { --ring: color-mix(in srgb, var(--green) 28%, transparent); --wash: color-mix(in srgb, var(--green) 9%, var(--card)); --head: color-mix(in srgb, var(--soft) 55%, var(--card)); --thead: #24572f; --thead-text: #fff; --tfoot: #dcebdf; --tfoot-text: #24572f; --stripe: #f1f4f7; --rowhover: #dff1e3; }
-html[data-theme="dark"] { --thead: #1f6b3a; --thead-text: #fff; --tfoot: #21453d; --tfoot-text: #d5f2de; --stripe: #263449; --rowhover: #2b5149; }
+:root { --ring: color-mix(in srgb, var(--green) 28%, transparent); --wash: color-mix(in srgb, var(--green) 9%, var(--card)); --head: color-mix(in srgb, var(--soft) 55%, var(--card)); --thead: #24572f; --thead-text: #fff; --tfoot: #b4d2bc; --tfoot-text: #17401f; --stripe: #f1f4f7; --rowhover: #dff1e3; }
+html[data-theme="dark"] { --thead: #1f6b3a; --thead-text: #fff; --tfoot: #12382a; --tfoot-text: #d5f2de; --stripe: #263449; --rowhover: #2b5149; }
 html[data-theme="dark"] { --wash: color-mix(in srgb, var(--green) 26%, var(--card)); }
 body { font-family: Geist, Inter, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", Roboto, sans-serif; }
 main { padding: 24px 24px 40px; }

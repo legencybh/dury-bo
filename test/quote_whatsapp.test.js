@@ -20,6 +20,8 @@ test('Send on WhatsApp: message with the PDF link, recorded as sent; accepting i
   let r = await u.get(`/quotes/${id}`);
   assert.match(r.text, new RegExp(`href="/quotes/${id}/email"[\\s\\S]*?</a>\\s*<form method="post" action="/quotes/${id}/send-whatsapp" target="_blank"`));
   assert.doesNotMatch(r.text, /标记为已接受/);
+  // Cancel Edit, left of Save Quote, goes back to the list.
+  assert.match(r.text, /<a class="btn" id="cancelEdit" href="\/quotes"[^>]*>取消编辑<\/a><button class="primary">保存报价/);
 
   // Sent: the chat opens with the text, the link works without login, the quotation counts as sent and nothing in it changes.
   r = await u.post(`/quotes/${id}/send-whatsapp`, {});
@@ -43,7 +45,7 @@ test('Send on WhatsApp: message with the PDF link, recorded as sent; accepting i
 
   // An accepted quotation is locked: no sending.
   await u.post(`/quotes/${id}/accept`, {});
-  assert.doesNotMatch((await u.get(`/quotes/${id}`)).text, /send-whatsapp/);
+  assert.doesNotMatch((await u.get(`/quotes/${id}`)).text, /send-whatsapp|cancelEdit/);
   assert.strictEqual((await u.post(`/quotes/${id}/send-whatsapp`, {})).location, `/quotes/${id}`);
   assert.strictEqual((await get()).status, 'accepted');
 });

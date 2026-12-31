@@ -6,7 +6,6 @@ const { DEFAULT_SETTINGS } = require('../db');
 const { str, num, int } = require('../util');
 const dates = require('../lib/dates');
 const Backup = require('../lib/backup');
-const { setSetting } = require('../lib/mail');
 
 const router = express.Router();
 
@@ -24,7 +23,8 @@ router.get('/settings', requirePerm('settings'), async (req, res) => {
   const wa = await require('../lib/wacloud').getWaSettings(req.db);
   const waUrl = `https://${req.get('host')}/webhooks/whatsapp`;
   res.render('settings', { title: '设定 Settings', users, moneySettings: MONEY_SETTINGS, pushDevices, cronCmd: `curl -s "${cronUrl}" > /dev/null`, mail, mailCron, wa, waUrl,
-    backupScript: can(req.user, 'backup') && Backup.isFile(req.db) ? await Backup.script(req.db) : null });
+    backupScript: can(req.user, 'backup') && Backup.isFile(req.db) ? await Backup.script(req.db) : null,
+    backupFiles: (await req.db.get('SELECT COUNT(*) c FROM backup_files')).c });
 });
 
 router.post('/settings', requirePerm('settings'), async (req, res) => {
@@ -131,6 +131,12 @@ const backupResult = (req, r) => {
   else req.flash('error', r.skipped ? '请先填好 Google 脚本网址。' : req.t('备份失败：{e}', { e: req.t(r.error) }));
 };
 
+async function backupNow(req) {
+  backupResult(req, await Backup.run(req.db));
+  // The PDFs can take minutes the first time: they go up in the background.
+  Backup.syncFiles(req.db).catch((e) => console.error('backup files', e.message));
+}
+
 // Save the owner's Google script address and make the first backup at once. Empty = switch off.
 router.post('/settings/backup', requirePerm('backup'), async (req, res) => {
   const url = str(req.body.backup_url) || '';
@@ -138,18 +144,14 @@ router.post('/settings/backup', requirePerm('backup'), async (req, res) => {
     req.flash('error', '网址不对：要 https://script.google.com/ 开头、/exec 结尾的那个。');
     return res.redirect('/settings#backup');
   }
-  await setSetting(req.db, 'backup_url', url);
-  await setSetting(req.db, 'backup_last_error', '');
+  await Backup.connect(req.db, url);
   if (!url) req.flash('ok', 'Google Drive 备份已关掉。');
-  else {
-    await setSetting(req.db, 'backup_since', new Date().toISOString().slice(0, 19).replace('T', ' '));
-    backupResult(req, await Backup.run(req.db));
-  }
+  else await backupNow(req);
   res.redirect('/settings#backup');
 });
 
 router.post('/settings/backup/run', requirePerm('backup'), async (req, res) => {
-  backupResult(req, await Backup.run(req.db));
+  await backupNow(req);
   res.redirect('/settings#backup');
 });
 

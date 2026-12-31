@@ -161,7 +161,7 @@ async function createApp(db) {
     const got = Buffer.from(String(req.query.key || ''));
     if (got.length !== want.length || !crypto.timingSafeEqual(got, want)) return res.status(403).send('bad key');
     // The same cron keeps the daily Google Drive backup going; it uploads in the background.
-    backup.runDue(db).catch((e) => console.error('backup', e));
+    backup.tick(db).catch((e) => console.error('backup', e));
     res.json(await push.pushDue(db));
   });
   // cPanel cron calls this every 5 minutes to pull new customer emails into the Conversation logs.

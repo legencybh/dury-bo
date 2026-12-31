@@ -98,9 +98,15 @@
 <% if (backupScript) { %>
 <section class="card" id="backup">
   <h2><%= t('Google Drive 备份') %></h2>
-  <p class="muted small"><%= t('每天凌晨 2 点后自动把整个系统（客户、报价、付款、发票 PDF、付款单）存一份到你的 Google Drive。最近 30 天每天一份，之后每个月留一份，留 12 个月。') %><br><%= t('同一个文件夹里还有 Dury BO Summary.xlsx，可以直接打开看客户、询问、报价和付款，每天更新。') %></p>
+  <p class="muted small"><%= t('每天凌晨 2 点后自动存到你的 Google Drive，文件夹 Dury BO Backup 里有：') %></p>
+  <ul class="muted small">
+    <li><%= t('整个系统的备份（.db.gz），用来还原。最近 30 天每天一份，之后每个月留一份，留 12 个月。') %></li>
+    <li><%= t('Dury BO Summary.xlsx：客户、询问、对话记录、报价、活动、付款、成本、供应商、产品和设定，可以直接打开看。') %></li>
+    <li><%= t('Quotations、Invoices、Payment Slips：每张报价 PDF、发票 PDF 和付款单各自一个文件。') %></li>
+  </ul>
   <% if (settings.backup_url) { %>
     <p class="small"><b><%= settings.backup_last_ok ? '✅ ' + t('上次备份：') + dt(settings.backup_last_ok) + ' · ' + (Number(settings.backup_last_size) / 1048576).toFixed(2) + ' MB' : t('还没有备份成功过。') %></b><% if (settings.backup_account) { %> · <%= t('Google 账号：') %><%= settings.backup_account %><% } %><% if (settings.backup_folder) { %> · <a href="<%= settings.backup_folder %>" target="_blank" rel="noopener"><%= t('打开 Drive 文件夹') %></a><% } %><% if (settings.backup_last_error) { %> · <span style="color:var(--red)"><%= t(settings.backup_last_error) %></span><% } %></p>
+    <p class="small"><%= t('报价、发票和付款单：已存 {n} 个', { n: backupFiles }) %><% if (settings.backup_files_pending) { %> · <span class="muted"><%= t('还在传，会自己继续') %></span><% } %><% if (settings.backup_files_error) { %> · <span style="color:var(--red)"><%= t(settings.backup_files_error) %></span><% } %></p>
     <form method="post" action="/settings/backup/run"><%- include('partials/csrf') %><button class="small"><%= t('马上备份一次') %></button></form>
   <% } %>
   <details <%= settings.backup_url ? '' : 'open' %> style="margin:12px 0"><summary class="small"><b><%= t('设置步骤（只做一次）') %></b></summary>
@@ -125,7 +131,7 @@
     <label class="wide"><%= t('Web app 网址（清空再保存 = 关掉备份）') %> <input name="backup_url" value="<%= settings.backup_url || '' %>" placeholder="https://script.google.com/macros/s/.../exec"></label>
     <div class="wide"><button class="primary"><%= t('保存') %></button></div>
   </form>
-  <p class="muted small"><%= t('备份里有客户资料和密码资料，Drive 里的文件夹不要分享给别人。') %></p>
+  <p class="muted small"><%= t('备份里有客户、成本和密码资料，Drive 里的文件夹不要分享给别人。') %></p>
 </section>
 <% } %>
 

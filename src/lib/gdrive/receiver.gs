@@ -14,6 +14,7 @@ function doPost(e) {
 
 function save(b) {
   if (!b || b.key !== KEY) return { ok: false, error: 'bad key' };
+  if (b.files) return { ok: true, files: b.files.map(saveDocument) };
   var excel = b.name === EXCEL;
   if (!excel && !/^dury-bo-[0-9-]+\.db\.gz(\.part\d+of\d+)?$/.test(b.name)) return { ok: false, error: 'bad name' };
   var folder = getFolder();
@@ -29,14 +30,33 @@ function save(b) {
   return { ok: true, name: b.name, size: file.getSize(), folder: folder.getUrl(), account: account };
 }
 
-function getFolder() {
+// Quotations, invoices and payment slips, each in its own subfolder. A newer version of the same document takes the
+// place of the old one (b.old = the file saved last time).
+var TYPES = { 'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png' };
+function saveDocument(b) {
+  if (['Quotations', 'Invoices', 'Payment Slips'].indexOf(b.dir) < 0 || !TYPES[b.type]) throw new Error('bad file');
+  var folder = getFolder(b.dir);
+  var file = folder.createFile(Utilities.newBlob(Utilities.base64Decode(b.data), b.type, b.name));
+  if (file.getSize() !== b.size) { file.setTrashed(true); throw new Error('incomplete upload'); }
+  if (b.old) {
+    try {
+      var old = DriveApp.getFileById(b.old), parents = old.getParents();
+      while (parents.hasNext()) if (parents.next().getId() === folder.getId()) old.setTrashed(true);
+    } catch (err) { /* already deleted by hand */ }
+  }
+  return { id: file.getId(), size: file.getSize() };
+}
+
+// The backup folder, or one of its subfolders. Found again by its id, so it may be renamed or moved.
+function getFolder(sub) {
   var props = PropertiesService.getScriptProperties();
-  var id = props.getProperty('folder');
+  var name = sub ? 'folder ' + sub : 'folder';
+  var id = props.getProperty(name);
   if (id) {
     try { var f = DriveApp.getFolderById(id); if (!f.isTrashed()) return f; } catch (err) { /* deleted: make a new one */ }
   }
-  var made = DriveApp.createFolder(FOLDER);
-  props.setProperty('folder', made.getId());
+  var made = sub ? getFolder().createFolder(sub) : DriveApp.createFolder(FOLDER);
+  props.setProperty(name, made.getId());
   return made;
 }
 

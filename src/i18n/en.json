@@ -1102,7 +1102,6 @@
  "去看看": "Check it",
  "下载完整备份": "Download full backup",
  "Google Drive 备份": "Google Drive backup",
- "每天凌晨 2 点后自动把整个系统（客户、报价、付款、发票 PDF、付款单）存一份到你的 Google Drive。最近 30 天每天一份，之后每个月留一份，留 12 个月。": "Every day after 2 am, a copy of the whole system (customers, quotations, payments, invoice PDFs, payment slips) is saved to your Google Drive. Daily copies are kept for 30 days, then one a month for 12 months.",
  "上次备份：": "Last backup: ",
  "Google 账号：": "Google account: ",
  "还没有备份成功过。": "No backup has worked yet.",
@@ -1118,7 +1117,6 @@
  "复制脚本": "Copy script",
  "脚本里有密钥，不要发给别人。": "The script holds a key: do not send it to anyone.",
  "Web app 网址（清空再保存 = 关掉备份）": "Web app URL (clear it and save to switch the backup off)",
- "备份里有客户资料和密码资料，Drive 里的文件夹不要分享给别人。": "The backup holds customer and password data: do not share the Drive folder.",
  "备份好了，已经放进你的 Google Drive。": "Backup done. It is in your Google Drive.",
  "请先填好 Google 脚本网址。": "Fill in the Google script URL first.",
  "备份失败：{e}": "Backup failed: {e}",
@@ -1127,6 +1125,12 @@
  "脚本里的密钥不对，请重新复制整段脚本": "The key in the script is wrong: copy the whole script again",
  "Google {n}: 网址不对，或 Who has access 没有选 Anyone": "Google {n}: wrong URL, or Who has access is not set to Anyone",
  "下载 Excel": "Download Excel",
- "同一个文件夹里还有 Dury BO Summary.xlsx，可以直接打开看客户、询问、报价和付款，每天更新。": "The same folder also holds Dury BO Summary.xlsx: open it to read customers, enquiries, quotations and payments. It is updated every day.",
- "备份好了，但是 Excel 没有存到：{e}": "The backup is done, but the Excel file was not saved: {e}"
+ "备份好了，但是 Excel 没有存到：{e}": "The backup is done, but the Excel file was not saved: {e}",
+ "备份里有客户、成本和密码资料，Drive 里的文件夹不要分享给别人。": "The backup holds customer, cost and password data: do not share the Drive folder.",
+ "每天凌晨 2 点后自动存到你的 Google Drive，文件夹 Dury BO Backup 里有：": "Saved to your Google Drive every day after 2 am. The folder Dury BO Backup holds:",
+ "整个系统的备份（.db.gz），用来还原。最近 30 天每天一份，之后每个月留一份，留 12 个月。": "A backup of the whole system (.db.gz), to restore from. Daily copies are kept for 30 days, then one a month for 12 months.",
+ "Dury BO Summary.xlsx：客户、询问、对话记录、报价、活动、付款、成本、供应商、产品和设定，可以直接打开看。": "Dury BO Summary.xlsx: customers, enquiries, conversations, quotations, events, payments, costs, suppliers, products and settings, to open and read.",
+ "Quotations、Invoices、Payment Slips：每张报价 PDF、发票 PDF 和付款单各自一个文件。": "Quotations, Invoices, Payment Slips: every quotation PDF, invoice PDF and payment slip as its own file.",
+ "报价、发票和付款单：已存 {n} 个": "Quotations, invoices and slips: {n} saved",
+ "还在传，会自己继续": "still uploading, it carries on by itself"
 }

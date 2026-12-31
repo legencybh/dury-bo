@@ -132,7 +132,7 @@ table.data td, table.data.deals-table td { background: transparent; }
 table.data tbody tr { transition: background-color .15s; }
 table.data tbody tr:hover td { background: var(--head); }
 table.data th a:hover { color: var(--text); }
-table.data th.refcol { color: var(--thead-text); opacity: 1; }
+table.data.grades th.refcol { color: var(--thead-text); font-weight: 600; }
 table.data.compact th, table.data.compact td { padding: 9px 12px; }
 .tablecard { overflow-x: auto; }
 /* Lists read from the left, buttons sit on the right. Tables you type numbers into keep them on the right. */

@@ -5,8 +5,8 @@
    Its licence asks for the DataDropX credit in the page footer: keep that line. */
 
 @font-face { font-family: "Geist"; src: url("fonts/geist-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
-:root { --ring: color-mix(in srgb, var(--green) 28%, transparent); --wash: color-mix(in srgb, var(--green) 9%, var(--card)); --head: color-mix(in srgb, var(--soft) 55%, var(--card)); --thead: #24572f; --thead-text: #fff; --tfoot: #b4d2bc; --tfoot-text: #17401f; --stripe: #f1f4f7; --rowhover: #dff1e3; }
-html[data-theme="dark"] { --thead: #1f6b3a; --thead-text: #fff; --tfoot: #12382a; --tfoot-text: #d5f2de; --stripe: #263449; --rowhover: #2b5149; }
+:root { --ring: color-mix(in srgb, var(--green) 28%, transparent); --wash: color-mix(in srgb, var(--green) 9%, var(--card)); --head: color-mix(in srgb, var(--soft) 55%, var(--card)); --thead: #24572f; --thead-text: #fff; --tfoot: #24572f; --tfoot-text: #fff; --total: #fde3a7; --total-text: #6b3a00; --stripe: #f1f4f7; --rowhover: #dff1e3; }
+html[data-theme="dark"] { --thead: #1f6b3a; --thead-text: #fff; --tfoot: #1f6b3a; --tfoot-text: #fff; --total: #57421a; --total-text: #ffe2a3; --stripe: #263449; --rowhover: #2b5149; }
 html[data-theme="dark"] { --wash: color-mix(in srgb, var(--green) 26%, var(--card)); }
 body { font-family: Geist, Inter, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", Roboto, sans-serif; }
 main { padding: 24px 24px 40px; }
@@ -149,7 +149,8 @@ tr.overdue td, .overdue, tr.bad td { background: var(--warn-bg); }
 table.data tbody tr.unread td { background: var(--wash); }
 html[data-theme="dark"] table.data tbody tr.unread td, html[data-theme="dark"] .deals-table tbody tr.sel td { background: color-mix(in srgb, var(--green) 13%, var(--card)); }
 table.data tbody tr.unread td:first-child { box-shadow: inset 3px 0 0 var(--green); }
-table.data.event-list tfoot td { background: var(--tfoot); color: var(--tfoot-text); border-top: 0; border-bottom: 0; font-weight: 600; }
+/* The totals row has its own colour: not the bottom bar, not the hovered row. */
+table.data.event-list tfoot td { background: var(--total); color: var(--total-text); border-top: 0; border-bottom: 0; font-weight: 600; }
 table.items th, table.items td { padding-left: 10px; padding-right: 10px; }
 table.data td.owner { background: var(--warn-bg); }
 /* The row under the mouse, in every table, whatever colour the row had. */
@@ -162,12 +163,11 @@ td input[type=checkbox], th input[type=checkbox] { vertical-align: middle; }
 /* The bottom bar of a list: count on the left, page numbers on the right (views/partials/pager.ejs, public/pager.js). */
 .pager { padding: 10px 16px; font-size: 14px; background: var(--tfoot); color: var(--tfoot-text); border-top: 0; }
 .pager .muted, .pager .pager-gap, .pager .pay-sum { color: inherit; }
-.event-list + .pager { border-top: 1px solid color-mix(in srgb, var(--tfoot-text) 18%, transparent); }
 .pager-links .btn { min-width: 32px; min-height: 32px; padding: 0 8px; border-radius: 6px; font-size: 14px; }
 .pager-links .btn:not(.primary), html[data-theme="dark"] .pager-links a.btn:not(.primary) { border-color: transparent; background: transparent; color: var(--tfoot-text); }
-.pager-links .btn:not(.primary):not(.off):hover { background: var(--card); color: var(--tfoot-text); }
-.pager-links .btn.off { opacity: .35; cursor: default; }
-.pager-links .btn.primary { cursor: default; }
+.pager-links .btn:not(.primary):not(.off):hover { background: rgb(255 255 255 / .18); color: var(--tfoot-text); }
+.pager-links .btn.off { opacity: .45; cursor: default; }
+.pager-links .btn.primary { background: #fff; border-color: #fff; color: #24572f; font-weight: 700; cursor: default; }
 .tablecard.inner { margin-bottom: 0; } .tablecard.inner + * { margin-top: 20px; }
 .totals .big { border-top: 1px solid var(--line); color: var(--text); font-weight: 600; }
 

@@ -1125,5 +1125,8 @@
  "网址不对：要 https://script.google.com/ 开头、/exec 结尾的那个。": "Wrong URL: use the one that starts with https://script.google.com/ and ends in /exec.",
  "Google Drive 备份已关掉。": "Google Drive backup is off.",
  "脚本里的密钥不对，请重新复制整段脚本": "The key in the script is wrong: copy the whole script again",
- "Google {n}: 网址不对，或 Who has access 没有选 Anyone": "Google {n}: wrong URL, or Who has access is not set to Anyone"
+ "Google {n}: 网址不对，或 Who has access 没有选 Anyone": "Google {n}: wrong URL, or Who has access is not set to Anyone",
+ "下载 Excel": "Download Excel",
+ "同一个文件夹里还有 Dury BO Summary.xlsx，可以直接打开看客户、询问、报价和付款，每天更新。": "The same folder also holds Dury BO Summary.xlsx: open it to read customers, enquiries, quotations and payments. It is updated every day.",
+ "备份好了，但是 Excel 没有存到：{e}": "The backup is done, but the Excel file was not saved: {e}"
 }

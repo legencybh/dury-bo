@@ -118,8 +118,16 @@ router.get('/backup/full', requirePerm('backup'), async (req, res) => {
   res.type('application/gzip').send(data);
 });
 
+// The Excel summary that goes to Google Drive with the backup.
+router.get('/backup/excel', requirePerm('backup'), async (req, res) => {
+  const data = await require('../lib/summary').summary(req.db);
+  res.setHeader('Content-Disposition', `attachment; filename="dury-bo-summary-${dates.today()}.xlsx"`);
+  res.type('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet').send(data);
+});
+
 const backupResult = (req, r) => {
-  if (r.ok) req.flash('ok', '备份好了，已经放进你的 Google Drive。');
+  if (r.excelError) req.flash('error', req.t('备份好了，但是 Excel 没有存到：{e}', { e: r.excelError }));
+  else if (r.ok) req.flash('ok', '备份好了，已经放进你的 Google Drive。');
   else req.flash('error', r.skipped ? '请先填好 Google 脚本网址。' : req.t('备份失败：{e}', { e: req.t(r.error) }));
 };
 

@@ -17,11 +17,13 @@ const URL1 = 'https://script.google.com/macros/s/AKfy_test-1/exec';
 function pretendDrive(source) {
   const folders = [];
   const props = {};
-  const makeFile = (blob, at = new Date()) => ({ blob, at, trashed: false, getSize: () => blob.data.length, getName: () => blob.name, getDateCreated: () => at, setTrashed(x) { this.trashed = x; } });
+  let ids = 0;
+  const makeFile = (blob, at = new Date()) => ({ id: ++ids, getId() { return this.id; }, blob, at, trashed: false, getSize: () => blob.data.length, getName: () => blob.name, getDateCreated: () => at, setTrashed(x) { this.trashed = x; } });
   const makeFolder = (name) => {
     const f = { name, id: 'F' + folders.length, files: [], trashed: false, isTrashed: () => f.trashed, getId: () => f.id, getOwner: () => ({ getEmail: () => 'owner@example.com' }), getUrl: () => 'https://drive.google.com/drive/folders/' + f.id,
       createFile: (blob) => { const x = makeFile(blob); f.files.push(x); return x; },
-      getFiles: () => { const list = f.files.filter((x) => !x.trashed); return { hasNext: () => list.length > 0, next: () => list.shift() }; } };
+      getFilesByName: (n) => f.getFiles((x) => x.blob.name === n),
+      getFiles: (only = () => true) => { const list = f.files.filter((x) => !x.trashed && only(x)); return { hasNext: () => list.length > 0, next: () => list.shift() }; } };
     folders.push(f);
     return f;
   };
@@ -32,7 +34,8 @@ function pretendDrive(source) {
     ContentService: { MimeType: { JSON: 'json' }, createTextOutput: (s) => ({ text: s, setMimeType() { return this; } }) },
   });
   vm.runInContext(source, ctx);
-  return { folders, makeFile, ctx, files: () => folders.flatMap((f) => f.files.filter((x) => !x.trashed)),
+  return { folders, makeFile, ctx, files: () => folders.flatMap((f) => f.files.filter((x) => !x.trashed && x.blob.name !== Backup.EXCEL)),
+    excel: () => folders.flatMap((f) => f.files.filter((x) => !x.trashed && x.blob.name === Backup.EXCEL)),
     fetch: async (url, opt) => { const text = ctx.doPost({ postData: { contents: opt.body } }).text; return { status: 200, text: async () => text }; } };
 }
 
@@ -150,4 +153,46 @@ test('old backups: 30 days daily, then the first of each month for a year; other
   assert.ok(left.includes('dury-bo-2027-06-29-02-00.db.gz') && left.includes('dury-bo-2027-05-01-02-00.db.gz') && left.includes('dury-bo-2026-07-01-02-00.db.gz'));
   assert.ok(!left.includes('dury-bo-2027-05-02-02-00.db.gz') && !left.includes('dury-bo-2026-03-01-02-00.db.gz'));
   assert.ok(left.length >= 42 && left.length <= 45, String(left.length));
+});
+
+test('an Excel file with customers, quotations and payments goes along, always just the newest', async (t) => {
+  const { app, db, boss, drive } = await setup(t);
+  await boss.post('/deals', { company_name: 'Tan & Sons <KL>', contact_name: '=1+1', contact_phone: '0123456789', pax: '50', event_date: '2027-01-23' });
+  const deal = await db.get('SELECT id FROM deals');
+  await boss.post(`/deals/${deal.id}/quotes`, { template: 'onsite' });
+  await db.run(`UPDATE quotations SET total = 1234.5, total_cost = 987.65`);
+  await db.run(`INSERT INTO payments (deal_id, kind, amount_due, amount_paid) VALUES (?, 'deposit', 600, 100)`, deal.id);
+  await db.run(`INSERT INTO settings (key, value) VALUES ('backup_url', ?)`, URL1);
+  for (let i = 0; i < 2; i++) assert.ok((await Backup.run(db)).ok);
+  assert.strictEqual(drive.excel().length, 1);
+
+  // Read the zip back: every entry, by its local header.
+  const xml = {};
+  const z = drive.excel()[0].blob.data;
+  for (let at = 0; z.readUInt32LE(at) === 0x04034b50;) {
+    const size = z.readUInt32LE(at + 18), n = z.readUInt16LE(at + 26), from = at + 30 + n;
+    xml[z.toString('utf8', at + 30, from)] = require('zlib').inflateRawSync(z.subarray(from, from + size)).toString();
+    at = from + size;
+  }
+  assert.match(xml['xl/workbook.xml'], /客户.*询问.*报价.*付款/);
+  const [customers, enquiries, quotes, pays] = [1, 2, 3, 4].map((i) => xml[`xl/worksheets/sheet${i}.xml`]);
+  assert.match(customers, /Tan &amp; Sons &lt;KL&gt;/);
+  assert.match(customers, /t="inlineStr"><is><t xml:space="preserve">0123456789</, 'the phone keeps its 0');
+  assert.match(customers, /t="inlineStr"><is><t xml:space="preserve">=1\+1</, 'typed text is never a formula');
+  assert.match(enquiries, /<c r="I2" s="2"><v>46410<\/v>/, '2027-01-23 is a real date');
+  assert.match(quotes, /<v>1234\.5<\/v>/);
+  assert.match(pays, /<v>600<\/v>.*<v>100<\/v>.*<v>500<\/v>/);
+  assert.doesNotMatch(Object.values(xml).join(''), /987\.65|secret|\$2[aby]\$/, 'no costs or passwords');
+
+  // An Excel problem does not undo the backup itself.
+  Backup.net.fetch = async (u, o) => (JSON.parse(o.body).name === Backup.EXCEL ? { status: 200, text: async () => '{"ok":false,"error":"full"}' } : drive.fetch(u, o));
+  await boss.post('/settings/backup/run', {});
+  assert.match((await boss.get('/settings')).text, /备份好了，但是 Excel 没有存到/);
+  assert.strictEqual(drive.files().length, 3);
+
+  await boss.post('/users', { name: 'Two', username: 'two', role: 'owner', password: 'secret456' });
+  const two = client(app.base);
+  await two.post('/login', { username: 'two', password: 'secret456' });
+  assert.strictEqual((await two.get('/backup/excel')).status, 403);
+  assert.strictEqual((await boss.get('/backup/excel')).status, 200);
 });

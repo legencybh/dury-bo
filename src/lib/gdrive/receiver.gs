@@ -2,6 +2,7 @@
 // Dury BO sends its backup here once a day; this saves it in the Drive folder below.
 var KEY = '__KEY__';
 var FOLDER = 'Dury BO Backup';
+var EXCEL = 'Dury BO Summary.xlsx'; // the file to open and read; only the newest one is kept
 var KEEP_DAYS = 30;    // keep every backup this long
 var KEEP_MONTHS = 12;  // after that, keep the first backup of each month this long
 
@@ -13,11 +14,16 @@ function doPost(e) {
 
 function save(b) {
   if (!b || b.key !== KEY) return { ok: false, error: 'bad key' };
-  if (!/^dury-bo-[0-9-]+\.db\.gz(\.part\d+of\d+)?$/.test(b.name)) return { ok: false, error: 'bad name' };
+  var excel = b.name === EXCEL;
+  if (!excel && !/^dury-bo-[0-9-]+\.db\.gz(\.part\d+of\d+)?$/.test(b.name)) return { ok: false, error: 'bad name' };
   var folder = getFolder();
-  var file = folder.createFile(Utilities.newBlob(Utilities.base64Decode(b.data), 'application/gzip', b.name));
+  var file = folder.createFile(Utilities.newBlob(Utilities.base64Decode(b.data), excel ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' : 'application/gzip', b.name));
   if (file.getSize() !== b.size) { file.setTrashed(true); return { ok: false, error: 'incomplete upload' }; }
   if (b.last) tidy(folder, new Date());
+  if (excel) {
+    var same = folder.getFilesByName(EXCEL);
+    while (same.hasNext()) { var old = same.next(); if (old.getId() !== file.getId()) old.setTrashed(true); }
+  }
   var account = '';
   try { account = folder.getOwner().getEmail(); } catch (err) { /* only used to show which account this is */ }
   return { ok: true, name: b.name, size: file.getSize(), folder: folder.getUrl(), account: account };

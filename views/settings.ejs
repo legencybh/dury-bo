@@ -1,5 +1,5 @@
 <%- include('partials/header') %>
-<%- include('partials/pagehead', { crumbs: [[t('设定 Settings')]], heading: t('设定 Settings'), desc: t('系统规则、公司资料和登入账号。'), actions: can('backup') ? `<a class="btn" href="/backup/full">${t('下载完整备份')}</a>` : '' }) %>
+<%- include('partials/pagehead', { crumbs: [[t('设定 Settings')]], heading: t('设定 Settings'), desc: t('系统规则、公司资料和登入账号。'), actions: can('backup') ? `<a class="btn" href="/backup/excel">${t('下载 Excel')}</a> <a class="btn" href="/backup/full">${t('下载完整备份')}</a>` : '' }) %>
 <% const money = can('money_edit'), ro = (key) => (!money && moneySettings.includes(key) ? 'disabled' : ''); %>
 <% if (!user.supers) { %><div class="flash warn"><%= t('还没有 Super Owner，所以每个 Owner 都可以改价钱和账号。') %>
   <form method="post" action="/users/super" class="inline" onsubmit="return confirm(<%= JSON.stringify(t('把自己的账号设为 Super Owner？设了就不能转给别人。')) %>)"><%- include('partials/csrf') %><button class="small primary"><%= t('设我的账号为 Super Owner') %></button></form></div>
@@ -98,7 +98,7 @@
 <% if (backupScript) { %>
 <section class="card" id="backup">
   <h2><%= t('Google Drive 备份') %></h2>
-  <p class="muted small"><%= t('每天凌晨 2 点后自动把整个系统（客户、报价、付款、发票 PDF、付款单）存一份到你的 Google Drive。最近 30 天每天一份，之后每个月留一份，留 12 个月。') %></p>
+  <p class="muted small"><%= t('每天凌晨 2 点后自动把整个系统（客户、报价、付款、发票 PDF、付款单）存一份到你的 Google Drive。最近 30 天每天一份，之后每个月留一份，留 12 个月。') %><br><%= t('同一个文件夹里还有 Dury BO Summary.xlsx，可以直接打开看客户、询问、报价和付款，每天更新。') %></p>
   <% if (settings.backup_url) { %>
     <p class="small"><b><%= settings.backup_last_ok ? '✅ ' + t('上次备份：') + dt(settings.backup_last_ok) + ' · ' + (Number(settings.backup_last_size) / 1048576).toFixed(2) + ' MB' : t('还没有备份成功过。') %></b><% if (settings.backup_account) { %> · <%= t('Google 账号：') %><%= settings.backup_account %><% } %><% if (settings.backup_folder) { %> · <a href="<%= settings.backup_folder %>" target="_blank" rel="noopener"><%= t('打开 Drive 文件夹') %></a><% } %><% if (settings.backup_last_error) { %> · <span style="color:var(--red)"><%= t(settings.backup_last_error) %></span><% } %></p>
     <form method="post" action="/settings/backup/run"><%- include('partials/csrf') %><button class="small"><%= t('马上备份一次') %></button></form>

@@ -12,6 +12,7 @@ const { setSetting } = require('./mail');
 
 const gzip = promisify(zlib.gzip);
 const PART = 10 * 1024 * 1024; // bigger backups go up in parts, well under Google's limits
+const EXCEL = 'Dury BO Summary.xlsx'; // same name as in gdrive/receiver.gs
 const HOUR = 3600 * 1000;
 const RUN_AT = 2; // 2 am Malaysia time
 const URL_OK = /^https:\/\/script\.google\.com\/(a\/macros\/[\w.-]+|macros)\/s\/[\w-]+\/exec$/;
@@ -77,7 +78,17 @@ async function run(db, now = new Date()) {
     await setSetting(db, 'backup_last_error', '');
     if (/^https:\/\/drive\.google\.com\//.test(r.folder || '')) await setSetting(db, 'backup_folder', r.folder);
     await setSetting(db, 'backup_account', String(r.account || '').slice(0, 200));
-    return { ok: true, size: data.length, parts };
+    // The Excel summary comes second: if it fails, the real backup is already safe.
+    let excelError;
+    try {
+      const x = await require('./summary').summary(db);
+      await send(url, { key, name: EXCEL, size: x.length, data: x.toString('base64') });
+    } catch (e) {
+      excelError = `Excel: ${e.message}`.slice(0, 300);
+      console.error('backup', excelError);
+      await setSetting(db, 'backup_last_error', excelError);
+    }
+    return { ok: true, size: data.length, parts, excelError };
   } catch (e) {
     console.error('backup failed', e.message);
     await setSetting(db, 'backup_last_error', e.message.slice(0, 300));
@@ -115,4 +126,4 @@ function unpack(files, out) {
   fs.writeFileSync(out, zlib.gunzipSync(raw), { mode: 0o600, flag: 'wx' });
 }
 
-module.exports = { URL_OK, PART, net, script, snapshot, run, runDue, late, unpack, isFile, stamp };
+module.exports = { URL_OK, PART, EXCEL, net, script, snapshot, run, runDue, late, unpack, isFile, stamp };

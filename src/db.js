@@ -304,6 +304,13 @@ CREATE TABLE IF NOT EXISTS files (
   data TEXT NOT NULL,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+-- Documents already copied to the owner's Google Drive (src/lib/backup.js). sig changes when the document changes.
+CREATE TABLE IF NOT EXISTS backup_files (
+  key TEXT PRIMARY KEY,
+  sig TEXT NOT NULL,
+  drive_id TEXT,
+  sent_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
 CREATE INDEX IF NOT EXISTS idx_files_invoice ON files(invoice_id);
 CREATE INDEX IF NOT EXISTS idx_files_payment ON files(payment_id);
 CREATE INDEX IF NOT EXISTS idx_invoices_deal ON invoices(deal_id);

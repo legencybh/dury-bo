@@ -5,8 +5,8 @@
    Its licence asks for the DataDropX credit in the page footer: keep that line. */
 
 @font-face { font-family: "Geist"; src: url("fonts/geist-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
-:root { --ring: color-mix(in srgb, var(--green) 28%, transparent); --wash: color-mix(in srgb, var(--green) 9%, var(--card)); --head: color-mix(in srgb, var(--soft) 55%, var(--card)); --thead: #dcebdf; --thead-text: #24572f; --stripe: #f1f4f7; --rowhover: #e9f3eb; }
-html[data-theme="dark"] { --thead: #24503f; --thead-text: #d5f2de; --stripe: #263449; --rowhover: #28443f; }
+:root { --ring: color-mix(in srgb, var(--green) 28%, transparent); --wash: color-mix(in srgb, var(--green) 9%, var(--card)); --head: color-mix(in srgb, var(--soft) 55%, var(--card)); --thead: #dcebdf; --thead-text: #24572f; --stripe: #f1f4f7; --rowhover: #dff1e3; }
+html[data-theme="dark"] { --thead: #24503f; --thead-text: #d5f2de; --stripe: #263449; --rowhover: #2b5149; }
 html[data-theme="dark"] { --wash: color-mix(in srgb, var(--green) 26%, var(--card)); }
 body { font-family: Geist, Inter, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", Roboto, sans-serif; }
 main { padding: 24px 24px 40px; }
@@ -134,7 +134,6 @@ table.data tbody tr { transition: background-color .15s; }
 table.data tbody tr:nth-child(even) { background: var(--stripe); }
 table.data tbody:has(> tr:first-child > th) > tr:nth-child(even) { background: none; }
 table.data tbody:has(> tr:first-child > th) > tr:nth-child(odd) { background: var(--stripe); }
-table.data tbody tr:hover td { background: var(--rowhover); }
 table.data th a:hover { color: var(--text); }
 table.data.grades th.refcol { color: var(--thead-text); font-weight: 600; }
 table.data.compact th, table.data.compact td { padding: 9px 12px; }
@@ -145,15 +144,18 @@ table.data.compact th, table.data.compact td { padding: 9px 12px; }
 .deals-table .cust, .deals-table td:first-child b { font-weight: 500; }
 table.data th.act, table.data td.act, .deals-table th.act, .deals-table td.act { text-align: right; padding-right: 16px; }
 .deals-table input[type=checkbox] { accent-color: var(--green); }
-.deals-table tbody tr.sel td, .deals-table tbody tr.sel:hover td, html[data-theme="dark"] .deals-table tbody tr.sel td { background: var(--wash); }
-tr.overdue td, .overdue, tr.bad td, table.data tbody tr.bad:hover td { background: var(--warn-bg); }
-table.data tbody tr.unread td { background: var(--wash); } table.data tbody tr.unread:hover td { background: var(--soft); }
-html[data-theme="dark"] table.data tbody tr.unread td { background: color-mix(in srgb, var(--green) 13%, var(--card)); }
+.deals-table tbody tr.sel td, .deals-table tbody tr.sel:hover td { background: var(--wash); }
+tr.overdue td, .overdue, tr.bad td { background: var(--warn-bg); }
+table.data tbody tr.unread td { background: var(--wash); }
+html[data-theme="dark"] table.data tbody tr.unread td, html[data-theme="dark"] .deals-table tbody tr.sel td { background: color-mix(in srgb, var(--green) 13%, var(--card)); }
 table.data tbody tr.unread td:first-child { box-shadow: inset 3px 0 0 var(--green); }
 .event-list tfoot td { background: var(--head); border-top: 1px solid var(--line); font-weight: 600; }
 table.items th, table.items td { padding-left: 10px; padding-right: 10px; }
 table.data td.owner { background: var(--warn-bg); }
-.quote-items table.data tbody tr:hover td:not(.owner) { background: transparent; }
+/* The row under the mouse, in every table, whatever colour the row had. */
+html table.data tbody tr:hover td:not([colspan]), html table.data.deals-table tbody tr:hover td:not([colspan]), html[data-theme] table.data tbody tr:hover td:not([colspan]) { background: var(--rowhover); }
+html table.data tbody tr:hover td:first-child:not([colspan]) { box-shadow: inset 3px 0 0 var(--green); }
+html[data-theme="dark"] table.data tbody tr:hover .muted { color: #b8c4d3; }
 td input[type=checkbox], th input[type=checkbox] { vertical-align: middle; }
 .card table.data + .row-between, .card table.data + h2, .card table.data + h3 { margin-top: 20px; }
 .empty-row { padding: 48px 16px !important; font-weight: 500; }
@@ -215,6 +217,7 @@ html[data-theme="dark"] a.pill.green { color: var(--ok); } html[data-theme="dark
 .bell em { background: #dc2626; }
 .tb-drop .menu { top: 44px; border-radius: 12px; padding: 6px; }
 .tb-drop .menu.pop { padding: 0; }
+@media (max-width: 700px) { .tb-drop .menu.pop { right: -46px; } }
 .tb-drop .menu a, .menu-btn { min-height: 0; justify-content: flex-start; border: 0; border-radius: 6px; padding: 8px 10px; font-size: 14px; font-weight: 400; color: var(--text); background: none; }
 .tb-drop .menu a.on { background: var(--wash); color: var(--green2); font-weight: 500; }
 .pop-head span { background: var(--warn-bg); color: var(--warn); }
@@ -304,3 +307,4 @@ body.plain:has(.auth) .site-foot { justify-content: center; gap: 4px 24px; }
 }
 @media (max-width: 700px) { .cal-wrap { padding: 4px; overflow-x: auto; } table.cal { min-width: 640px; border-spacing: 3px; } table.cal td { height: 76px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .01ms !important; } }
+.mail-file { flex-wrap: wrap; } .mail-file a { overflow-wrap: anywhere; }

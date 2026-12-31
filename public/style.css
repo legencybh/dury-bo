@@ -483,7 +483,7 @@ html[data-theme="dark"] { --ph: #64748b; }
 .pills a em { font-style: normal; color: var(--muted); font-size: 12px; margin-left: 2px; }
 .pills a:hover { border-color: var(--green); color: var(--green); }
 .pills a.on { background: var(--green); border-color: var(--green); color: #fff; }
-.pills a.on em { color: #d9e7dc; }
+.pills a.on em { color: #fff; }
 .tag-default { font-size: 11px; color: #fff; background: var(--green); padding: 1px 7px; border-radius: 5px; white-space: nowrap; vertical-align: 1px; }
 .info-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px 24px; }
 .info-grid.cols-4 { grid-template-columns: repeat(4, 1fr); }
@@ -755,7 +755,6 @@ html[data-theme="dark"] .quote-head label { color: var(--muted); }
 .quote-mailed { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; margin-top: 6px; } .quote-mailed .ico { width: 14px; height: 14px; }
 .tag[class*=" q-"] { text-transform: capitalize; }
 .quote-items { margin-bottom: 16px; }
-.quote-items table.data tbody tr:hover td:not(.owner) { background: transparent; }
 .quote-items select { padding-right: 24px; }
 .formbar button.danger-line { padding: 10px 20px; font-size: 15px; background: var(--card); color: var(--red); border-color: var(--red); }
 .formbar button.danger-line:hover { background: var(--red); color: #fff; }

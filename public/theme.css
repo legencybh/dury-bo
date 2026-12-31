@@ -5,7 +5,8 @@
    Its licence asks for the DataDropX credit in the page footer: keep that line. */
 
 @font-face { font-family: "Geist"; src: url("fonts/geist-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
-:root { --ring: color-mix(in srgb, var(--green) 28%, transparent); --wash: color-mix(in srgb, var(--green) 9%, var(--card)); --head: color-mix(in srgb, var(--soft) 55%, var(--card)); }
+:root { --ring: color-mix(in srgb, var(--green) 28%, transparent); --wash: color-mix(in srgb, var(--green) 9%, var(--card)); --head: color-mix(in srgb, var(--soft) 55%, var(--card)); --thead: #dcebdf; --thead-text: #24572f; }
+html[data-theme="dark"] { --thead: #24503f; --thead-text: #d5f2de; }
 html[data-theme="dark"] { --wash: color-mix(in srgb, var(--green) 26%, var(--card)); }
 body { font-family: Geist, Inter, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", Roboto, sans-serif; }
 main { padding: 24px 24px 40px; }
@@ -125,12 +126,13 @@ a.kpi:hover { transform: none; box-shadow: var(--pop); filter: brightness(1.05);
 
 /* ---------- Tables ---------- */
 table.data { font-size: 14px; }
-table.data th { background: var(--head); color: var(--muted); font-size: 11px; font-weight: 600; line-height: 16px; letter-spacing: .04em; text-transform: uppercase; padding: 12px 16px; }
+table.data th { background: var(--thead); color: var(--thead-text); font-size: 11px; font-weight: 600; line-height: 16px; letter-spacing: .04em; text-transform: uppercase; padding: 12px 16px; }
 table.data td { padding: 12px 16px; border-bottom: 1px solid var(--line); }
 table.data td, table.data.deals-table td { background: transparent; }
 table.data tbody tr { transition: background-color .15s; }
 table.data tbody tr:hover td { background: var(--head); }
 table.data th a:hover { color: var(--text); }
+table.data th.refcol { color: var(--thead-text); opacity: 1; }
 table.data.compact th, table.data.compact td { padding: 9px 12px; }
 .tablecard { overflow-x: auto; }
 /* Lists read from the left, buttons sit on the right. Tables you type numbers into keep them on the right. */
